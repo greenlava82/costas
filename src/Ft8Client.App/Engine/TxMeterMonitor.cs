@@ -26,6 +26,7 @@ public sealed class TxMeterMonitor
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
     private int _powerWatts;
+    private (TxMeterResult Result, long At)? _lastOver;
 
     /// <summary>Watches <paramref name="tx"/>'s transmissions and tones, reading meters from the current rig.</summary>
     public TxMeterMonitor(Transmitter tx, Func<IRig> rig)
@@ -79,6 +80,22 @@ public sealed class TxMeterMonitor
     /// </summary>
     public int? PowerWatts => Volatile.Read(ref _powerWatts) is var w and > 0 ? w : null;
 
+    /// <summary>How long <see cref="LastOver"/> stays valid after its transmission ended.</summary>
+    public TimeSpan LastOverMaxAge { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// The meters of the most recent transmission (not a tune tone) that reported any, while it is no older than
+    /// <see cref="LastOverMaxAge"/>; null otherwise. Used to note the power and SWR in a contact's log comment.
+    /// </summary>
+    public TxMeterResult? LastOver
+    {
+        get
+        {
+            lock (_gate)
+                return _lastOver is { } last && Time.GetElapsedTime(last.At) <= LastOverMaxAge ? last.Result : null;
+        }
+    }
+
     /// <summary>Completes when the current watch (if any) has reported, with its result (null when no meter was read).</summary>
     public Task<TxMeterResult?> Idle { get; private set; } = Task.FromResult<TxMeterResult?>(null);
 
@@ -90,7 +107,7 @@ public sealed class TxMeterMonitor
         {
             _cts?.Cancel();
             _cts = cts;
-            Idle = Task.Run(() => ReadAsync(duration, guard, cts.Token));
+            Idle = Task.Run(() => ReadAsync(duration, guard, guarded, cts.Token));
         }
     }
 
@@ -99,7 +116,7 @@ public sealed class TxMeterMonitor
         lock (_gate) _cts?.Cancel();
     }
 
-    private async Task<TxMeterResult?> ReadAsync(TimeSpan duration, SwrGuard? guard, CancellationToken ct)
+    private async Task<TxMeterResult?> ReadAsync(TimeSpan duration, SwrGuard? guard, bool over, CancellationToken ct)
     {
         var readings = new List<TxMeterReading>();
         var start = Time.GetTimestamp();
@@ -126,7 +143,10 @@ public sealed class TxMeterMonitor
         {
         }
         var result = TxMeterCheck.Evaluate(readings);
-        if (result.Alc is null && result.Swr is null && result.Watts is null) return null;
+        var any = result.Alc is not null || result.Swr is not null || result.Watts is not null;
+        // An over that reported nothing clears the last one, so an earlier contact's meters are never logged again.
+        if (over) lock (_gate) _lastOver = any ? (result, Time.GetTimestamp()) : null;
+        if (!any) return null;
         Measured?.Invoke(result);
         return result;
     }

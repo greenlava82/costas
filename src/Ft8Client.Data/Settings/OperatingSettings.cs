@@ -56,6 +56,12 @@ public sealed class OperatingSettings
     /// <summary>Log automatically when the contact completes.</summary>
     public bool AutoLog { get; set; } = true;
 
+    /// <summary>
+    /// Add the power and SWR the radio reported during the contact's last transmission to the end of its log comment
+    /// (<c>Pwr: 50W SWR: 1.2</c>). Off by default.
+    /// </summary>
+    public bool MetersInComment { get; set; }
+
     /// <summary>Play a short chime on the computer's speakers when a new station calls me. Off by default.</summary>
     public bool ChimeOnCaller { get; set; }
 
