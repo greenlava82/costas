@@ -38,15 +38,6 @@ public class BandOpeningsTests
     }
 
     [Fact]
-    public void Build_SpotsFromOneContinent_CountsDistinctReceiversAndSenders()
-    {
-        var o = Build([R("20m", "K7AAA", "DN41", "DL1ABC", minutesAgo: 8), R("20m", "K7AAA", "DN41", "DL1ABC", minutesAgo: 3),
-                       R("20m", "N7BBB", "DN31", "G4XYZ", minutesAgo: 6)]);
-
-        o["20m"].ReachByContinent.Should().ContainKey("EU").WhoseValue.Should().Be(new ContinentReach(2, 2, Now.AddMinutes(-3)));
-    }
-
-    [Fact]
     public void Shown_CurrentBandOnly_TakesSampledNumbersForOtherBands()
     {
         var followed = Build([R("20m", "K7AAA", "DN41", "DL1ABC"), R("15m", "K7AAA", "DN41", "DL1ABC")]);

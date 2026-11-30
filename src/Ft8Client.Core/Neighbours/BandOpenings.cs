@@ -82,24 +82,17 @@ public static class BandOpenings
     {
         var byContinent = new Dictionary<string, int>(StringComparer.Ordinal);
         var needed = new Dictionary<string, int>(StringComparer.Ordinal);
-        var reach = new Dictionary<string, (HashSet<string> Rx, HashSet<string> Tx, DateTime Latest)>(StringComparer.Ordinal);
         foreach (var r in reports)
         {
             if (countries.Lookup(r.ReceiverCall) is not { } rx) continue;
             byContinent[rx.Continent] = byContinent.GetValueOrDefault(rx.Continent) + 1;
-            if (!reach.TryGetValue(rx.Continent, out var c))
-                reach[rx.Continent] = c = (new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal), r.TimeUtc);
-            c.Rx.Add(Callsign.Normalize(r.ReceiverCall));
-            c.Tx.Add(Callsign.Normalize(r.SenderCall));
-            if (r.TimeUtc > c.Latest) reach[rx.Continent] = c with { Latest = r.TimeUtc };
             if (!log.IsEmpty && !log.EntityWorkedOnBand(rx.Entity.Key, band)) needed[rx.Entity.Name] = needed.GetValueOrDefault(rx.Entity.Name) + 1;
         }
         var senders = reports.Select(r => Callsign.Normalize(r.SenderCall)).Distinct(StringComparer.Ordinal).Count();
         var neededNames = needed.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key).ToList();
         int Scaled(int n) => (int)Math.Round(n * scale);
         return new BandOpening(band, Scaled(reports.Count), senders, byContinent.ToDictionary(kv => kv.Key, kv => Scaled(kv.Value), StringComparer.Ordinal),
-            neededNames, sampledFor,
-            reach.ToDictionary(kv => kv.Key, kv => new ContinentReach(kv.Value.Rx.Count, kv.Value.Tx.Count, kv.Value.Latest), StringComparer.Ordinal));
+            neededNames, sampledFor);
     }
 
     /// <summary>
