@@ -25,8 +25,12 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     public DiagnosticsViewModel(AppHost host)
     {
         _host = host;
+        CatLog = new CatLogViewModel(() => _host.Rig.Trace);
         Refresh();
     }
+
+    /// <summary>The CAT log tab.</summary>
+    public CatLogViewModel CatLog { get; }
 
     /// <summary>Rows.</summary>
     public ObservableCollection<DiagRow> Rows { get; } = [];
@@ -73,6 +77,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         Add("Contacts in log", _host.Qsos.Count().ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("Country file", _host.Countries.Version);
         Add("Credential store", _host.Secrets.IsPersistent ? "system" : "memory only");
+        CatLog.Refresh();
     }
 
     /// <summary>Writes a zip of logs and settings (no secrets) next to the data folder.</summary>
@@ -82,7 +87,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         var path = Path.Combine(_host.Paths.Root, $"diagnostics-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip");
         var secrets = SecretNames.All(_host.Settings.Current.Profiles.Select(p => p.Id))
             .Select(_host.Secrets.Get).Where(v => v is not null).Select(v => v!).ToList();
-        DiagnosticsBundle.Write(path, _host.Paths.Settings, _host.Paths.Logs, Rows.Select(r => (r.Key, r.Value)), secrets);
+        DiagnosticsBundle.Write(path, _host.Paths.Settings, _host.Paths.Logs, Rows.Select(r => (r.Key, r.Value)), secrets, _host.Rig.Trace?.Text());
         Message = $"Saved {path}";
     }
 }

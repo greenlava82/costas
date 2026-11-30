@@ -67,6 +67,9 @@ public sealed class RigctldRig : IRig
     private long _metersPausedUntilTicks;
     private readonly Queue<string> _stderr = new();
 
+    /// <summary>The CAT log: every command sent to rigctld, its answer, and what rigctld wrote on its own.</summary>
+    public CatTrace Trace { get; } = new();
+
     private RigctldRig(RigctldOptions options, IProcessGuard guard, IClock clock, Func<int>? pickPort = null)
     {
         _options = options;
@@ -789,6 +792,7 @@ public sealed class RigctldRig : IRig
         _process.ErrorDataReceived += (_, e) =>
         {
             if (string.IsNullOrWhiteSpace(e.Data)) return;
+            Trace.Note("rigctld", e.Data.Trim());
             lock (_stderr)
             {
                 _stderr.Enqueue(e.Data.Trim());
@@ -800,11 +804,12 @@ public sealed class RigctldRig : IRig
         _guard.Adopt(_process);
 
         if (_client is not null) await _client.DisposeAsync().ConfigureAwait(false);
-        _client = new RigctldClient("127.0.0.1", _port);
+        Trace.Note("rigctld", $"started: rigctld {string.Join(' ', _options.Arguments(_port))}");
+        _client = new RigctldClient("127.0.0.1", _port, trace: Trace, channel: "control");
         if (_meters is not null) await _meters.DisposeAsync().ConfigureAwait(false);
-        _meters = new RigctldClient("127.0.0.1", _port, TimeSpan.FromSeconds(1));
+        _meters = new RigctldClient("127.0.0.1", _port, TimeSpan.FromSeconds(1), Trace, "meters");
         if (_reads is not null) await _reads.DisposeAsync().ConfigureAwait(false);
-        _reads = new RigctldClient("127.0.0.1", _port, ReadTimeout);
+        _reads = new RigctldClient("127.0.0.1", _port, ReadTimeout, Trace, "reads");
         // rigctld listens only once it has opened the radio. A network model opens another program's server first, and
         // Hamlib waits 10 s for each start-up command that server leaves unanswered (\get_powerstat, \chk_vfo,
         // \dump_state), so give those up to 40 s before calling the server silent.
@@ -869,6 +874,7 @@ public sealed class RigctldRig : IRig
         void OnExit()
         {
             if (!ReferenceEquals(Interlocked.CompareExchange(ref _live, null, p), p)) return;
+            Trace.Note("rigctld", "stopped unexpectedly; restarting it");
             RaiseFault("rigctld stopped unexpectedly; restarting it.");
             _ = Task.Run(() => RestartAsync(CancellationToken.None), CancellationToken.None);
         }

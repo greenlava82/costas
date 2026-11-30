@@ -13,8 +13,9 @@ namespace Ft8Client.App.Services;
 /// <summary>The support bundle: settings, the latest logs and the diagnostics values, with every secret value removed.</summary>
 public static class DiagnosticsBundle
 {
-    /// <summary>Writes the zip.</summary>
-    public static void Write(string path, string settingsFile, string logsFolder, IEnumerable<(string Key, string Value)> rows, IReadOnlyList<string> secrets)
+    /// <summary>Writes the zip. <paramref name="catLog"/>, when given, goes in as <c>cat-log.txt</c>.</summary>
+    public static void Write(string path, string settingsFile, string logsFolder, IEnumerable<(string Key, string Value)> rows, IReadOnlyList<string> secrets,
+                             string? catLog = null)
     {
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
         AddScrubbed(zip, settingsFile, "settings.json", secrets);
@@ -22,6 +23,11 @@ public static class DiagnosticsBundle
         {
             foreach (var f in Directory.EnumerateFiles(logsFolder).OrderByDescending(File.GetLastWriteTimeUtc).Take(3))
                 AddScrubbed(zip, f, "logs/" + Path.GetFileName(f), secrets);
+        }
+        if (catLog is not null)
+        {
+            using var cw = new StreamWriter(zip.CreateEntry("cat-log.txt").Open());
+            cw.Write(Scrub(catLog, secrets));
         }
         var e = zip.CreateEntry("diagnostics.txt");
         using var w = new StreamWriter(e.Open());

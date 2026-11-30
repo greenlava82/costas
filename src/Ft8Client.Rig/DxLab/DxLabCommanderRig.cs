@@ -30,6 +30,9 @@ public sealed class DxLabCommanderRig : IRig
     private int _readFailures;
     private bool _disposed;
 
+    /// <inheritdoc />
+    public CatTrace Trace { get; private init; } = new();
+
     private DxLabCommanderRig(CommanderClient client, IClock clock, CultureInfo culture, bool pttViaCat)
     {
         _client = client;
@@ -52,8 +55,9 @@ public sealed class DxLabCommanderRig : IRig
         bool pttViaCat = true)
     {
         var (host, port) = ParseAddress(hostPort);
-        var client = new CommanderClient(host, port, timeout);
-        var rig = new DxLabCommanderRig(client, clock, culture, pttViaCat);
+        var trace = new CatTrace();
+        var client = new CommanderClient(host, port, timeout, trace);
+        var rig = new DxLabCommanderRig(client, clock, culture, pttViaCat) { Trace = trace };
         try
         {
             rig._lastFrequency = await rig.ReadFrequencyAsync(ct).ConfigureAwait(false);

@@ -42,4 +42,27 @@ public class DiagnosticsBundleTests
             Directory.Delete(dir, true);
         }
     }
+
+    [Fact]
+    public void Write_CatLog_AddedAsItsOwnFileWithSecretsRemoved()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ft8d-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var zipPath = Path.Combine(dir, "bundle.zip");
+            DiagnosticsBundle.Write(zipPath, Path.Combine(dir, "settings.json"), Path.Combine(dir, "logs"), [], ["secretpass"],
+                "21:59:16.120 control  > f  < RPRT 0  (3 ms)\nrigctld started --password=secretpass");
+
+            using var zip = ZipFile.OpenRead(zipPath);
+            zip.Entries.Select(e => e.FullName).Should().BeEquivalentTo("cat-log.txt", "diagnostics.txt");
+            using var r = new StreamReader(zip.GetEntry("cat-log.txt")!.Open());
+            var text = r.ReadToEnd();
+            text.Should().Contain("> f").And.NotContain("secretpass").And.Contain("[removed]");
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
 }
