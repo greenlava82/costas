@@ -81,7 +81,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             WavelogUpload = host.Cloudlog.UploadNowAsync,
             WavelogState = host.Cloudlog.LogState,
             WavelogLastDownload = () => host.Cloudlog.LastDownloadUtc,
-            SendToLoggers = q => host.Udp?.Resend(q) ?? "Sending to other programs is not available.",
+            SendToLoggers = host.ResendToLoggersAsync,
             ExportOptionsChanged = (ascii, leaveOut) => host.Settings.Update(s =>
             {
                 s.LogExport.PlainAscii = ascii;
@@ -699,6 +699,9 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             Indicators.Add(Indicator("Club Log", s, ServiceNames.ClubLog));
         if (s.Services.TryGetValue(ServiceNames.Mqtt, out var mqtt) && mqtt.Health != ServiceHealth.Off)
             Indicators.Add(Indicator("MQTT", s, ServiceNames.Mqtt));
+        // Shown only when a contact could not be sent to a logger (N3FJP not running, a bad address).
+        if (s.Services.TryGetValue(ServiceNames.Loggers, out var loggers) && loggers.Health is ServiceHealth.Down or ServiceHealth.Degraded)
+            Indicators.Add(Indicator("Loggers", s, ServiceNames.Loggers));
         // Shown only when the ADIF log copy cannot be written (disk full, folder gone).
         if (s.Services.TryGetValue(ServiceNames.LogCopy, out var logCopy) && logCopy.Health is ServiceHealth.Down or ServiceHealth.Degraded)
             Indicators.Add(Indicator("Log copy", s, ServiceNames.LogCopy));

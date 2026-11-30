@@ -484,17 +484,24 @@ public sealed partial class LogViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Sends a logged contact to other programs again over UDP (WSJT-X QSO Logged and Logged ADIF), for a logger that
-    /// was not running when it was logged. Returns the line to show.
+    /// Sends a logged contact to other programs again (WSJT-X UDP, ADIF over UDP, N3FJP), for a logger that was not
+    /// running when it was logged. Returns the line to show.
     /// </summary>
-    public Func<QsoRecord, string>? SendToLoggers { get; init; }
+    public Func<QsoRecord, Task<string>>? SendToLoggers { get; init; }
 
-    /// <summary>Sends the selected contact to the loggers listening on UDP again.</summary>
+    /// <summary>Sends the selected contact to the loggers again.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void ResendToLoggers()
+    private async Task ResendToLoggers()
     {
         if (Selected is null) return;
-        Message = SendToLoggers is { } send ? send(Selected.Record) : "Sending to other programs is not available.";
+        if (SendToLoggers is not { } send)
+        {
+            Message = "Sending to other programs is not available.";
+            return;
+        }
+        var call = Selected.Record.Call;
+        Message = $"Sending {call} to the loggers…";
+        Message = await send(Selected.Record);
     }
 
     /// <summary>Opens the editor.</summary>

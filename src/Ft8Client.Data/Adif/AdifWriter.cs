@@ -36,14 +36,16 @@ public static class AdifWriter
     }
 
     /// <summary>One record ending in <c>&lt;eor&gt;</c>.</summary>
-    public static string Record(AdifRecord r)
+    public static string Record(AdifRecord r) => Fields(r) + "<eor>\n";
+
+    /// <summary>A record's fields with no end of record, for loggers that add their own (ADIF over UDP, N3FJP).</summary>
+    public static string Fields(AdifRecord r)
     {
         var sb = new StringBuilder();
         foreach (var (k, v) in r.Fields)
         {
             if (v.Length > 0) Field(sb, k, v);
         }
-        sb.Append("<eor>\n");
         return sb.ToString();
     }
 

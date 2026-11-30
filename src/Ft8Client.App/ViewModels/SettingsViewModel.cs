@@ -155,6 +155,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         UdpSecondEnabled = s.Udp.SecondEnabled;
         UdpSecondAddress = s.Udp.SecondAddress;
         UdpSecondPort = s.Udp.SecondPort.ToString(CultureInfo.InvariantCulture);
+        AdifUdpEnabled = s.Loggers.AdifUdpEnabled;
+        AdifUdpAddress = s.Loggers.AdifUdpAddress;
+        AdifUdpPort = s.Loggers.AdifUdpPort.ToString(CultureInfo.InvariantCulture);
+        N3fjpEnabled = s.Loggers.N3fjpEnabled;
+        N3fjpHost = s.Loggers.N3fjpHost;
+        N3fjpPort = s.Loggers.N3fjpPort.ToString(CultureInfo.InvariantCulture);
         RemoteEnabled = s.Remote.Enabled;
         RemotePort = s.Remote.Port.ToString(CultureInfo.InvariantCulture);
         RemoteSignIn = s.Remote.RequireSignIn;
@@ -1350,6 +1356,30 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string UdpSecondPort { get; set; }
 
+    /// <summary>Send each logged contact as one ADIF record over UDP (HRD Logbook, N1MM Logger+, Log4OM).</summary>
+    [ObservableProperty]
+    public partial bool AdifUdpEnabled { get; set; }
+
+    /// <summary>The logger's address for ADIF over UDP.</summary>
+    [ObservableProperty]
+    public partial string AdifUdpAddress { get; set; } = "127.0.0.1";
+
+    /// <summary>The logger's port for ADIF over UDP.</summary>
+    [ObservableProperty]
+    public partial string AdifUdpPort { get; set; } = "2333";
+
+    /// <summary>Add each logged contact to N3FJP through its API.</summary>
+    [ObservableProperty]
+    public partial bool N3fjpEnabled { get; set; }
+
+    /// <summary>The computer N3FJP runs on.</summary>
+    [ObservableProperty]
+    public partial string N3fjpHost { get; set; } = "127.0.0.1";
+
+    /// <summary>N3FJP's API port.</summary>
+    [ObservableProperty]
+    public partial string N3fjpPort { get; set; } = "1100";
+
     /// <summary>Serve the remote page.</summary>
     [ObservableProperty]
     public partial bool RemoteEnabled { get; set; }
@@ -2002,6 +2032,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.Udp.SecondEnabled = UdpSecondEnabled;
             s.Udp.SecondAddress = UdpSecondAddress.Trim();
             s.Udp.SecondPort = Int(UdpSecondPort, 1, 65535, 2238);
+            s.Loggers.AdifUdpEnabled = AdifUdpEnabled;
+            s.Loggers.AdifUdpAddress = string.IsNullOrWhiteSpace(AdifUdpAddress) ? "127.0.0.1" : AdifUdpAddress.Trim();
+            s.Loggers.AdifUdpPort = Int(AdifUdpPort, 1, 65535, 2333);
+            s.Loggers.N3fjpEnabled = N3fjpEnabled;
+            s.Loggers.N3fjpHost = string.IsNullOrWhiteSpace(N3fjpHost) ? "127.0.0.1" : N3fjpHost.Trim();
+            s.Loggers.N3fjpPort = Int(N3fjpPort, 1, 65535, 1100);
             s.Remote.Enabled = RemoteEnabled;
             s.Remote.Port = Int(RemotePort, 1024, 65535, 8073);
             s.Remote.RequireSignIn = RemoteSignIn;
