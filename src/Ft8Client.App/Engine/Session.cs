@@ -1805,7 +1805,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
                 KeyboardTx = keyboard ? _keys.View : KeyboardTxView.Idle,
                 Conversation = keyboard ? _conversation.ToList() : [],
                 NextMacro = keyboard && !KeyboardCqOnAir() ? _kbd.NextMacro : null,
-                Macros = _config.Macros,
+                Macros = ModeMacros,
                 MacroPreviews = keyboard ? MacroPreviews() : new Dictionary<int, string>(),
                 RadioNote = keyboard ? _radioNote : null,
                 BlockedMacro = BlockedMacro(),

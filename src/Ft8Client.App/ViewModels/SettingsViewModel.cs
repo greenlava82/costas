@@ -89,7 +89,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         RttyReverse = rtty.Reverse;
         RttyUnshiftOnSpace = s.Operating.RttyUnshiftOnSpace;
         RttyPowerPercent = s.Operating.RttyPowerPercent.ToString(CultureInfo.InvariantCulture);
-        LoadMacros(SettingsMapper.Macros(s.Operating));
+        LoadMacros(Macros, SettingsMapper.Macros(s.Operating));
+        LoadMacros(RttyMacros, SettingsMapper.StoredRttyMacros(s.Operating));
+        SeparateRttyMacros = s.Operating.SeparateRttyMacros;
         CqParity = s.Operating.CqParity;
         ClockBlock = s.Operating.ClockBlockSeconds.ToString("0.0", CultureInfo.InvariantCulture);
         CommandStartLimit = (Math.Clamp(s.Operating.CommandStartLimitMs, 0, SettingsMapper.MaxCommandStartLimitMs) / 1000.0)
@@ -633,32 +635,60 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string Antenna { get; set; } = string.Empty;
 
-    /// <summary>The PSK and RTTY macros, F1 up.</summary>
+    /// <summary>The PSK and RTTY macros, F1 up; PSK only when <see cref="SeparateRttyMacros"/> is on.</summary>
     public ObservableCollection<MacroEditViewModel> Macros { get; } = [];
+
+    /// <summary>RTTY's own macros, F1 up, used when <see cref="SeparateRttyMacros"/> is on.</summary>
+    public ObservableCollection<MacroEditViewModel> RttyMacros { get; } = [];
+
+    /// <summary>RTTY has its own macros instead of sharing PSK's.</summary>
+    [ObservableProperty]
+    public partial bool SeparateRttyMacros { get; set; }
+
+    /// <summary>The heading over the first macro list: "Macros" when shared, "PSK macros" when RTTY has its own.</summary>
+    public string MacrosHeading => SeparateRttyMacros ? "PSK macros" : "Macros";
+
+    partial void OnSeparateRttyMacrosChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MacrosHeading));
+        // RTTY's list starts as a copy of the PSK macros, to change from there.
+        if (value && !RttyMacros.Any(m => !string.IsNullOrWhiteSpace(m.Text)))
+            LoadMacros(RttyMacros, [.. Macros.Where(m => !string.IsNullOrWhiteSpace(m.Text)).Select(m => new Core.Keyboard.Macro(m.Key, m.Label, m.Text))]);
+    }
 
     /// <summary>The fields a macro can hold, for the help line.</summary>
     public string MacroFields { get; } = string.Join(" ", Core.Keyboard.MacroText.Fields.Select(f => "{" + f + "}"));
 
-    private void LoadMacros(IReadOnlyList<Core.Keyboard.Macro> macros)
+    private static void LoadMacros(ObservableCollection<MacroEditViewModel> rows, IReadOnlyList<Core.Keyboard.Macro> macros)
     {
-        Macros.Clear();
+        rows.Clear();
         // F1 to F5 always have a row, so a default can be put back by typing it; more keys can be added below.
         for (var key = 1; key <= Math.Max(5, macros.Count == 0 ? 0 : macros.Max(m => m.Key)); key++)
         {
             var m = macros.FirstOrDefault(x => x.Key == key);
-            Macros.Add(new MacroEditViewModel(key, m?.Label ?? string.Empty, m?.Text ?? string.Empty));
+            rows.Add(new MacroEditViewModel(key, m?.Label ?? string.Empty, m?.Text ?? string.Empty));
         }
     }
 
     /// <summary>Puts the default macros back.</summary>
     [RelayCommand]
-    private void RestoreMacros() => LoadMacros(Core.Keyboard.Macro.Defaults);
+    private void RestoreMacros() => LoadMacros(Macros, Core.Keyboard.Macro.Defaults);
+
+    /// <summary>Puts the default macros back in RTTY's own list.</summary>
+    [RelayCommand]
+    private void RestoreRttyMacros() => LoadMacros(RttyMacros, Core.Keyboard.Macro.Defaults);
 
     /// <summary>Adds a row for the next function key, up to F12.</summary>
     [RelayCommand]
-    private void AddMacro()
+    private void AddMacro() => AddRow(Macros);
+
+    /// <summary>Adds a row for the next function key to RTTY's own list, up to F12.</summary>
+    [RelayCommand]
+    private void AddRttyMacro() => AddRow(RttyMacros);
+
+    private static void AddRow(ObservableCollection<MacroEditViewModel> rows)
     {
-        if (Macros.Count < 12) Macros.Add(new MacroEditViewModel(Macros.Count + 1, string.Empty, string.Empty));
+        if (rows.Count < 12) rows.Add(new MacroEditViewModel(rows.Count + 1, string.Empty, string.Empty));
     }
 
     /// <summary>
@@ -669,9 +699,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void RemoveMacro(MacroEditViewModel? row)
     {
         if (row is null) return;
-        if (row.Key > 5 && ReferenceEquals(row, Macros[^1]))
+        var rows = RttyMacros.Contains(row) ? RttyMacros : Macros;
+        if (row.Key > 5 && ReferenceEquals(row, rows[^1]))
         {
-            Macros.Remove(row);
+            rows.Remove(row);
             return;
         }
         row.Label = string.Empty;
@@ -686,13 +717,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// field, or a character neither PSK nor RTTY can send. Warnings stop only the first Save: a character RTTY cannot
     /// send (that key is then refused in RTTY), and every macro empty (the defaults come back).
     /// </summary>
-    internal static (string Text, bool Blocking)? MacroCheck(IEnumerable<MacroEditViewModel> rows)
+    /// <param name="rows">The macros as typed.</param>
+    /// <param name="list">Which list they are when RTTY has its own: <c>PSK</c> or <c>RTTY</c>; null when shared.</param>
+    internal static (string Text, bool Blocking)? MacroCheck(IEnumerable<MacroEditViewModel> rows, string? list = null)
     {
         var used = rows.Where(m => !string.IsNullOrWhiteSpace(m.Text)).ToList();
         if (used.Count == 0)
-            return ("Every macro is empty, so the default macros will come back. Press Save again to use the defaults, or type at least one macro.", false);
+        {
+            return list == "RTTY"
+                ? ("Every RTTY macro is empty, so RTTY will use the PSK macros. Press Save again to do that, or type at least one RTTY macro.", false)
+                : ($"Every {(list is null ? string.Empty : list + " ")}macro is empty, so the default macros will come back. Press Save again to use the defaults, or type at least one macro.", false);
+        }
         var all = Core.Keyboard.MacroText.Fields.ToDictionary(f => f, _ => (string?)"X", StringComparer.Ordinal);
-        static string Name(MacroEditViewModel m) => string.IsNullOrWhiteSpace(m.Label) ? m.KeyName : $"{m.KeyName} {m.Label.Trim()}";
+        string Name(MacroEditViewModel m) => (list is null ? string.Empty : list + " ")
+            + (string.IsNullOrWhiteSpace(m.Label) ? m.KeyName : $"{m.KeyName} {m.Label.Trim()}");
         foreach (var m in used)
         {
             var text = Core.Keyboard.MacroText.Expand(m.Text, all, out var unknown);
@@ -704,7 +742,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             var never = KeyboardCharacters.Unsendable(false, text);
             if (never.Count > 0) return ($"{Name(m)}: PSK and RTTY cannot send {KeyboardCharacters.Show(never)}. Remove {(never.Count == 1 ? "it" : "them")}.", true);
         }
-        foreach (var m in used)
+        // PSK's own macros are never sent in RTTY.
+        foreach (var m in list == "PSK" ? [] : used)
         {
             var rtty = KeyboardCharacters.Unsendable(true, Core.Keyboard.MacroText.Expand(m.Text, all, out _));
             if (rtty.Count > 0)
@@ -715,6 +754,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         return null;
     }
+
+    private static List<MacroOptions> Stored(IEnumerable<MacroEditViewModel> rows) =>
+        [.. rows.Where(m => !string.IsNullOrWhiteSpace(m.Text)).Select(m => new MacroOptions { Key = m.Key, Label = m.Label.Trim(), Text = m.Text.Trim() })];
 
     /// <summary>Parities.</summary>
     public IReadOnlyList<string> Parities { get; } = ["even", "odd"];
@@ -1823,7 +1865,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             SelectedPage = 0;
             return false;
         }
-        if (MacroCheck(Macros) is { } check && (check.Blocking || check.Text != _macroWarning))
+        if ((SeparateRttyMacros ? MacroCheck(Macros, "PSK") ?? MacroCheck(RttyMacros, "RTTY") : MacroCheck(Macros)) is { } check
+            && (check.Blocking || check.Text != _macroWarning))
         {
             Message = check.Text;
             _macroWarning = check.Blocking ? null : check.Text;
@@ -1922,8 +1965,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.Operating.RttyReverse = RttyReverse;
             s.Operating.RttyUnshiftOnSpace = RttyUnshiftOnSpace;
             s.Operating.RttyPowerPercent = Int(RttyPowerPercent, 10, 100, 50);
-            s.Operating.Macros = [.. Macros.Where(m => !string.IsNullOrWhiteSpace(m.Text))
-                .Select(m => new MacroOptions { Key = m.Key, Label = m.Label.Trim(), Text = m.Text.Trim() })];
+            s.Operating.Macros = Stored(Macros);
+            s.Operating.SeparateRttyMacros = SeparateRttyMacros;
+            // Kept while RTTY shares PSK's macros, so turning the switch back on brings them back.
+            s.Operating.RttyMacros = Stored(RttyMacros);
             s.Operating.CqParity = CqParity;
             s.Operating.ClockBlockSeconds = Dbl(ClockBlock, 0.5, 10, 2);
             s.Operating.CommandStartLimitMs = (int)Math.Round(Dbl(CommandStartLimit, 0, SettingsMapper.MaxCommandStartLimitMs / 1000.0, 3) * 1000);

@@ -599,4 +599,43 @@ public class KeyboardContactSessionTests : IDisposable
 
         _session.Snapshot.RawDecodes.Should().NotBeEmpty().And.OnlyContain(l => !l.IsCq);
     }
+
+    [Fact]
+    public void SendMacro_RttyWithItsOwnMacros_UsesTheRttyList()
+    {
+        _session.Reconfigure(_config with
+        {
+            Mode = Mode.Rtty,
+            Macros = [new Macro(1, "CQ", "cq de {MYCALL} k")],
+            RttyMacros = [new Macro(6, "Odd", "DE {MY_CALL} K")],
+        });
+        _session.SetBand("20m", Mode.Rtty);
+
+        _session.SendMacro(6).Should().Contain("{MY_CALL} is not a field", "F6 exists only in RTTY's own list");
+        _session.Snapshot.Macros.Select(m => m.Key).Should().Equal(6);
+        _rig.PttLog.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SendMacro_PskWhileRttyHasItsOwn_UsesThePskList()
+    {
+        _session.Reconfigure(_config with
+        {
+            Mode = Mode.Psk31,
+            Macros = [new Macro(1, "CQ", "cq de {MYCALL} k")],
+            RttyMacros = [new Macro(6, "Odd", "DE {MY_CALL} K")],
+        });
+
+        _session.SendMacro(6).Should().Be("F6 has no macro. Set one in Settings > PSK and RTTY.");
+        _session.Snapshot.Macros.Select(m => m.Key).Should().Equal(1);
+    }
+
+    [Fact]
+    public void Snapshot_RttySharingPskMacros_ShowsTheSharedList()
+    {
+        _session.Reconfigure(_config with { Mode = Mode.Rtty, Macros = [new Macro(2, "Answer", "{CALL} DE {MYCALL} K")], RttyMacros = null });
+        _session.SetBand("20m", Mode.Rtty);
+
+        _session.Snapshot.Macros.Select(m => m.Key).Should().Equal(2);
+    }
 }

@@ -116,8 +116,14 @@ public sealed class OperatingSettings
     /// <summary>The RTTY power cap on the radio now, kept until the operator's power is put back; null when none.</summary>
     public RttyPowerCapOptions? RttyPowerCap { get; set; }
 
-    /// <summary>The PSK and RTTY macros, F1 up. Empty means the defaults.</summary>
+    /// <summary>The PSK and RTTY macros, F1 up. Empty means the defaults. With <see cref="SeparateRttyMacros"/>, PSK only.</summary>
     public List<MacroOptions> Macros { get; set; } = [];
+
+    /// <summary>RTTY has its own macros (<see cref="RttyMacros"/>) instead of sharing <see cref="Macros"/> with PSK. Off by default.</summary>
+    public bool SeparateRttyMacros { get; set; }
+
+    /// <summary>The RTTY macros, F1 up, used with <see cref="SeparateRttyMacros"/>. Empty means the same as <see cref="Macros"/>.</summary>
+    public List<MacroOptions> RttyMacros { get; set; } = [];
 
     /// <summary>Correct Costas's own clock from internet time when the PC clock is off (the PC clock is never changed).</summary>
     public bool CorrectClock { get; set; } = true;
