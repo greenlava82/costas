@@ -407,12 +407,16 @@ public sealed class UpdateService : IDisposable
         return await new UpdateDownloader(http, verifier).DownloadAsync(release, _downloadFolder, progress, ct).ConfigureAwait(false);
     }
 
+    /// <summary>True once <see cref="ApplyAndReopen"/> has started: Costas is closing to update and will reopen at once.</summary>
+    public bool Applying { get; private set; }
+
     /// <summary>
     /// Starts applying what <see cref="DownloadAsync"/> fetched once the app has closed, and then reopens Costas; the caller
     /// closes the app straight after. <paramref name="installerPath"/> is what <see cref="DownloadAsync"/> returned.
     /// </summary>
     public void ApplyAndReopen(string? installerPath)
     {
+        Applying = true;
         // Remembered so the next start can tell whether the update took (CheckLastUpdate).
         if (Available is { } wanted) TrySave(s => s.Updates.PendingVersion = wanted.Version.ToString());
         if (_velopack is not null)

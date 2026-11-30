@@ -36,6 +36,15 @@ public sealed class RigSettings
     public string? Config { get; set; }
 
     /// <summary>
+    /// Ask Hamlib to switch the radio on when Costas opens it (on start-up, or after the radio is set up again). Off by
+    /// default. Only for a radio on a serial port.
+    /// </summary>
+    public bool PowerOnAtStart { get; set; }
+
+    /// <summary>Switch the radio off when Costas closes (not when it closes to update itself). Off by default.</summary>
+    public bool PowerOffAtClose { get; set; }
+
+    /// <summary>
     /// The most power the radio can send, in watts, when Hamlib reports it wrongly (an FTDX10 shown as 0 to 200 W, so
     /// asking for 100 W gave 50 W). Costas then reads and sets the radio's power as a share of this. Null to use what
     /// Hamlib reports.

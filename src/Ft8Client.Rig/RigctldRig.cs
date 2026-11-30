@@ -587,6 +587,28 @@ public sealed class RigctldRig : IRig
         }
     }
 
+    /// <summary>How long start-up waits for rigctld when it is also switching the radio on.</summary>
+    public static TimeSpan PowerOnWait { get; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Switches the radio off (Hamlib's <c>set_powerstat 0</c>), for when Costas closes. Never keys the radio. False when
+    /// the radio or its driver refused, did not answer, or rigctld is not running. Never raises <see cref="Faulted"/> and
+    /// never throws <see cref="RigException"/>.
+    /// </summary>
+    public async Task<bool> PowerOffAsync(CancellationToken ct)
+    {
+        if (_disposed || _client is not { } client) return false;
+        try
+        {
+            await client.SetAsync("\\set_powerstat 0", ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is RigException or ObjectDisposedException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
@@ -786,7 +808,10 @@ public sealed class RigctldRig : IRig
         // rigctld listens only once it has opened the radio. A network model opens another program's server first, and
         // Hamlib waits 10 s for each start-up command that server leaves unanswered (\get_powerstat, \chk_vfo,
         // \dump_state), so give those up to 40 s before calling the server silent.
-        var deadline = DateTime.UtcNow + (HamlibModel.IsNetworkModel(_options.Model) ? TimeSpan.FromSeconds(40) : TimeSpan.FromSeconds(3));
+        // Switching a radio on takes Hamlib several seconds (the FT-710's driver sends PS1, waits 1.2 s, sends it again and
+        // waits 3 s; Icom radios need their wake-up preamble and boot), and rigctld only listens after that.
+        var deadline = DateTime.UtcNow + (HamlibModel.IsNetworkModel(_options.Model) ? TimeSpan.FromSeconds(40)
+            : _options.PowersOn ? PowerOnWait : TimeSpan.FromSeconds(3));
         while (true)
         {
             try
