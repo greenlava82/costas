@@ -152,6 +152,18 @@ public class RttyMacrosTests
         vm.Macros[0].Text.Should().NotBeEmpty();
     });
 
+    [Fact]
+    public Task RestoreRttyMacros_PutsTheDefaultsBackInTheRttyListOnly() => WithSettings((host, vm) =>
+    {
+        vm.SeparateRttyMacros = true;
+        vm.Macros[0].Text = "cq de {MYCALL} k";
+        vm.RttyMacros[0].Text = "RYRY";
+        vm.RestoreRttyMacrosCommand.Execute(null);
+
+        vm.RttyMacros.Select(m => m.Text).Should().Equal(Core.Keyboard.Macro.Defaults.Select(m => m.Text));
+        vm.Macros[0].Text.Should().Be("cq de {MYCALL} k");
+    });
+
     private static async Task WithSettings(Action<AppHost, SettingsViewModel> test)
     {
         var dir = Path.Combine(Path.GetTempPath(), "costas-rttymacros-" + Guid.NewGuid());
