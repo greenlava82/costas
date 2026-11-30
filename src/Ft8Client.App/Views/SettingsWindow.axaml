@@ -778,6 +778,26 @@
             <Expander Classes="logbook" HorizontalAlignment="Stretch">
               <Expander.Header>
                 <StackPanel>
+                  <TextBlock Text="HRDLog.net" FontWeight="SemiBold" FontSize="15" />
+                  <TextBlock Text="Online log uploads" Classes="help" Margin="0" />
+                </StackPanel>
+              </Expander.Header>
+              <StackPanel>
+                <TextBlock Classes="intro service" Text="Send each contact to your HRDLog.net online log as you make it. Optional; uploads run in the background and wait for the network. These settings belong to the current station profile, whose callsign must be your HRDLog.net account." />
+                <Grid Classes="field" ColumnDefinitions="210,*">
+                  <TextBlock Classes="label" Text="Upload code" />
+                  <StackPanel Grid.Column="1" Spacing="6">
+                    <TextBox Text="{Binding HrdLogCode}" Width="360" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="Not your HRDLog.net password" AutomationProperties.Name="HRDLog.net upload code" />
+                    <TextBlock Classes="help" Text="HRDLog.net shows the upload code for your callsign in your account settings once you are signed in; paste it here. Kept in this computer's credential store." />
+                  </StackPanel>
+                </Grid>
+                <CheckBox Content="Upload each new contact as soon as it is logged" IsChecked="{Binding HrdLogUploadOnComplete}" />
+                <TextBlock Classes="help" Text="Save to apply. Only new contacts are sent; to send an old log, upload an ADIF file on the HRDLog.net site. If HRDLog.net refuses the callsign or code, uploads wait until you change the code here. Simulation never contacts HRDLog.net." />
+              </StackPanel>
+            </Expander>
+            <Expander Classes="logbook" HorizontalAlignment="Stretch">
+              <Expander.Header>
+                <StackPanel>
                   <TextBlock Text="Wavelog / Cloudlog" FontWeight="SemiBold" FontSize="15" />
                   <TextBlock Text="Uploads to your own logbook" Classes="help" Margin="0" />
                 </StackPanel>

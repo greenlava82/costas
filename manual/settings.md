@@ -268,7 +268,7 @@ and nothing is shown.
 
 ![Settings: Logbooks](images/settings-logbooks.png){ width="900" }
 
-QRZ, LoTW, eQSL, Club Log and Wavelog / Cloudlog are sections of one page; click a section's name to open it. All
+QRZ, LoTW, eQSL, Club Log, HRDLog.net and Wavelog / Cloudlog are sections of one page; click a section's name to open it. All
 are optional, and passwords and keys are kept in Windows Credential Manager. The last section, Backups, shows where
 Costas keeps copies of your log.
 
@@ -375,6 +375,23 @@ Club Log is down. A contact Club Log already has counts as sent; one it rejects 
 queue and the **Club Log** indicator says why. If Club Log refuses the login, uploads stop until you change the email
 or password, because Club Log blocks programs that keep trying. Each station profile has its own settings. Off by
 default. Simulation never contacts Club Log.
+
+### HRDLog.net {#hrdlog}
+
+Costas can send each contact to your [HRDLog.net](https://www.hrdlog.net) online log as soon as it is logged. In
+**Settings › Logbooks › HRDLog.net**:
+
+1. Sign in to HRDLog.net and copy the **upload code** for your callsign from your account settings (it is not your
+   HRDLog.net password). Paste it into **Upload code**. It stays in the system credential store, not in the settings
+   file.
+2. Tick **Upload each new contact as soon as it is logged** and save.
+
+The profile's callsign must be your HRDLog.net account's callsign. Contacts queue locally and are sent when
+HRDLog.net can be reached, at most one every 2 seconds. A contact HRDLog.net already has counts as sent; one it
+rejects is dropped from the queue and the **HRDLog** indicator in the bottom bar says why. If HRDLog.net refuses the
+callsign or upload code, nothing more is sent until you change the code; the contacts wait in the queue. Each station
+profile has its own settings. Off by default. Only new contacts are sent: for an older log, upload an ADIF export on
+the HRDLog.net site. Simulation never contacts HRDLog.net.
 ### Backups {#backups}
 
 ![Settings: Logbooks, Backups](images/settings-backups.png){ width="900" }

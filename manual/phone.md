@@ -128,7 +128,7 @@ Managing users, in the list under **Sign-in**:
 - **Sign out everywhere** ends all of that user's sign-ins; they can sign in again.
 - **Delete** takes the user off the list.
 - **Operates as** links the user to a station profile, so another licensed operator works under their own callsign,
-  log, contest exchanges and logbook accounts (QRZ, LoTW, eQSL, Club Log, Wavelog). Make the profile first with
+  log, contest exchanges and logbook accounts (QRZ, LoTW, eQSL, Club Log, HRDLog.net, Wavelog). Make the profile first with
   **New operator** on the Station page. Leave it on **The profile in use** and the user operates as whichever
   profile is active.
 
