@@ -614,14 +614,14 @@ function renderWspr(s) {
   box.append(head, state, el("div", "sub", w.status));
   if (w.on && w.presenceLeft !== null) box.append(el("div", "sub", "Stops in " + m(w.presenceLeft) + " unless you tap I'm here."));
 
-  // The beacon's controls. Starting is an operator action; the settings (Tx share, power) are shown and changed at the desk.
+  // The beacon's controls. Starting is an operator action; its settings (power) are changed at the desk.
   const btns = el("div", "btns");
   btns.append(button(w.on ? "Stop beacon" : "Start beacon", w.on ? "" : "go", () => cmd(w.on ? "wsprStop" : "wsprStart")));
   box.append(btns);
 
   // What was heard, at a glance.
   const meta = el("div", "wmeta");
-  [[w.lastSlotCount, "heard last slot" + (w.lastSlot ? " (" + w.lastSlot + ")" : "")], [w.heard.length, "in the list"], [w.txPercent + "%", "of slots transmit"]]
+  [[w.lastSlotCount, "heard last slot" + (w.lastSlot ? " (" + w.lastSlot + ")" : "")], [w.heard.length, "in the list"]]
     .forEach(([v, k]) => { const d = el("div"); d.append(el("b", null, String(v)), el("span", null, k)); meta.append(d); });
   box.append(meta);
   if (w.farthest) box.append(el("div", "sub", "Farthest: " + w.farthest));
@@ -649,7 +649,7 @@ function wsprList(box, rows, limit, latest) {
     const db = parseInt(h.snr, 10);
     const row = el("div", "wrow");
     row.append(el("span", "snr" + (db >= -10 ? " strong" : db <= -24 ? " weak" : ""), h.snr), el("span", "wc", h.call), el("span", "wg", h.grid), el("span", "wd", h.distance));
-    const bits = [h.hz && h.hz + " Hz", h.dbm && h.dbm + " dBm"].filter(Boolean).join(" · ");
+    const bits = [h.band, h.hz && h.hz + " Hz", h.dbm && h.dbm + " dBm"].filter(Boolean).join(" · ");
     if (bits) row.append(el("span", "wx", bits));
     box.append(row);
   });

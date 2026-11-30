@@ -142,6 +142,7 @@ public class WsprWindowTests
             host.Rig.SetFrequencyAsync(14_095_600, CancellationToken.None).GetAwaiter().GetResult(); // the radio follows, as SetBandAsync tunes it
             host.Session.SetDial(14_095_600);
             vm.Apply(host.Session.Snapshot);
+            host.Settings.Current.Profile.Wspr.ManualPower = true; // the simulated radio reports no power for the automatic one
             host.Session.StartBeaconAsync().GetAwaiter().GetResult().Should().BeNull();
             vm.Apply(host.Session.Snapshot);
 

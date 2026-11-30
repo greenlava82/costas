@@ -50,7 +50,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_HopsBetweenSlots_AndTheFirstSlotOnANewBandNeverTransmits()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 3 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 3 };
         var r = HoppingRig(o);
         await r.Session.StartBeaconAsync();
 
@@ -69,7 +69,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_HopsAtTheBoundary_NotInTheMiddleOfASlot()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 2 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 2 };
         var r = HoppingRig(o);
         await r.Session.StartBeaconAsync();
 
@@ -86,7 +86,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_Hop_DoesNotCutATransmissionOffAndNeverKeysDuringIt()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 2 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 2 };
         var r = HoppingRig(o);
         await r.Session.StartBeaconAsync();
 
@@ -100,7 +100,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_SlotRecordedBeforeAHop_KeepsItsSpots()
     {
-        var o = new WsprOptions { TxPercent = 1, HopBands = ["20m", "40m"], HopDwellSlots = 1 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 1, HopBands = ["20m", "40m"], HopDwellSlots = 1 };
         var r = HoppingRig(o);
         var spot = new WsprSpot(Slot(0), -12, 0.1, 14_097_050, 0, "K1ABC", "FN42", 30, false, 14_095_600);
         r.Spots.Script[Slot(0)] = [spot];
@@ -115,7 +115,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_HopsToABandTheLicenceRefuses_ReceivesThereSaysSoAndCarriesOn()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["10m", "20m"], HopDwellSlots = 2 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["10m", "20m"], HopDwellSlots = 2 };
         var r = HoppingRig(o, startBand: "10m");
         r.Frequencies.Licence = UsLicenceClass.Technician; // data on 10 m, none on 20 m
         await r.Session.StartBeaconAsync();
@@ -133,7 +133,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_HopFails_StopsWithTheReason()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 1 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 1 };
         var r = HoppingRig(o);
         r.Session.HopBand = (_, _) => throw new InvalidOperationException("the radio did not answer");
         await r.Session.StartBeaconAsync();
@@ -148,7 +148,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_HopDoesNotArrive_Stops()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 1 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 1 };
         var r = HoppingRig(o);
         r.Session.HopBand = (_, _) => Task.CompletedTask; // returns without changing band
         await r.Session.StartBeaconAsync();
@@ -162,7 +162,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_ManualBandChangeWhileHopping_StillStopsIt()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 5 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 5 };
         var r = HoppingRig(o);
         await r.Session.StartBeaconAsync();
         await r.RunUntilAsync(Slot(0).AddSeconds(30), stepMs: 250);
@@ -175,7 +175,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_NoHopBands_StaysOnItsBand()
     {
-        var o = new WsprOptions { TxPercent = 100 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100 };
         var r = HoppingRig(o);
         await r.Session.StartBeaconAsync();
 
@@ -188,7 +188,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Beacon_OneHopBand_StaysAndTransmitsEverySlot()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["20m"] };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m"] };
         var r = HoppingRig(o);
         await r.Session.StartBeaconAsync();
 
@@ -201,7 +201,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task Coordinated_EverySlotIsAHop_SoTheBeaconOnlyReceives()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["160m", "80m", "40m", "30m", "20m", "17m", "15m", "12m", "10m"], HopCoordinated = true };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["160m", "80m", "40m", "30m", "20m", "17m", "15m", "12m", "10m"], HopCoordinated = true };
         var r = HoppingRig(o, startBand: "20m");
         await r.Session.StartBeaconAsync();
 
@@ -216,7 +216,7 @@ public class WsprHopSessionTests
     [InlineData("20m, nonsense", "no WSPR frequency for nonsense")]
     public async Task StartBeacon_HopBandWithNoWsprFrequency_RefusesAndSaysWhich(string list, string reasonHas)
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = [.. list.Split(',', StringSplitOptions.TrimEntries)] };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = [.. list.Split(',', StringSplitOptions.TrimEntries)] };
         var r = HoppingRig(o);
 
         (await r.Session.StartBeaconAsync()).Should().Contain(reasonHas);
@@ -227,7 +227,7 @@ public class WsprHopSessionTests
     [Fact]
     public async Task StartBeacon_DwellOutOfRange_Refuses()
     {
-        var o = new WsprOptions { TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 0 };
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m", "40m"], HopDwellSlots = 0 };
         var r = HoppingRig(o);
 
         (await r.Session.StartBeaconAsync()).Should().Contain("1 to 100 slots");

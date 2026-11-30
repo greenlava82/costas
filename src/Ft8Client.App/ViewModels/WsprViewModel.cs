@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Ft8Client.App.Engine;
 using Ft8Client.Core;
+using Ft8Client.Core.Bands;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Core.Services;
 using Ft8Client.Core.Transmit;
@@ -44,6 +45,7 @@ public interface IWsprCommands
 
 /// <summary>One heard signal as the WSPR list shows it.</summary>
 /// <param name="Time">Slot time, UTC, "14:02".</param>
+/// <param name="Band">The band it was heard on, from the dial it was recorded at ("40 m"), or blank outside the band plan.</param>
 /// <param name="Call">Callsign (<c>&lt;...&gt;</c> for a hash that did not resolve).</param>
 /// <param name="Grid">Locator, or blank.</param>
 /// <param name="Snr">SNR in dB.</param>
@@ -51,7 +53,7 @@ public interface IWsprCommands
 /// <param name="Distance">Distance from my locator in the operator's unit, or blank.</param>
 /// <param name="Power">The power the sender reported, "37 dBm".</param>
 /// <param name="Frequency">Audio frequency above the dial in hertz.</param>
-public sealed record WsprSpotRowViewModel(string Time, string Call, string Grid, string Snr, string Drift, string Distance, string Power, string Frequency);
+public sealed record WsprSpotRowViewModel(string Time, string Band, string Call, string Grid, string Snr, string Drift, string Distance, string Power, string Frequency);
 
 /// <summary>
 /// The WSPR screen (docs/10-wspr.md section 8), shown in place of Operate in WSPR mode: Start or Stop beacon, the countdown to
@@ -74,8 +76,8 @@ public sealed partial class WsprViewModel : ObservableObject
         _now = now;
     }
 
-    /// <summary>The legal power values, for the reported-dBm picker.</summary>
-    public IReadOnlyList<int> DbmChoices { get; } = WsprPower.Legal;
+    /// <summary>The legal powers for the picker, as "500 mW (27 dBm)".</summary>
+    public IReadOnlyList<WsprPowerChoice> PowerChoices => WsprPowerChoice.All;
 
     /// <summary>The signals heard, newest first.</summary>
     public ObservableCollection<WsprSpotRowViewModel> Spots { get; } = [];
@@ -161,13 +163,23 @@ public sealed partial class WsprViewModel : ObservableObject
     [ObservableProperty]
     public partial string LeaveQuestion { get; set; } = string.Empty;
 
-    /// <summary>Tx percentage (1 to 100).</summary>
-    [ObservableProperty]
-    public partial decimal TxPercent { get; set; } = 20;
-
     /// <summary>The power the message reports, in dBm.</summary>
     [ObservableProperty]
-    public partial int ReportedDbm { get; set; } = 37;
+    public partial int ReportedDbm { get; set; } = WsprOptions.DefaultReportedDbm;
+
+    /// <summary>The picker's entry for <see cref="ReportedDbm"/>.</summary>
+    [ObservableProperty]
+    public partial WsprPowerChoice? SelectedPower { get; set; } = WsprPowerChoice.All.First(c => c.Dbm == WsprOptions.DefaultReportedDbm);
+
+    /// <summary>
+    /// False (the default): Costas sets the radio power and attenuation for <see cref="ReportedDbm"/>. True: the operator sets
+    /// them under Advanced.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ManualPower { get; set; }
+
+    /// <summary>"Power", or "Reported power" when the operator sets the radio power and attenuation.</summary>
+    public string PowerLabel => ManualPower ? "Reported power" : "Power";
 
     /// <summary>Audio attenuation in dB (0 to -30).</summary>
     [ObservableProperty]
@@ -176,6 +188,14 @@ public sealed partial class WsprViewModel : ObservableObject
     /// <summary>Radio power while the beacon runs, percent of its maximum.</summary>
     [ObservableProperty]
     public partial decimal PowerPercent { get; set; } = 5;
+
+    /// <summary>The least Radio power percent that reaches the radio's lowest setting; 1 when the radio does not say.</summary>
+    [ObservableProperty]
+    public partial decimal MinPowerPercent { get; set; } = 1;
+
+    /// <summary>"Lowest on this radio: 5% (5 W). Go lower with attenuation.", or empty when the radio does not report its power.</summary>
+    [ObservableProperty]
+    public partial string PowerFloorText { get; set; } = string.Empty;
 
     /// <summary>Audio offset in hertz (1400 to 1600): the centre of the four tones.</summary>
     [ObservableProperty]
@@ -210,9 +230,22 @@ public sealed partial class WsprViewModel : ObservableObject
         OnPropertyChanged(nameof(HasMeasuredReport));
     }
 
-    partial void OnTxPercentChanged(decimal value) => Save(o => o.TxPercent = (int)Math.Clamp(value, 1, 100));
+    partial void OnReportedDbmChanged(int value)
+    {
+        if (SelectedPower?.Dbm != value) SelectedPower = WsprPowerChoice.All.FirstOrDefault(c => c.Dbm == value);
+        Save(o => o.ReportedDbm = value);
+    }
 
-    partial void OnReportedDbmChanged(int value) => Save(o => o.ReportedDbm = value);
+    partial void OnSelectedPowerChanged(WsprPowerChoice? value)
+    {
+        if (value is not null && value.Dbm != ReportedDbm) ReportedDbm = value.Dbm;
+    }
+
+    partial void OnManualPowerChanged(bool value)
+    {
+        OnPropertyChanged(nameof(PowerLabel));
+        Save(o => o.ManualPower = value);
+    }
 
     partial void OnAttenuationDbChanged(decimal value) => Save(o => o.AttenuationDb = (int)Math.Clamp(value, WsprPower.MinAttenuationDb, 0));
 
@@ -296,6 +329,10 @@ public sealed partial class WsprViewModel : ObservableObject
         if (b.PowerNote is { } note && b.On) Notice = note;
         PowerLine = PowerText(b);
         MeasuredReportDbm = b.MeasuredReportDbm;
+        MinPowerPercent = b.PowerFloor?.Percent ?? 1;
+        PowerFloorText = b.PowerFloor is { } floor
+            ? string.Create(CultureInfo.InvariantCulture, $"Lowest on this radio: {floor.Percent}% ({floor.Watts} W). Go lower with attenuation.")
+            : string.Empty;
         UploadStatus = s.Services.TryGetValue(ServiceNames.Wsprnet, out var st) ? st.Message : "WSPRnet off";
         LoadOptions();
         FillSpots(view);
@@ -329,15 +366,27 @@ public sealed partial class WsprViewModel : ObservableObject
             if (EstimateText(b, "should give") is { } est) text += $" {est}";
             return text;
         }
-        var line = EstimateText(b, null) is { } lead ? $"{lead} {reports}" : reports;
-        if (b.MeterBelowFloor)
+        string line;
+        if (b.AutoPower)
         {
-            line += string.Create(CultureInfo.InvariantCulture, $" Meter can't read below {TxMeterCheck.MeterFloorWatts:0} W; using the radio setting and attenuation.");
-            // With the radio set at the floor the meter cannot show overdrive either, so the estimate holds only if the
-            // transmit level was set right first.
-            if (b.RadioWatts <= TxMeterCheck.MeterFloorWatts)
-                line += " That assumes Transmit level was set at 0 dB attenuation with ALC barely moving.";
+            // The automatic power: what Costas sets for the power chosen. No plan: the warning says why.
+            if (b.RadioWatts is not { } rw) return string.Empty;
+            var radio = TxMeterText.PreciseWattsText(rw);
+            var target = WsprPowerPlan.Label(b.ReportedDbm);
+            line = b.AttenuationDb == 0
+                ? $"Sets the radio to {radio} for {target}."
+                : string.Create(CultureInfo.InvariantCulture, $"Sets the radio to {radio} and takes {-b.AttenuationDb:0.##} dB off the audio for {target}.");
         }
+        else
+        {
+            line = EstimateText(b, null) is { } lead ? $"{lead} {reports}" : reports;
+        }
+        if (b.MeterBelowFloor)
+            line += string.Create(CultureInfo.InvariantCulture, $" Meter can't read below {TxMeterCheck.MeterFloorWatts:0} W; using the radio setting and attenuation.");
+        // Attenuation is a dB off the output only if the audio does not overdrive the radio at 0 dB; with the radio at the
+        // meter's floor the meter cannot show overdrive either, so the operator is reminded.
+        if (b.AttenuationDb < 0 && (b.AutoPower || (b.MeterBelowFloor && b.RadioWatts <= TxMeterCheck.MeterFloorWatts)))
+            line += " That assumes Transmit level was set at 0 dB attenuation with ALC barely moving.";
         return line;
     }
 
@@ -360,7 +409,7 @@ public sealed partial class WsprViewModel : ObservableObject
             var gives = verb is null ? string.Empty : $" {verb}";
             return b.AttenuationDb == 0
                 ? string.Create(CultureInfo.InvariantCulture, $"Radio {radio}{gives} ({ed:0.0} dBm).")
-                : string.Create(CultureInfo.InvariantCulture, $"Radio {radio} − {-b.AttenuationDb} dB{gives} ≈ {TxMeterText.PreciseWattsText(ew)} ({ed:0.0} dBm).");
+                : string.Create(CultureInfo.InvariantCulture, $"Radio {radio} − {-b.AttenuationDb:0.##} dB{gives} ≈ {TxMeterText.PreciseWattsText(ew)} ({ed:0.0} dBm).");
         }
         return b.EstimateDbm is { } e ? string.Create(CultureInfo.InvariantCulture, $"Radio and attenuation give about {e:0.0} dBm.") : null;
     }
@@ -372,8 +421,8 @@ public sealed partial class WsprViewModel : ObservableObject
         _loading = true;
         try
         {
-            if (TxPercent != o.TxPercent) TxPercent = o.TxPercent;
             if (ReportedDbm != o.ReportedDbm) ReportedDbm = o.ReportedDbm;
+            if (ManualPower != o.ManualPower) ManualPower = o.ManualPower;
             if (AttenuationDb != o.AttenuationDb) AttenuationDb = o.AttenuationDb;
             if (PowerPercent != o.PowerPercent) PowerPercent = o.PowerPercent;
             if (OffsetHz != o.OffsetHz) OffsetHz = o.OffsetHz;
@@ -402,6 +451,7 @@ public sealed partial class WsprViewModel : ObservableObject
             var s = h.Spot;
             Spots.Add(new WsprSpotRowViewModel(
                 s.SlotStartUtc.ToString("HH:mm", CultureInfo.InvariantCulture),
+                BandPlan.BandOf(s.DialHz) is { } band ? BandPlan.Display(band) : string.Empty,
                 s.Callsign,
                 s.Grid ?? string.Empty,
                 s.Snr.ToString(CultureInfo.InvariantCulture),

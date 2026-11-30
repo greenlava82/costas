@@ -22,8 +22,9 @@ public sealed class RigCapabilities
     private readonly HashSet<string> _setFuncs;
 
     private RigCapabilities(HashSet<string> getLevels, HashSet<string> setLevels, HashSet<string> getFuncs, HashSet<string> setFuncs,
-                            IReadOnlyList<int> preamps, IReadOnlyList<int> attenuators, IReadOnlyList<int> agcLevels)
+                            IReadOnlyList<int> preamps, IReadOnlyList<int> attenuators, IReadOnlyList<int> agcLevels, double? rfPowerMin)
     {
+        RfPowerMin = rfPowerMin;
         _getLevels = getLevels;
         _setLevels = setLevels;
         _getFuncs = getFuncs;
@@ -32,6 +33,12 @@ public sealed class RigCapabilities
         Attenuators = attenuators;
         AgcLevels = agcLevels;
     }
+
+    /// <summary>
+    /// The lowest power setting the driver accepts, as a fraction of the radio's maximum (the low end of RFPOWER's range in
+    /// "Set level": 0.05 for the FT-710, IC-7300 and IC-705 in Hamlib 4.6.5), or null when it is not listed or is 0.
+    /// </summary>
+    public double? RfPowerMin { get; }
 
     /// <summary>Preamp steps in dB, without off.</summary>
     public IReadOnlyList<int> Preamps { get; }
@@ -102,7 +109,21 @@ public sealed class RigCapabilities
             .Select(p => int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) && AgcName(v) is not null ? v : (int?)null)
             .OfType<int>().Distinct().ToList();
         return new RigCapabilities(Names(line("Get level")), Names(line("Set level")), Names(line("Get functions")), Names(line("Set functions")),
-            Steps(line("Preamp")), Steps(line("Attenuator")), agc);
+            Steps(line("Preamp")), Steps(line("Attenuator")), agc, LevelMin(line("Set level"), "RFPOWER"));
+    }
+
+    // The low end of a level's range in "Set level": "RFPOWER(0.050000..1.000000/0.010000)" gives 0.05. Null when absent or 0.
+    private static double? LevelMin(string? s, string name)
+    {
+        foreach (var t in (s ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var open = t.IndexOf('(', StringComparison.Ordinal);
+            if (open <= 0 || !string.Equals(t[..open], name, StringComparison.OrdinalIgnoreCase)) continue;
+            var dots = t.IndexOf("..", open, StringComparison.Ordinal);
+            if (dots < 0) return null;
+            return double.TryParse(t[(open + 1)..dots], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v is > 0 and < 1 ? v : null;
+        }
+        return null;
     }
 
     /// <summary>A short name for one of Hamlib's AGC numbers ("Fast"), or null for one Costas does not know.</summary>

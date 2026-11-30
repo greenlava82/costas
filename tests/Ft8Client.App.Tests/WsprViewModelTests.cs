@@ -213,6 +213,44 @@ public class WsprViewModelTests
     }
 
     [Fact]
+    public void PowerLine_AutoPower_SaysWhatCostasSets()
+    {
+        var vm = new WsprViewModel(new Commands(), () => Slot);
+        var b = WsprBeaconView.Off with { ReportedDbm = 27, AttenuationDb = -9.99, EstimateDbm = 27.0, RadioWatts = 5, AutoPower = true };
+
+        vm.Apply(Snap(View(b)));
+
+        vm.PowerLine.Should().Be("Sets the radio to 5 W and takes 9.99 dB off the audio for 500 mW (27 dBm)."
+            + " That assumes Transmit level was set at 0 dB attenuation with ALC barely moving.");
+    }
+
+    [Fact]
+    public void PowerPicker_Choice_SetsTheReportedPowerBothWays()
+    {
+        var c = new Commands();
+        var vm = new WsprViewModel(c, () => Slot);
+        (vm.ReportedDbm, vm.SelectedPower!.Label).Should().Be((27, "500 mW (27 dBm)"), "a new profile starts at 500 mW");
+
+        vm.SelectedPower = vm.PowerChoices.Single(p => p.Dbm == 23);
+        (vm.ReportedDbm, c.Options.ReportedDbm, vm.SelectedPower!.Label).Should().Be((23, 23, "200 mW (23 dBm)"));
+
+        vm.ReportedDbm = 17;
+        vm.SelectedPower!.Dbm.Should().Be(17);
+    }
+
+    [Fact]
+    public void Apply_RadioWithAFloor_PowerBoxStopsThereAndSaysSo()
+    {
+        var vm = new WsprViewModel(new Commands(), () => Slot);
+
+        vm.Apply(Snap(View(WsprBeaconView.Off with { PowerFloor = (5, 5) })));
+        (vm.MinPowerPercent, vm.PowerFloorText).Should().Be((5m, "Lowest on this radio: 5% (5 W). Go lower with attenuation."));
+
+        vm.Apply(Snap(View(WsprBeaconView.Off)));
+        (vm.MinPowerPercent, vm.PowerFloorText).Should().Be((1m, string.Empty), "a radio that does not report its power gives no floor");
+    }
+
+    [Fact]
     public void PowerLine_NoAttenuation_ShowsRadioPowerAlone()
     {
         var vm = new WsprViewModel(new Commands(), () => Slot);
@@ -250,10 +288,20 @@ public class WsprViewModelTests
         vm.Apply(Snap(View(null, Heard(Slot.AddMinutes(2), "VK3XYZ", -5, 15_000, "QF22"), Heard(Slot, "K1ABC", -12, 3_000), Heard(Slot, "PJ4/K1ABC", -20, null, null))));
 
         vm.Spots.Select(s => s.Call).Should().Equal("VK3XYZ", "K1ABC", "PJ4/K1ABC");
-        vm.Spots[0].Should().Be(new WsprSpotRowViewModel("14:04", "VK3XYZ", "QF22", "-5", "0", vm.Spots[0].Distance, "30 dBm", "1450"));
+        vm.Spots[0].Should().Be(new WsprSpotRowViewModel("14:04", "20 m", "VK3XYZ", "QF22", "-5", "0", vm.Spots[0].Distance, "30 dBm", "1450"));
         vm.Spots[0].Distance.Should().Contain("15").And.Contain("km");
         vm.Spots[2].Distance.Should().BeEmpty("no locator, no distance");
         vm.Spots[2].Grid.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Spots_HeardOnTwoBands_EachShowsItsOwnBand()
+    {
+        var vm = new WsprViewModel(new Commands(), () => Slot);
+        var forty = Heard(Slot.AddMinutes(2), "VE3IIM", freq: 7_040_100);
+        vm.Apply(Snap(View(null, forty with { Spot = forty.Spot with { DialHz = 7_038_600 } }, Heard(Slot, "K1ABC"))));
+
+        vm.Spots.Select(s => (s.Call, s.Band)).Should().Equal(("VE3IIM", "40 m"), ("K1ABC", "20 m"));
     }
 
     [Fact]
@@ -301,8 +349,8 @@ public class WsprViewModelTests
 
         vm.Apply(Snap(View()));
 
-        (vm.TxPercent, vm.ReportedDbm, vm.AttenuationDb, vm.PowerPercent, vm.OffsetHz, vm.PreferType1, vm.UploadEnabled)
-            .Should().Be((50m, 30, -10m, 10m, 1450m, true, true));
+        (vm.ReportedDbm, vm.AttenuationDb, vm.PowerPercent, vm.OffsetHz, vm.PreferType1, vm.UploadEnabled)
+            .Should().Be((30, -10m, 10m, 1450m, true, true));
         writes.Should().Be(0, "loading the saved values is not an edit");
     }
 
@@ -313,7 +361,6 @@ public class WsprViewModelTests
         var vm = new WsprViewModel(c, () => Slot);
         vm.Apply(Snap(View()));
 
-        vm.TxPercent = 25;
         vm.ReportedDbm = 30;
         vm.AttenuationDb = -12;
         vm.PowerPercent = 8;
@@ -321,8 +368,8 @@ public class WsprViewModelTests
         vm.PreferType1 = true;
         vm.UploadEnabled = true;
 
-        (c.Options.TxPercent, c.Options.ReportedDbm, c.Options.AttenuationDb, c.Options.PowerPercent, c.Options.OffsetHz, c.Options.PreferType1, c.Options.UploadEnabled)
-            .Should().Be((25, 30, -12, 8, 1520, true, true));
+        (c.Options.ReportedDbm, c.Options.AttenuationDb, c.Options.PowerPercent, c.Options.OffsetHz, c.Options.PreferType1, c.Options.UploadEnabled)
+            .Should().Be((30, -12, 8, 1520, true, true));
     }
 
     [Fact]
@@ -367,11 +414,10 @@ public class WsprViewModelTests
         var vm = new WsprViewModel(c, () => Slot);
         vm.Apply(Snap(View()));
 
-        vm.TxPercent = 400;
         vm.AttenuationDb = -50;
         vm.PowerPercent = 0;
 
-        (c.Options.TxPercent, c.Options.AttenuationDb, c.Options.PowerPercent).Should().Be((100, -30, 1));
+        (c.Options.AttenuationDb, c.Options.PowerPercent).Should().Be((-30, 1));
     }
 
     [Fact]

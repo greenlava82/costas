@@ -611,6 +611,8 @@ public sealed class AppHost : IAsyncDisposable
         // The WSPR beacon takes its settings, the radio's power and the power it restores from here.
         Session.WsprSettings = () => Settings.Current.Profile.Wspr;
         Session.RadioWatts = () => RadioPower.Power?.Watts;
+        Session.PowerFloor = () => RadioPower.Power is { } p ? (BeaconPowerService.FloorPercent(p), p.MinWatts) : null;
+        Session.RadioPowerRange = () => RadioPower.Power is { } r ? (r.MaxWatts, r.MinWatts) : null;
         Session.BeaconPower = new BeaconPowerService(RadioPower);
         Session.HopBand = (band, mode) => SetBandAsync(band, mode);
         // Read only while a phone has its Radio tab open, so the radio is not asked about them otherwise.

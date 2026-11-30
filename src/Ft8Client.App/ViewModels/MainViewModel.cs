@@ -1369,7 +1369,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     private Task PowerStep(string step)
     {
         if (_host.RadioPower.Power is not { } p || !int.TryParse(step, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var d)) return Task.CompletedTask;
-        return SetPowerAsync(Math.Clamp(p.Watts + d, RadioPowerService.MinWatts, p.MaxWatts));
+        return SetPowerAsync(Math.Clamp(p.Watts + d, p.MinWatts, p.MaxWatts));
     }
 
     private async Task SetPowerAsync(int watts)
@@ -1438,7 +1438,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
         var p = _host.RadioPower.Power;
         HasPower = p is not null;
         PowerText = p is null ? string.Empty : $"{p.Watts} W";
-        PowerRange = p is null ? string.Empty : $"{RadioPowerService.MinWatts} to {p.MaxWatts} W";
+        PowerRange = p is null ? string.Empty : $"{p.MinWatts} to {p.MaxWatts} W";
         if (p is not null) PowerEntry = p.Watts.ToString(CultureInfo.InvariantCulture);
     }
 

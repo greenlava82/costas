@@ -202,4 +202,37 @@ public class WsprEncoderTests
     [InlineData(72.0, 60)]
     public void NearestLegal_MeasuredDbm_IsTheClosestLegalValue(double dbm, int expected) =>
         WsprPower.NearestLegal(dbm).Should().Be(expected);
+
+    [Theory]
+    [InlineData(27, 100, 5, 5, -9.99)]  // 500 mW: the radio at its lowest, the rest off the audio
+    [InlineData(7, 100, 5, 5, -29.99)]  // 5 mW: the deepest attenuation
+    [InlineData(37, 100, 5, 6, -0.78)]  // 5.01 W: one whole watt above, so attenuation only takes off
+    [InlineData(40, 100, 5, 10, 0)]
+    [InlineData(47, 100, 5, 51, -0.08)]
+    [InlineData(23, 10, 1, 1, -7)]     // a 10 W radio that goes down to 1 W
+    public void Plan_TargetOnARadio_IsTheRadioWattsAndAttenuationThatGiveIt(int dbm, int max, int min, int watts, double attenuation)
+    {
+        var plan = WsprPowerPlan.For(dbm, max, min, out var why);
+
+        why.Should().BeNull();
+        (plan!.RadioWatts, plan.AttenuationDb).Should().Be((watts, attenuation));
+        WsprPower.EstimateDbm(plan.RadioWatts, plan.AttenuationDb).Should().BeApproximately(dbm, 0.005);
+    }
+
+    [Theory]
+    [InlineData(3, 100, 5, "2 mW (3 dBm) is under this radio's reach: its lowest setting, 5 W, less 30 dB, is about 5 mW (7 dBm).")]
+    [InlineData(53, 100, 5, "200 W (53 dBm) is more than this radio's 100 W.")]
+    public void Plan_TargetOutOfReach_SaysWhy(int dbm, int max, int min, string expected)
+    {
+        WsprPowerPlan.For(dbm, max, min, out var why).Should().BeNull();
+        why.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(27, "500 mW (27 dBm)")]
+    [InlineData(37, "5 W (37 dBm)")]
+    [InlineData(0, "1 mW (0 dBm)")]
+    [InlineData(13, "20 mW (13 dBm)")]
+    [InlineData(60, "1000 W (60 dBm)")]
+    public void Label_LegalPower_IsAsOperatorsNameIt(int dbm, string expected) => WsprPowerPlan.Label(dbm).Should().Be(expected);
 }

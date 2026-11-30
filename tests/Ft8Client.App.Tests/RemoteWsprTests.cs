@@ -138,7 +138,7 @@ public class RemoteWsprTests
         w.Decoder.Should().Be("1 heard in the last slot.");
         w.Upload.Should().Be("WSPRnet: 3 spots sent");
         w.Heard.Select(h => h.Call).Should().Equal("K1ABC", "PJ4/K1ABC");
-        w.Heard[0].Should().Be(new RemoteWsprSpot("14:02", "K1ABC", "FN42", "-12", w.Heard[0].Distance, "1,450", "30"));
+        w.Heard[0].Should().Be(new RemoteWsprSpot("14:02", "K1ABC", "FN42", "-12", w.Heard[0].Distance, "1,450", "30", "20 m"));
         w.Heard[0].Distance.Should().Contain("km");
         w.Heard[1].Grid.Should().BeEmpty();
     }
@@ -163,7 +163,6 @@ public class RemoteWsprTests
         w.Band.Should().Be("20m");
         w.Frequency.Should().Be("14.0956 MHz");
         w.Transmitting.Should().BeFalse();
-        w.TxPercent.Should().Be(20);
         w.LastSlot.Should().Be("14:02");
         w.LastSlotCount.Should().Be(1);
         w.Farthest.Should().StartWith("VK3XYZ QF22 · ");
@@ -205,5 +204,6 @@ public class RemoteWsprTests
         // The card sits in its own pane, which the phone's Operate tab lists; in the operate pane it was never shown on a phone.
         html.Should().Contain("data-pane=\"wspr\"").And.Contain("operate: [\"dash\", \"wspr\"]");
         html.Should().Contain("id=\"wspr\"").And.Contain("\"wsprStart\"").And.Contain("\"wsprStop\"");
+        html.Should().Contain("const bits = [h.band, ", "each heard row names its band");
     }
 }

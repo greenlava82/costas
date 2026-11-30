@@ -135,14 +135,15 @@ public static class RemoteStateBuilder
             WsprViewModel.PowerText(b), WsprViewModel.WarningText(b), w.DecoderState,
             s.Services.TryGetValue(ServiceNames.Wsprnet, out var up) ? up.Message : "WSPRnet off",
             [.. w.Recent.Take(MaxWsprRows).Select(h => WsprRow(h, units))],
-            s.Transmitting, s.Band, $"{(s.DialHz / 1e6).ToString("0.0000", CultureInfo.InvariantCulture)} MHz", b.TxPercent, b.LastMessage,
+            s.Transmitting, s.Band, $"{(s.DialHz / 1e6).ToString("0.0000", CultureInfo.InvariantCulture)} MHz", b.LastMessage,
             w.LastSlotUtc?.ToString("HH:mm", CultureInfo.InvariantCulture), w.LastSlotCount, Farthest(w.Recent, units));
     }
 
     private static RemoteWsprSpot WsprRow(WsprHeardSpot h, DistanceUnit units) =>
         new(h.Spot.SlotStartUtc.ToString("HH:mm", CultureInfo.InvariantCulture), h.Spot.Callsign, h.Spot.Grid ?? string.Empty,
             h.Spot.Snr.ToString(CultureInfo.InvariantCulture), h.DistanceKm is { } km ? StationText.Distance(km, units) : string.Empty,
-            h.Spot.AudioHz.ToString("N0", CultureInfo.InvariantCulture), h.Spot.PowerDbm.ToString(CultureInfo.InvariantCulture));
+            h.Spot.AudioHz.ToString("N0", CultureInfo.InvariantCulture), h.Spot.PowerDbm.ToString(CultureInfo.InvariantCulture),
+            BandPlan.BandOf(h.Spot.DialHz) is { } band ? BandPlan.Display(band) : string.Empty);
 
     private static string? Farthest(IReadOnlyList<WsprHeardSpot> heard, DistanceUnit units)
     {

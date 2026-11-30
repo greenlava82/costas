@@ -21,10 +21,17 @@ namespace Ft8Client.App.Engine;
 public interface IBeaconPower
 {
     /// <summary>
-    /// Remembers the radio's power and sets <paramref name="percent"/> of its maximum (at least 1 W). Returns null when the radio
-    /// took it, else a line for the operator ("Set the power on the radio; Costas cannot"). Never blocks the slot thread.
+    /// Remembers the radio's power and sets <paramref name="percent"/> of its maximum. Refuses (the beacon does not start)
+    /// when that is under the radio's lowest setting, or when a radio that reports its power does not confirm the setting.
+    /// A radio that does not report its power gets a note instead. Never blocks the slot thread.
     /// </summary>
-    Task<string?> ApplyAsync(int percent);
+    Task<BeaconPowerResult> ApplyAsync(int percent);
+
+    /// <summary>
+    /// As <see cref="ApplyAsync"/>, for exactly <paramref name="watts"/> (the automatic power's plan): refused outside the
+    /// radio's range or when the radio does not confirm it.
+    /// </summary>
+    Task<BeaconPowerResult> ApplyWattsAsync(int watts);
 
     /// <summary>Puts the power back as it was before <see cref="ApplyAsync"/>, once nothing is being transmitted.</summary>
     Task RestoreAsync();
@@ -45,11 +52,13 @@ public sealed partial class Session
     private string? _lastBeaconMessage;
     private string? _beaconPowerNote;
     private bool _beaconTransmitRefused;
+    private bool _beaconPowerPending; // the radio's power is being set; no slot is planned until it is confirmed
     private bool _transmitFirst; // set by Start beacon; the first slot that can transmit does
     private bool _beaconTxPlanned; // a transmission is installed; the beacon ends when it does
     private bool _lastTxWasBeacon; // the transmission on the air, or the last one, was a beacon (not a Tune tone or FT8)
-    private (int AttenuationDb, double? RadioWatts)? _beaconTxSettings; // what the last beacon transmission was sent with
+    private (double AttenuationDb, double? RadioWatts)? _beaconTxSettings; // what the last beacon transmission was sent with
     private BeaconMeasurement? _beaconMeasured; // its median power, cleared on a band change
+    private WsprPowerPlan? _beaconPlan; // the automatic power's radio watts and attenuation, fixed when the beacon starts
 
     /// <summary>
     /// True (the default): the beacon ends after the transmission it was started for (owner decision 2026-11-26). The continuous
@@ -71,6 +80,12 @@ public sealed partial class Session
 
     /// <summary>The radio's power setting in watts if it reports it, for the estimate shown beside the reported dBm.</summary>
     public Func<double?> RadioWatts { get; set; } = () => null;
+
+    /// <summary>The radio's lowest power setting as a Radio power percent and its watts, or null when the radio does not report its power.</summary>
+    public Func<(int Percent, int Watts)?> PowerFloor { get; set; } = () => null;
+
+    /// <summary>The radio's power range (most and least watts), or null when it does not report its power. The automatic power is planned on it.</summary>
+    public Func<(int MaxWatts, int MinWatts)?> RadioPowerRange { get; set; } = () => null;
 
     /// <summary>Replaces the random numbers the Tx slot table draws, so a test (or a seeded run) is repeatable.</summary>
     public void SetWsprRandom(Random random)
@@ -101,6 +116,15 @@ public sealed partial class Session
         }
         if (Check(options, call, grid) is { } why) return Refuse(why);
         if (HopCheck(options) is { } hopWhy) return Refuse(hopWhy);
+        // The automatic power: the radio watts and attenuation for the power the message reports, or why there are none.
+        WsprPowerPlan? plan = null;
+        if (!options.ManualPower)
+        {
+            plan = PlanPower(options, out var planWhy);
+            if (plan is null) return Refuse($"Beacon not started: {planWhy}");
+            if (BeaconPower is null)
+                return Refuse($"Beacon not started: Costas cannot set this radio's power for {WsprPowerPlan.Label(options.ReportedDbm)}. Set it yourself under Advanced.");
+        }
         var cycle = new WsprMessageCycle(call, grid, options.ReportedDbm, options.PreferType1);
         var now = _clock.UtcNow;
         lock (_gate)
@@ -116,16 +140,38 @@ public sealed partial class Session
             _lastBeaconMessage = null;
             _beaconPowerNote = null;
             _fault = null;
+            _beaconPowerPending = BeaconPower is not null;
+            _beaconPlan = plan;
         }
         var power = BeaconPower;
         if (power is not null)
         {
-            var note = await power.ApplyAsync(options.PowerPercent).ConfigureAwait(false);
-            lock (_gate) _beaconPowerNote = note;
+            var set = plan is null
+                ? await power.ApplyAsync(options.PowerPercent).ConfigureAwait(false)
+                : await power.ApplyWattsAsync(plan.RadioWatts).ConfigureAwait(false);
+            // Owner decision 2026-11-30: a power setting the radio did not confirm sends nothing. Seen on air: 4 W was
+            // asked of an FT-710 (lowest 5 W), it read back nothing, and the beacon went out at the 50 W it was left at.
+            // The automatic power also needs the radio to report it: its attenuation is planned on that setting.
+            var refused = set.Refusal
+                ?? (plan is not null && set.Note is not null
+                    ? $"Beacon not started: the radio did not confirm {plan.RadioWatts} W for {WsprPowerPlan.Label(plan.TargetDbm)}. Set it yourself under Advanced."
+                    : null);
+            if (refused is not null)
+            {
+                StopBeacon(refused);
+                return refused;
+            }
+            lock (_gate)
+            {
+                _beaconPowerNote = set.Note;
+                _beaconPowerPending = false;
+            }
         }
-        // The next slot is planned now if there is time to render it; otherwise at the cut-off of the slot running.
-        var next = SlotMath.SlotStart(now, Mode.Wspr) + WsprTiming.SlotLength;
-        if (next - now > TimeSpan.FromSeconds(2)) PlanBeaconSlot(next);
+        // The next slot is planned now if there is time to render it; otherwise at the cut-off of the slot running. Read the
+        // clock again: setting the power can take seconds.
+        var at = _clock.UtcNow;
+        var next = SlotMath.SlotStart(at, Mode.Wspr) + WsprTiming.SlotLength;
+        if (next - at > TimeSpan.FromSeconds(2)) PlanBeaconSlot(next);
         Publish();
         return null;
     }
@@ -136,9 +182,9 @@ public sealed partial class Session
     {
         if (call.Length == 0 || grid.Length == 0) return "Beacon not started: set your callsign and locator in Settings.";
         if (o.TxPercent is < 1 or > 100) return $"Beacon not started: Tx percent is {o.TxPercent}; use 1 to 100.";
-        if (o.AttenuationDb > 0 || o.AttenuationDb < WsprPower.MinAttenuationDb)
+        if (o.ManualPower && (o.AttenuationDb > 0 || o.AttenuationDb < WsprPower.MinAttenuationDb))
             return $"Beacon not started: attenuation is {o.AttenuationDb} dB; use 0 to {WsprPower.MinAttenuationDb}.";
-        if (o.PowerPercent is < 1 or > 100) return $"Beacon not started: power is {o.PowerPercent} %; use 1 to 100.";
+        if (o.ManualPower && o.PowerPercent is < 1 or > 100) return $"Beacon not started: power is {o.PowerPercent} %; use 1 to 100.";
         if (!WsprPower.IsLegal(o.ReportedDbm)) return $"Beacon not started: {o.ReportedDbm} dBm cannot be sent. WSPR power is 0 to 60 dBm ending in 0, 3 or 7.";
         if (o.OffsetHz < WsprTiming.WindowLowHz || o.OffsetHz > WsprTiming.WindowHighHz)
             return $"Beacon not started: the audio offset {o.OffsetHz} Hz is outside the WSPR window, {WsprTiming.WindowLowHz} to {WsprTiming.WindowHighHz} Hz.";
@@ -179,6 +225,7 @@ public sealed partial class Session
             if (!_beaconOn) return;
             _beaconOn = false;
             _cycle = null;
+            _beaconPowerPending = false;
             _presence.Clear();
             _beaconPlannedSlot = null;
             _nextDecision = null;
@@ -234,7 +281,7 @@ public sealed partial class Session
     {
         lock (_gate)
         {
-            if (!_beaconOn || _beaconPlannedSlot == slotStartUtc) return;
+            if (!_beaconOn || _beaconPowerPending || _beaconPlannedSlot == slotStartUtc) return;
             _beaconPlannedSlot = slotStartUtc;
             DecodesStarted++;
             _beaconTask = Task.WhenAll(_beaconTask, Task.Run(() => PlanBeaconAsync(slotStartUtc)));
@@ -350,9 +397,18 @@ public sealed partial class Session
             StopBeacon($"Beacon stopped: \"{message.Text}\" cannot be sent. {enc.Refusal}");
             return;
         }
+        // The operator's attenuation, or the automatic power's, fixed when the beacon started. No plan, no transmission.
+        double? attenuation;
+        lock (_gate) attenuation = options.ManualPower ? options.AttenuationDb : _beaconPlan?.AttenuationDb;
+        if (attenuation is not { } attenuationDb)
+        {
+            lock (_gate) _beaconTransmitRefused = true;
+            StopBeacon("Beacon stopped: its power was not set.");
+            return;
+        }
         var plan = new TxPlan(slotStartUtc, message.Text, null, null);
         var prepared = _tx.PrepareWspr(plan, options.OffsetHz, guard,
-            (rate, peak) => WsprWaveform.Render(enc.Symbols, options.OffsetHz, rate, options.AttenuationDb, peak), out var refusal);
+            (rate, peak) => WsprWaveform.Render(enc.Symbols, options.OffsetHz, rate, attenuationDb, peak), out var refusal);
         if (prepared is null)
         {
             lock (_gate) _beaconTransmitRefused = true;
@@ -372,14 +428,14 @@ public sealed partial class Session
         var options = WsprSettings();
         var nextSlot = SlotMath.SlotStart(now, Mode.Wspr) + WsprTiming.SlotLength;
         bool? nextTx = _nextDecisionSlot == nextSlot ? _nextDecision?.Transmit : null;
-        var watts = RadioWatts();
-        double? estimate = watts is { } w ? WsprPower.EstimateDbm(w, options.AttenuationDb) : null;
+        var (attenuationDb, watts, planWhy) = BeaconPowerLocked(options);
+        double? estimate = watts is { } w ? WsprPower.EstimateDbm(w, attenuationDb) : null;
         // What the meter measured: live while a beacon transmission is on the air, otherwise the last beacon transmission's
         // median, but only while the power and attenuation are still the ones it was sent with. A Tune tone is not counted.
         double? measuredWatts = null;
         var fromLastTx = false;
         if (_lastTxWasBeacon && _txMetersLive?.Watts is { } live) measuredWatts = live;
-        else if (_beaconMeasured is { } bm && bm.AttenuationDb == options.AttenuationDb && bm.RadioWatts == watts)
+        else if (_beaconMeasured is { } bm && bm.AttenuationDb == attenuationDb && bm.RadioWatts == watts)
         {
             measuredWatts = bm.Watts;
             fromLastTx = true;
@@ -398,21 +454,46 @@ public sealed partial class Session
             warning = $"The radio's meter reads about {WsprPower.Display(m)} dBm, but the message says {options.ReportedDbm} dBm.";
         else if (meter is null && estimate is { } e && Math.Abs(e - options.ReportedDbm) > 3)
             warning = $"The radio is set for about {WsprPower.Display(e)} dBm, but the message says {options.ReportedDbm} dBm.";
+        // The automatic power with no plan: the radio cannot reach the power chosen, or does not report its own.
+        if (planWhy is not null) warning = char.ToUpperInvariant(planWhy[0]) + planWhy[1..];
         // Output well above what the attenuation should leave means the radio's ALC was soaking up surplus drive.
         string? overdrive = null;
-        if (options.AttenuationDb < 0 && meter is { } om && estimate is { } oe && om - oe > OverdriveMarginDb)
+        if (attenuationDb < 0 && meter is { } om && estimate is { } oe && om - oe > OverdriveMarginDb)
             overdrive = $"The attenuation isn't lowering the output as it should ({WsprPower.Display(om)} dBm measured, {WsprPower.Display(oe)} dBm expected): "
                 + "the transmit audio is overdriving the radio. Lower Transmit level until ALC barely moves at 0 dB; then each dB of attenuation takes a dB off the output.";
-        int? suggested = meter is { } sm && WsprPower.NearestLegal(sm) is var legal && legal != options.ReportedDbm ? legal : null;
+        int? suggested = options.ManualPower && meter is { } sm && WsprPower.NearestLegal(sm) is var legal && legal != options.ReportedDbm ? legal : null;
         return new WsprBeaconView(_beaconOn, nextTx, _nextDecisionSlot == nextSlot ? _nextDecision?.Reason ?? string.Empty : string.Empty,
             null,
-            _beaconPowerNote, _lastBeaconMessage, options.TxPercent, options.ReportedDbm, options.AttenuationDb,
+            _beaconPowerNote, _lastBeaconMessage, options.TxPercent, options.ReportedDbm, attenuationDb,
             estimate is null ? null : WsprPower.Display(estimate.Value), meter is null ? null : WsprPower.Display(meter.Value), warning,
-            watts, meterBelowFloor, fromLastTx, overdrive, suggested);
+            watts, meterBelowFloor, fromLastTx, overdrive, suggested, PowerFloor(), !options.ManualPower);
     }
 
     /// <summary>How far the measured output may sit above the estimate before it counts as overdrive, in dB.</summary>
     public const double OverdriveMarginDb = 3;
+
+    // The automatic power's plan on the radio's power range now, or null with why (lower case, to follow "Beacon not started: ").
+    private WsprPowerPlan? PlanPower(WsprOptions o, out string? why)
+    {
+        if (RadioPowerRange() is not { } r)
+        {
+            why = $"the radio does not report its power, so Costas cannot set it for {WsprPowerPlan.Label(o.ReportedDbm)}. Set it yourself under Advanced.";
+            return null;
+        }
+        var plan = WsprPowerPlan.For(o.ReportedDbm, r.MaxWatts, r.MinWatts, out why);
+        if (why is not null) why = char.ToLowerInvariant(why[0]) + why[1..];
+        return plan;
+    }
+
+    // Under _gate. The attenuation and radio watts the beacon uses: the operator's with the manual power; otherwise the plan
+    // fixed when the beacon started, or while it is off the plan the radio's range gives now (with why there is none).
+    private (double AttenuationDb, double? RadioWatts, string? PlanWhy) BeaconPowerLocked(WsprOptions o)
+    {
+        if (o.ManualPower) return (o.AttenuationDb, RadioWatts(), null);
+        string? why = null;
+        var plan = _beaconOn && _beaconPlan is { } started ? started : PlanPower(o, out why);
+        return plan is null ? (0, null, why) : (plan.AttenuationDb, plan.RadioWatts, null);
+    }
 
     // Under _gate. Called when any transmission starts: a beacon transmission's meters count for the power line, and the
     // settings it was rendered with are kept beside them.
@@ -420,7 +501,8 @@ public sealed partial class Session
     {
         _lastTxWasBeacon = mode == Mode.Wspr;
         if (!_lastTxWasBeacon) return;
-        _beaconTxSettings = (WsprSettings().AttenuationDb, RadioWatts());
+        var (att, radio, _) = BeaconPowerLocked(WsprSettings());
+        _beaconTxSettings = (att, radio);
     }
 
     // Under _gate. The median power of the transmission that just ended, kept when it was a beacon.
@@ -430,7 +512,7 @@ public sealed partial class Session
             _beaconMeasured = new BeaconMeasurement(w, s.AttenuationDb, s.RadioWatts);
     }
 
-    private sealed record BeaconMeasurement(double Watts, int AttenuationDb, double? RadioWatts);
+    private sealed record BeaconMeasurement(double Watts, double AttenuationDb, double? RadioWatts);
 }
 
 /// <summary>The beacon's part of the WSPR screen (docs/10-wspr.md section 8).</summary>
@@ -457,14 +539,23 @@ public sealed partial class Session
 /// The legal dBm value nearest the measurement, offered for the operator to pick, or null when there is no measurement or
 /// the message already says it. Never applied by itself (rule 4).
 /// </param>
+/// <param name="PowerFloor">
+/// The radio's lowest power setting as the least Radio power percent that reaches it, with its watts (5 % and 5 W on a
+/// 100 W FT-710), or null when the radio does not report its power.
+/// </param>
+/// <param name="AutoPower">
+/// True when Costas sets the radio power and attenuation from the reported power (the default); then
+/// <paramref name="RadioWatts"/> and <paramref name="AttenuationDb"/> are its plan, and a measurement is never offered as
+/// the reported power.
+/// </param>
 public sealed record WsprBeaconView(bool On, bool? NextSlotTransmits, string NextSlotNote, DateTime? PresenceEndsUtc, string? PowerNote,
-    string? LastMessage, int TxPercent, int ReportedDbm, int AttenuationDb, double? EstimateDbm, double? MeterDbm, string? PowerWarning,
+    string? LastMessage, int TxPercent, int ReportedDbm, double AttenuationDb, double? EstimateDbm, double? MeterDbm, string? PowerWarning,
     double? RadioWatts = null, bool MeterBelowFloor = false, bool MeterFromLastTx = false, string? OverdriveWarning = null,
-    int? MeasuredReportDbm = null)
+    int? MeasuredReportDbm = null, (int Percent, int Watts)? PowerFloor = null, bool AutoPower = false)
 {
     /// <summary>What the radio's power and the attenuation should give, in watts, or null when the radio does not report its power.</summary>
     public double? EstimateWatts => RadioWatts is { } w ? WsprPower.EstimateWatts(w, AttenuationDb) : null;
 
     /// <summary>A beacon that is off, with the settings shown.</summary>
-    public static WsprBeaconView Off { get; } = new(false, null, string.Empty, null, null, null, 20, 37, 0, null, null, null);
+    public static WsprBeaconView Off { get; } = new(false, null, string.Empty, null, null, null, 20, WsprOptions.DefaultReportedDbm, 0, null, null, null);
 }

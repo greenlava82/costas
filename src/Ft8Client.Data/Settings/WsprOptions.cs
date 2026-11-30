@@ -17,18 +17,34 @@ public sealed class WsprOptions
     /// <summary>Upload the signals I hear to WSPRnet. Off until the operator turns it on.</summary>
     public bool UploadEnabled { get; set; }
 
-    /// <summary>Share of 2-minute slots the beacon transmits in, 1 to 100 (WSJT-X default 20).</summary>
+    /// <summary>
+    /// Share of 2-minute slots the beacon transmits in, 1 to 100 (WSJT-X default 20). Used only by the continuous engine,
+    /// which the app does not turn on: the beacon is one-shot, so this is not shown on the WSPR screen or the phone.
+    /// </summary>
     public int TxPercent { get; set; } = 20;
 
     /// <summary>
     /// The power in dBm sent in the beacon message. The operator picks it from the legal list; Costas never changes it.
+    /// Unless <see cref="ManualPower"/> is on, it is also the power Costas sets the radio and attenuation for.
     /// </summary>
-    public int ReportedDbm { get; set; } = 37;
+    public int ReportedDbm { get; set; } = DefaultReportedDbm;
 
-    /// <summary>Audio attenuation in dB applied on top of the RF power setting, 0 to -30.</summary>
+    /// <summary>
+    /// The power a new profile starts with: 27 dBm, 500 mW (owner decision 2026-11-30), a usual WSPR power that every radio
+    /// whose lowest setting is 5 W reaches with 10 dB of attenuation.
+    /// </summary>
+    public const int DefaultReportedDbm = 27;
+
+    /// <summary>
+    /// False (the default): Costas sets the radio's power and the attenuation from <see cref="ReportedDbm"/> (owner decision
+    /// 2026-11-30). True: the operator sets <see cref="PowerPercent"/> and <see cref="AttenuationDb"/> (Advanced).
+    /// </summary>
+    public bool ManualPower { get; set; }
+
+    /// <summary>Audio attenuation in dB applied on top of the RF power setting, 0 to -30. Used only with <see cref="ManualPower"/>.</summary>
     public int AttenuationDb { get; set; }
 
-    /// <summary>Percent of the radio's maximum power set while the beacon runs (at least 1 W), 1 to 100.</summary>
+    /// <summary>Percent of the radio's maximum power set while the beacon runs, 1 to 100. Used only with <see cref="ManualPower"/>.</summary>
     public int PowerPercent { get; set; } = 5;
 
     /// <summary>Audio frequency of the centre of the beacon's four tones in hertz (WSJT-X's Tx frequency), inside the 1400 to 1600 Hz window.</summary>

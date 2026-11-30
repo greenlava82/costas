@@ -42,7 +42,7 @@ public sealed class WsprBeaconSessionTests
         public readonly FakePower Power = new();
         public readonly ScriptSpots Spots = new();
         public readonly FrequencyTable Frequencies = ReferenceData.LoadFrequencies();
-        public WsprOptions Options = new() { TxPercent = 100, ReportedDbm = 37, PowerPercent = 5 };
+        public WsprOptions Options = new() { ManualPower = true, TxPercent = 100, ReportedDbm = 37, PowerPercent = 5 };
         public readonly List<(DateTime At, string Band)> Hops = [];
         public readonly List<string> NotesSeen = [];
         private readonly List<(DateTime At, string Band)> _bandLog = [];
@@ -110,10 +110,20 @@ public sealed class WsprBeaconSessionTests
 
         public string? Note { get; set; }
 
-        public Task<string?> ApplyAsync(int percent)
+        public string? Refusal { get; set; }
+
+        public Task<BeaconPowerResult> ApplyAsync(int percent)
         {
             Applied.Add(percent);
-            return Task.FromResult(Note);
+            return Task.FromResult(new BeaconPowerResult(Note, Refusal));
+        }
+
+        public List<int> AppliedWatts { get; } = [];
+
+        public Task<BeaconPowerResult> ApplyWattsAsync(int watts)
+        {
+            AppliedWatts.Add(watts);
+            return Task.FromResult(new BeaconPowerResult(Note, Refusal));
         }
 
         public Task RestoreAsync()
@@ -174,7 +184,7 @@ public sealed class WsprBeaconSessionTests
     public void Session_New_BeaconIsOffWhateverTheSettingsHold()
     {
         var r = new Rig();
-        r.Options = new WsprOptions { TxPercent = 100, UploadEnabled = true };
+        r.Options = new WsprOptions { ManualPower = true, TxPercent = 100, UploadEnabled = true };
 
         r.Session.BeaconOn.Should().BeFalse();
         r.Session.Snapshot.Wspr!.Beacon.On.Should().BeFalse();
@@ -214,6 +224,86 @@ public sealed class WsprBeaconSessionTests
         audio.Samples.Length.Should().Be(WsprWaveform.Length(48_000));
         (up - audio.StartedUtc).TotalSeconds.Should().BeApproximately(110.592 + 0.1, 0.2, "PTT is released a 100 ms tail after the audio ends");
         r.Session.Snapshot.Wspr!.Beacon.LastMessage.Should().Be("W7LIT DN40 37");
+    }
+
+    // --- the automatic power (owner decision 2026-11-30): the power chosen sets the radio and the attenuation
+
+    // Starts a one-shot beacon at reportedDbm with the automatic power on a 5 to 100 W radio and runs into its transmission.
+    private static async Task<(Rig Rig, string? Refusal)> AutoAsync(int reportedDbm, (int, int)? range = null)
+    {
+        var r = new Rig();
+        r.Options = new WsprOptions { TxPercent = 100, ReportedDbm = reportedDbm };
+        r.Session.RadioPowerRange = () => range ?? (100, 5);
+        r.Session.BeaconOneShot = true;
+        var refusal = await r.Session.StartBeaconAsync();
+        await r.RunUntilAsync(Slot(0).AddSeconds(30));
+        return (r, refusal);
+    }
+
+    private static float Peak(Rig r) => r.Audio.Played.Single().Samples.Max(Math.Abs);
+
+    [Fact]
+    public async Task Beacon_AutoPower500mW_SetsTheRadioTo5WAndTakes10dBOffTheAudio()
+    {
+        var (low, refusal) = await AutoAsync(27);
+        var (full, _) = await AutoAsync(40);
+
+        refusal.Should().BeNull();
+        (low.Power.AppliedWatts.Single(), full.Power.AppliedWatts.Single()).Should().Be((5, 10));
+        low.Power.Applied.Should().BeEmpty("the percent is the manual setting's");
+        (Peak(low) / Peak(full)).Should().BeApproximately((float)Math.Pow(10, -9.99 / 20), 0.002f, "27 dBm is 36.99 dBm (5 W) less 9.99 dB; 40 dBm is 10 W at 0 dB");
+        var b = low.Session.Snapshot.Wspr!.Beacon;
+        (b.AutoPower, b.RadioWatts, b.AttenuationDb, b.EstimateDbm, b.PowerWarning).Should().Be((true, (double?)5, -9.99, (double?)27.0, (string?)null));
+    }
+
+    [Fact]
+    public async Task Beacon_AutoPowerOutOfReach_RefusedWithoutTouchingTheRadio()
+    {
+        var (r, refusal) = await AutoAsync(3);
+
+        refusal.Should().Be("Beacon not started: 2 mW (3 dBm) is under this radio's reach: its lowest setting, 5 W, less 30 dB, is about 5 mW (7 dBm).");
+        r.Power.AppliedWatts.Should().BeEmpty();
+        r.KeyDowns.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Beacon_AutoPowerRadioDoesNotReportItsPower_Refused()
+    {
+        var r = new Rig();
+        r.Options = new WsprOptions { TxPercent = 100, ReportedDbm = 27 };
+
+        (await r.Session.StartBeaconAsync()).Should().Be("Beacon not started: the radio does not report its power, so Costas cannot set it for 500 mW (27 dBm). Set it yourself under Advanced.");
+        r.Session.Snapshot.Wspr!.Beacon.PowerWarning.Should().StartWith("The radio does not report its power");
+        r.Power.AppliedWatts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Beacon_AutoPowerNotConfirmed_DoesNotKey()
+    {
+        var r = new Rig();
+        r.Options = new WsprOptions { TxPercent = 100, ReportedDbm = 27 };
+        r.Session.RadioPowerRange = () => (100, 5);
+        r.Power.Note = "Set the power on the radio; Costas cannot.";
+
+        (await r.Session.StartBeaconAsync()).Should().Be("Beacon not started: the radio did not confirm 5 W for 500 mW (27 dBm). Set it yourself under Advanced.");
+        await r.RunUntilAsync(Slot(0).AddSeconds(30));
+        r.KeyDowns.Should().BeEmpty();
+    }
+
+    // Seen on air: 4 W asked of an FT-710 was not confirmed and the beacon went out at the 50 W the radio was left at.
+    [Fact]
+    public async Task Beacon_PowerNotConfirmed_DoesNotStartOrKeyAndRestores()
+    {
+        var r = new Rig();
+        r.Power.Refusal = "Beacon not started: the radio did not confirm 4 W (the radio did not take the power change). It last read 50 W.";
+
+        (await r.Session.StartBeaconAsync()).Should().Be(r.Power.Refusal);
+
+        r.Session.BeaconOn.Should().BeFalse();
+        r.Session.Snapshot.Fault.Should().Be(r.Power.Refusal);
+        r.Power.Restored.Should().Be(1, "whatever the radio was set to goes back");
+        await r.RunUntilAsync(Slot(1).AddSeconds(116));
+        r.KeyDowns.Should().BeEmpty();
     }
 
     [Fact]
@@ -332,7 +422,7 @@ public sealed class WsprBeaconSessionTests
     public async Task StartBeacon_SettingsThatCannotBeSentAsShown_RefusesWithTheReasonAndNeverKeys(string call, string grid, int dbm, int offset, int percent, string reasonHas)
     {
         var r = new Rig(call: call, grid: grid);
-        r.Options = new WsprOptions { TxPercent = percent, ReportedDbm = dbm, OffsetHz = offset };
+        r.Options = new WsprOptions { ManualPower = true, TxPercent = percent, ReportedDbm = dbm, OffsetHz = offset };
 
         var why = await r.Session.StartBeaconAsync();
 
@@ -572,7 +662,7 @@ public sealed class WsprBeaconSessionTests
     public async Task Beacon_TwentyPercent_TransmitsInTheSlotsTheTableChooses()
     {
         var r = new Rig();
-        r.Options = new WsprOptions { TxPercent = 20 };
+        r.Options = new WsprOptions { ManualPower = true, TxPercent = 20 };
         await r.Session.StartBeaconAsync();
 
         await r.RunUntilAsync(Slot(30).AddSeconds(10), stepMs: 500, activityEvery: TimeSpan.FromMinutes(2));
@@ -591,7 +681,7 @@ public sealed class WsprBeaconSessionTests
     private static async Task<Rig> OnAirAsync(int reportedDbm, int attenuationDb, double radioWatts)
     {
         var r = new Rig();
-        r.Options = new WsprOptions { TxPercent = 100, ReportedDbm = reportedDbm, AttenuationDb = attenuationDb, PowerPercent = 5 };
+        r.Options = new WsprOptions { ManualPower = true, TxPercent = 100, ReportedDbm = reportedDbm, AttenuationDb = attenuationDb, PowerPercent = 5 };
         r.Session.RadioWatts = () => radioWatts;
         r.Session.BeaconOneShot = true;
         (await r.Session.StartBeaconAsync()).Should().BeNull();
@@ -669,7 +759,7 @@ public sealed class WsprBeaconSessionTests
         (b.MeterDbm, b.MeterFromLastTx, b.MeasuredReportDbm).Should().Be((38.5, true, (int?)37));
         b.PowerWarning.Should().Contain("meter reads about 38.5 dBm, but the message says 17 dBm");
 
-        r.Options = new WsprOptions { TxPercent = 100, ReportedDbm = 17, AttenuationDb = -20, PowerPercent = 5 };
+        r.Options = new WsprOptions { ManualPower = true, TxPercent = 100, ReportedDbm = 17, AttenuationDb = -20, PowerPercent = 5 };
         r.Session.Publish(); // the app republishes on every settings change; the test's options swap does not
         var changed = r.Session.Snapshot.Wspr!.Beacon;
         (changed.MeterDbm, changed.MeasuredReportDbm).Should().Be(((double?)null, (int?)null), "the measurement was for -16 dB, not -20");

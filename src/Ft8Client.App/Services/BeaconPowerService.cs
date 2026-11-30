@@ -7,12 +7,14 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Ft8Client.App.Engine;
+using Ft8Client.Rig;
 
 namespace Ft8Client.App.Services;
 
 /// <summary>
-/// Sets the radio's power for the WSPR beacon (a share of its maximum, at least 1 W) and puts the old setting back when the
-/// beacon stops, only while nothing is being transmitted (<see cref="RadioPowerService.CanChange"/>). A radio that does not
+/// Sets the radio's power for the WSPR beacon (a share of its maximum) and puts the old setting back when the beacon stops,
+/// only while nothing is being transmitted (<see cref="RadioPowerService.CanChange"/>). A share under the radio's lowest
+/// setting, or a setting the radio does not confirm, refuses the beacon (owner decision 2026-11-30). A radio that does not
 /// report its power is left alone and the operator is told to set it. Nothing here keys the radio.
 /// </summary>
 public sealed class BeaconPowerService(RadioPowerService power, TimeSpan? restoreWait = null) : IBeaconPower
@@ -24,19 +26,49 @@ public sealed class BeaconPowerService(RadioPowerService power, TimeSpan? restor
     private readonly TimeSpan _restoreWait = restoreWait ?? TimeSpan.FromMinutes(3);
     private int? _previousWatts;
 
+    /// <summary>The watts <paramref name="percent"/> of the radio's maximum asks for.</summary>
+    public static int WattsFor(RigPower p, int percent) => (int)Math.Round(p.MaxWatts * percent / 100.0, MidpointRounding.AwayFromZero);
+
+    /// <summary>The lowest percent that asks for at least the radio's lowest setting (5 on a 100 W FT-710).</summary>
+    public static int FloorPercent(RigPower p)
+    {
+        for (var pct = 1; pct < 100; pct++)
+            if (WattsFor(p, pct) >= p.MinWatts) return pct;
+        return 100;
+    }
+
     /// <inheritdoc />
-    public async Task<string?> ApplyAsync(int percent)
+    public Task<BeaconPowerResult> ApplyAsync(int percent) => ApplyAsync(now =>
+    {
+        var watts = WattsFor(now, percent);
+        return watts >= now.MinWatts ? (watts, null)
+            : (watts, $"Beacon not started: {percent}% of {now.MaxWatts} W is {watts} W, under the radio's lowest setting of {now.MinWatts} W. "
+                + $"Use at least {FloorPercent(now)}% and lower the output with attenuation.");
+    });
+
+    /// <inheritdoc />
+    public Task<BeaconPowerResult> ApplyWattsAsync(int watts) => ApplyAsync(now =>
+        watts >= now.MinWatts && watts <= now.MaxWatts ? (watts, null)
+            : (watts, $"Beacon not started: {watts} W is outside the radio's {now.MinWatts} to {now.MaxWatts} W."));
+
+    // Reads the radio's power, picks the watts (or a refusal) from it, and sets them; a radio that does not report its power
+    // is left to the operator.
+    private async Task<BeaconPowerResult> ApplyAsync(Func<RigPower, (int Watts, string? Refusal)> pick)
     {
         await _busy.WaitAsync().ConfigureAwait(false);
         try
         {
             await power.RefreshAsync().ConfigureAwait(false);
-            if (power.Power is not { } now) return SetItYourself;
+            if (power.Power is not { } now) return new BeaconPowerResult(Note: SetItYourself);
+            var (watts, refusal) = pick(now);
+            if (refusal is not null) return new BeaconPowerResult(Refusal: refusal);
             // Only the first Apply of a run remembers: the setting before the beacon is what comes back.
             _previousWatts ??= now.Watts;
-            var watts = Math.Max(RadioPowerService.MinWatts, (int)Math.Round(now.MaxWatts * percent / 100.0));
             var note = await power.SetAsync(watts).ConfigureAwait(false);
-            return note is null ? null : $"{SetItYourself} ({note})";
+            if (note is null) return BeaconPowerResult.Set;
+            // The radio may still be at its old setting (50 W for an FT-8 contact): nothing is sent at a power not confirmed.
+            var at = power.Power is { } p ? $" It last read {p.Watts} W." : string.Empty;
+            return new BeaconPowerResult(Refusal: $"Beacon not started: the radio did not confirm {watts} W ({char.ToLowerInvariant(note[0])}{note[1..].TrimEnd('.')}).{at}");
         }
         finally
         {
