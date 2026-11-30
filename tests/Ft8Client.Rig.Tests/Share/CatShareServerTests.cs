@@ -42,6 +42,19 @@ public sealed class CatShareServerTests
             return await _reader.ReadLineAsync(cts.Token);
         }
 
+        // Null when the connection ended: closed, or (as Windows reports a connection the server shut at once) reset.
+        public async Task<string?> ReadOrEndAsync()
+        {
+            try
+            {
+                return await ReadAsync();
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+        }
+
         public async Task<List<string>> AskAsync(string line, int answerLines)
         {
             await SendAsync(line);
@@ -150,7 +163,7 @@ public sealed class CatShareServerTests
 
         await p.SendAsync("q");
 
-        (await p.ReadAsync()).Should().BeNull();
+        (await p.ReadOrEndAsync()).Should().BeNull();
     }
 
     [Fact]
@@ -162,7 +175,7 @@ public sealed class CatShareServerTests
 
         await p.SendAsync(new string('f', CatShareServer.MaxLineLength + 10));
 
-        (await p.ReadAsync()).Should().BeNull();
+        (await p.ReadOrEndAsync()).Should().BeNull();
         rigctld.Received.Should().BeEmpty();
     }
 
@@ -225,9 +238,7 @@ public sealed class CatShareServerTests
 
         current = second;
         first.CloseAll();
-        // The old connection may be found closed on the read itself: that answers an error once, then reconnects.
-        var answer = (await p.AskAsync("f", 1)).Single();
-        if (answer != "14074000") (await p.AskAsync("f", 1)).Should().Equal("14074000");
+        (await p.AskAsync("f", 1)).Should().Equal(new[] { "14074000" }, "the dead connection is replaced and the read sent again");
 
         second.Received.Should().Contain("\\get_freq");
     }
@@ -264,9 +275,9 @@ public sealed class CatShareServerTests
             server.Clients.Should().Be(CatShareServer.MaxClients);
 
             using var extra = await Program.ConnectAsync(server.Port);
-            await extra.SendAsync("f");
+            try { await extra.SendAsync("f"); } catch (IOException) { }
 
-            (await extra.ReadAsync()).Should().BeNull();
+            (await extra.ReadOrEndAsync()).Should().BeNull();
         }
         finally
         {
@@ -324,7 +335,7 @@ public sealed class CatShareServerTests
 
         await server.DisposeAsync();
 
-        (await p.ReadAsync()).Should().BeNull();
+        (await p.ReadOrEndAsync()).Should().BeNull();
         await using var again = new CatShareServer(() => null);
         again.Start(false, port);
         again.Port.Should().Be(port);

@@ -256,16 +256,15 @@ public sealed class CatShareServer : IAsyncDisposable
             {
                 for (var attempt = 1; ; attempt++)
                 {
-                    var fresh = _tcp is null;
-                    if (fresh && !await ConnectAsync(cts.Token).ConfigureAwait(false))
+                    if (_tcp is null && !await ConnectAsync(cts.Token).ConfigureAwait(false))
                         return Fail(request, IoError, "Costas's rigctld is not running", sw.Elapsed);
-                    await _stream!.WriteAsync(bytes, cts.Token).ConfigureAwait(false);
-                    var lines = await ReadAnswerAsync(request, cts.Token).ConfigureAwait(false);
+                    var lines = await ExchangeAsync(bytes, request, cts.Token).ConfigureAwait(false);
                     if (lines.Count > 0) return lines;
-                    // Closed before any answer. rigctld drops a few connections it has just accepted before reading
-                    // from them; on a fresh connection connect again and resend (only reads are ever sent).
+                    // Closed before any answer: rigctld drops a few connections it has just accepted before reading
+                    // from them, and a restarted rigctld leaves the old connection dead. Connect again and resend; only
+                    // reads are ever sent, so asking twice is harmless.
                     Close();
-                    if (!fresh || attempt == 3) return Fail(request, IoError, "rigctld closed the connection", sw.Elapsed);
+                    if (attempt == 3) return Fail(request, IoError, "rigctld closed the connection", sw.Elapsed);
                 }
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -319,12 +318,35 @@ public sealed class CatShareServer : IAsyncDisposable
             return true;
         }
 
+        // Sends one command and reads its answer. A connection closed or reset before any answer (Windows reports a
+        // dropped connection as a reset, not as an end) returns no lines, so the caller can connect again.
+        private async Task<List<string>> ExchangeAsync(byte[] bytes, CatShareRequest request, CancellationToken ct)
+        {
+            try
+            {
+                await _stream!.WriteAsync(bytes, ct).ConfigureAwait(false);
+            }
+            catch (IOException)
+            {
+                return [];
+            }
+            return await ReadAnswerAsync(request, ct).ConfigureAwait(false);
+        }
+
         private async Task<List<string>> ReadAnswerAsync(CatShareRequest request, CancellationToken ct)
         {
             var lines = new List<string>();
             while (true)
             {
-                var line = await _reader!.ReadLineAsync(ct).ConfigureAwait(false);
+                string? line;
+                try
+                {
+                    line = await _reader!.ReadLineAsync(ct).ConfigureAwait(false);
+                }
+                catch (IOException) when (lines.Count == 0)
+                {
+                    return lines;
+                }
                 if (line is null)
                 {
                     if (lines.Count == 0) return lines;
