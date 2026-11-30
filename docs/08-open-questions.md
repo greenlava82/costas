@@ -261,3 +261,14 @@ Scoring, from each sponsor's rules as published for the next running:
 
 VERIFY: Cabrillo `CATEGORY-*` lines are written as single-operator, all bands, with the power from Settings; sponsors' web forms let the operator change them. Not yet uploaded to any sponsor's log checker.
 
+
+### Switching the radio on and off through Hamlib (read 2026-11-30)
+
+Hamlib 4.6.5 `src/conf.c` defines the frontend settings `auto_power_on` ("True enables compatible rigs to be powered up
+on open") and `auto_power_off` (powered down on close), both off by default; `src/rig.c` `rig_open` notes that it
+succeeds with the radio off and logs "use --set-conf=auto_power_on=1 or set_powerstat if power on is wanted". The Icom
+(`rigs/icom/icom.c`), Yaesu newcat (`rigs/yaesu/newcat.c`, which sends `PS1;`, waits 1.2 s, sends it again and waits up to
+3 s) and Kenwood (`rigs/kenwood/kenwood.c`) drivers act on `auto_power_on` in their open routines. Costas passes
+`auto_power_on=1` in rigctld's `-C` for the start, and sends `\set_powerstat 0` itself at close, because rigctld is
+stopped rather than closed cleanly (so `auto_power_off` would never run). Not yet tried on the FT-710: whether its USB
+CAT port answers `PS1` while the radio is off is unconfirmed.
