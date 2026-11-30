@@ -7,12 +7,55 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Ft8Client.App.ViewModels;
 
 namespace Ft8Client.App.Views;
 
 /// <summary>Diagnostics.</summary>
 public partial class DiagnosticsWindow : Window
 {
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+
     /// <summary>Creates the window.</summary>
-    public DiagnosticsWindow() => InitializeComponent();
+    public DiagnosticsWindow()
+    {
+        InitializeComponent();
+        // The CAT log follows the radio while its tab is open, scrolled to the newest line.
+        _timer.Tick += (_, _) =>
+        {
+            if (Tabs.SelectedItem == CatTab && DataContext is DiagnosticsViewModel vm && vm.CatLog.Refresh()) ScrollCatToEnd();
+        };
+        Tabs.SelectionChanged += (_, _) =>
+        {
+            if (Tabs.SelectedItem == CatTab && DataContext is DiagnosticsViewModel vm)
+            {
+                vm.CatLog.Refresh();
+                ScrollCatToEnd();
+            }
+        };
+        Opened += (_, _) => _timer.Start();
+        Closed += (_, _) => _timer.Stop();
+    }
+
+    private void ScrollCatToEnd() => Dispatcher.UIThread.Post(() => CatText.CaretIndex = CatText.Text?.Length ?? 0, DispatcherPriority.Background);
+
+    private async void OnCopyCatLog(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not DiagnosticsViewModel vm || Clipboard is not { } clipboard) return;
+        // Another program holding the clipboard makes this throw; left to the unexpected-error handler, that would also
+        // halt a transmission in progress.
+        try
+        {
+            await clipboard.SetTextAsync(vm.CatLog.Text);
+            vm.Message = "CAT log copied.";
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Serilog.Log.Warning(ex, "Copying the CAT log to the clipboard failed");
+            vm.Message = $"Could not copy: {ex.Message} Try again in a moment.";
+        }
+    }
 }

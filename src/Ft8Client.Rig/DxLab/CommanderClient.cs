@@ -24,12 +24,15 @@ public sealed class CommanderClient : IAsyncDisposable
     private NetworkStream? _stream;
     private bool _disposed;
 
-    /// <summary>Creates a client for a host and port.</summary>
-    public CommanderClient(string host, int port, TimeSpan? timeout = null)
+    private readonly CatTrace? _trace;
+
+    /// <summary>Creates a client for a host and port. With <paramref name="trace"/>, each command and reply goes to that CAT log.</summary>
+    public CommanderClient(string host, int port, TimeSpan? timeout = null, CatTrace? trace = null)
     {
         Host = host;
         Port = port;
         _timeout = timeout ?? TimeSpan.FromSeconds(3);
+        _trace = trace;
     }
 
     /// <summary>Host.</summary>
@@ -53,6 +56,7 @@ public sealed class CommanderClient : IAsyncDisposable
             if (_disposed) throw new RigException("The connection to DXLab Commander was closed.");
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _closed.Token);
             cts.CancelAfter(_timeout);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 var stream = await EnsureConnectedAsync(cts.Token).ConfigureAwait(false);
@@ -61,10 +65,14 @@ public sealed class CommanderClient : IAsyncDisposable
                 var bytes = Encoding.Latin1.GetBytes(command);
                 await stream.WriteAsync(bytes, cts.Token).ConfigureAwait(false);
                 await stream.FlushAsync(cts.Token).ConfigureAwait(false);
-                return replyTag is null ? null : await ReadReplyAsync(stream, replyTag, cts.Token).ConfigureAwait(false);
+                var reply = replyTag is null ? null : await ReadReplyAsync(stream, replyTag, cts.Token).ConfigureAwait(false);
+                _trace?.Add("control", command, reply is null ? [] : [$"{replyTag}: {reply}"], sw.Elapsed);
+                return reply;
             }
             catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
             {
+                _trace?.Add("control", command, [], sw.Elapsed,
+                    ct.IsCancellationRequested ? "cancelled" : ex is OperationCanceledException ? "no answer in time" : ex.Message);
                 Disconnect();
                 ct.ThrowIfCancellationRequested();
                 throw new RigException(ex is OperationCanceledException

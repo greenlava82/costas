@@ -149,4 +149,17 @@ public sealed class DxLabCommanderRigTests
     [InlineData("192.168.1.5:52102", "192.168.1.5", 52102)]
     public void ParseAddress_Text_HostAndPort(string? text, string host, int port) =>
         DxLabCommanderRig.ParseAddress(text).Should().Be((host, port));
+
+    [Fact]
+    public async Task Trace_CommandsAndReplies_Logged()
+    {
+        await using var c = new FakeCommander { FrequencyHz = 7_074_000 };
+        await using var rig = await Connect(c);
+
+        await rig.SetFrequencyAsync(14_074_000, TestContext.Current.CancellationToken);
+
+        var entries = ((IRig)rig).Trace!.Snapshot();
+        entries.Should().Contain(e => e.Sent.Contains("CmdGetFreq") && e.Reply.Contains("CmdFreq") && e.Error == null);
+        entries.Should().Contain(e => e.Sent.Contains("CmdSetFreq"));
+    }
 }
