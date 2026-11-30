@@ -80,6 +80,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AnswerSignoff = s.Operating.AnswerSignoff == "RR73" ? "RR73" : "73";
         FreeTextAfter = s.Operating.FreeTextAfter;
         AutoLog = s.Operating.AutoLog;
+        MetersInComment = s.Operating.MetersInComment;
         ChimeOnCaller = s.Operating.ChimeOnCaller;
         AnswerAllInTurn = s.Operating.AnswerAllInTurn;
         KeepCallingWhenBusy = s.Operating.KeepCallingWhenBusy;
@@ -578,6 +579,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Auto log.</summary>
     [ObservableProperty]
     public partial bool AutoLog { get; set; }
+
+    /// <summary>Add the radio's power and SWR to each contact's log comment.</summary>
+    [ObservableProperty]
+    public partial bool MetersInComment { get; set; }
 
     /// <summary>Chime when a new station calls me.</summary>
     [ObservableProperty]
@@ -1914,6 +1919,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.Operating.AnswerSignoff = AnswerSignoff == "RR73" ? "RR73" : "73";
             s.Operating.FreeTextAfter = FreeText();
             s.Operating.AutoLog = AutoLog;
+            s.Operating.MetersInComment = MetersInComment;
             s.Operating.ChimeOnCaller = ChimeOnCaller;
             s.Operating.AnswerAllInTurn = AnswerAllInTurn;
             s.Operating.KeepCallingWhenBusy = KeepCallingWhenBusy;

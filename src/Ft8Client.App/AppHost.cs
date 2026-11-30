@@ -459,7 +459,8 @@ public sealed class AppHost : IAsyncDisposable
             () => !Simulating && Settings.Current.Qrz.LogbookEnabled && Settings.Current.Qrz.UploadOnComplete,
             () => TxMeters.PowerWatts, () => !Simulating && Settings.Current.Profile.Eqsl.UploadOnComplete, (call, band) => Pota?.ParkFor(call, band),
             LogHold, () => !Simulating && Settings.Current.Profile.Cloudlog.UploadOnComplete,
-            () => !Simulating && Settings.Current.Profile.ClubLog.UploadOnComplete);
+            () => !Simulating && Settings.Current.Profile.ClubLog.UploadOnComplete,
+            () => Settings.Current.Operating.MetersInComment && TxMeters.LastOver is { } over ? Core.Messages.LogComment.Meters(over.Watts, over.Swr) : null);
         Session = new Session(config, decoder, source, Transmitter, Clock, Countries, Frequencies, log);
         // What follows the start of a transmission (the log write, the journal, the screen) runs on its own thread, in
         // order, so a slow disk or a locked database never holds up the slot thread, which also releases PTT.

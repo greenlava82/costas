@@ -312,7 +312,11 @@
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="Logging" />
-              <CheckBox Grid.Column="1" Content="Log each contact automatically when it completes" IsChecked="{Binding AutoLog}" />
+              <StackPanel Grid.Column="1" Spacing="4">
+                <CheckBox Content="Log each contact automatically when it completes" IsChecked="{Binding AutoLog}" />
+                <CheckBox Content="Add the radio's power and SWR to the comment" IsChecked="{Binding MetersInComment}" Margin="0,6,0,0" />
+                <TextBlock Classes="help" Text="Adds what the radio reported during your last transmission of the contact, such as Pwr: 50W SWR: 1.2, to the end of the comment, so every logbook you send to shows it. A meter the radio does not report over CAT is left out." TextWrapping="Wrap" />
+              </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="Station is busy" />

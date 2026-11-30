@@ -31,6 +31,7 @@ public class TxMeterMonitorTests
         public readonly List<TxMeterReading> Live = [];
 
         public readonly List<double> Tripped = [];
+        public readonly WaitedTimeProvider MeterTime = new();
 
         public Station(TxMeterReading meters, double? swrStopAt = null)
         {
@@ -40,7 +41,7 @@ public class TxMeterMonitorTests
             // Meter time moves only when the monitor waits, so a short tone always gets the same readings.
             Monitor = new TxMeterMonitor(Tx, () => Radio)
             {
-                Time = new WaitedTimeProvider(),
+                Time = MeterTime,
                 Settle = TimeSpan.FromMilliseconds(20),
                 Interval = TimeSpan.FromMilliseconds(20),
                 StopBeforeEnd = TimeSpan.FromMilliseconds(100),
@@ -49,6 +50,28 @@ public class TxMeterMonitorTests
             Monitor.SwrTripped += w => { lock (Tripped) Tripped.Add(w); };
             Monitor.Measured += Measured.Add;
             Monitor.Read += r => { lock (Live) Live.Add(r); };
+        }
+
+        /// <summary>Sends one FT8 transmission in the next slot and waits until its meters have been read.</summary>
+        public async Task Transmit(DateTime slot)
+        {
+            var slots = new SlotClock(Clock, Mode.Ft8);
+            slots.Event += Tx.OnSlotEvent;
+            Tx.Prepare(new TxPlan(slot, "CQ W7LIT DN40", null, null), Mode.Ft8, 1500,
+                new TxGuardInput("20m", 14_074_000, 0.0, 2.0, null, true), out var why).Should().NotBeNull(why);
+            var started = false;
+            Action<PreparedTx, DateTime> onStart = (_, _) => started = true;
+            Tx.Started += onStart;
+            while (!started)
+            {
+                Clock.Advance(TimeSpan.FromMilliseconds(5));
+                slots.Poll();
+                Tx.Poll();
+            }
+            Tx.Started -= onStart;
+            slots.Event -= Tx.OnSlotEvent;
+            await Monitor.Idle;
+            await Tx.HaltAsync();
         }
 
         public Task<string?> Tone() => Tx.TuneAsync(1500, 0.4, new TxGuardInput("20m", 14_074_000, 0.0, 2.0, null, true));
@@ -221,4 +244,60 @@ public class TxMeterMonitorTests
     [InlineData(24.4, "24 W")]
     public void WattsText_AtHamlibFloor_ShowsAtMostFive(double watts, string expected) =>
         TxMeterText.WattsText(watts).Should().Be(expected);
+
+    [Fact]
+    public async Task LastOver_NothingSent_IsNull()
+    {
+        var s = new Station(new TxMeterReading(0.1, 1.3, 50));
+        s.Monitor.LastOver.Should().BeNull();
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task LastOver_AfterTransmission_HoldsItsMeters()
+    {
+        var s = new Station(new TxMeterReading(0.1, 1.3, 50));
+        await s.Transmit(new DateTime(2026, 1, 4, 2, 54, 15, DateTimeKind.Utc));
+
+        var over = s.Monitor.LastOver;
+        over.Should().NotBeNull();
+        over!.Swr.Should().Be(1.3);
+        over.Watts.Should().Be(50);
+    }
+
+    [Fact]
+    public async Task LastOver_TuneTone_NotCounted()
+    {
+        var s = new Station(new TxMeterReading(0.1, 1.3, 50));
+        await s.Tone();
+        await s.Monitor.Idle;
+
+        s.Measured.Should().ContainSingle("the tone is still measured for the meter strip");
+        s.Monitor.LastOver.Should().BeNull("a tune tone is not part of a contact");
+    }
+
+    [Fact]
+    public async Task LastOver_OlderThanMaxAge_IsNull()
+    {
+        var s = new Station(new TxMeterReading(0.1, 1.3, 50));
+        await s.Transmit(new DateTime(2026, 1, 4, 2, 54, 15, DateTimeKind.Utc));
+        s.Monitor.LastOver.Should().NotBeNull();
+
+        s.MeterTime.Skip(s.Monitor.LastOverMaxAge + TimeSpan.FromSeconds(1));
+
+        s.Monitor.LastOver.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task LastOver_LaterTransmissionWithoutMeters_ClearsTheEarlierOne()
+    {
+        var s = new Station(new TxMeterReading(0.1, 1.3, 50));
+        await s.Transmit(new DateTime(2026, 1, 4, 2, 54, 15, DateTimeKind.Utc));
+        s.Monitor.LastOver.Should().NotBeNull();
+
+        s.Radio.TxMeters = TxMeterReading.None;
+        await s.Transmit(new DateTime(2026, 1, 4, 2, 54, 45, DateTimeKind.Utc));
+
+        s.Monitor.LastOver.Should().BeNull("an earlier contact's power and SWR must not be logged on this one");
+    }
 }
