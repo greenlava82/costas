@@ -58,9 +58,9 @@ public sealed class OperatingSettings
 
     /// <summary>
     /// Add the power and SWR the radio reported during the contact's last transmission to the end of its log comment
-    /// (<c>Pwr: 50W SWR: 1.2</c>). Off by default.
+    /// (<c>Pwr: 50W SWR: 1.2</c>). On by default (owner's choice, 2026-11-30).
     /// </summary>
-    public bool MetersInComment { get; set; }
+    public bool MetersInComment { get; set; } = true;
 
     /// <summary>Play a short chime on the computer's speakers when a new station calls me. Off by default.</summary>
     public bool ChimeOnCaller { get; set; }

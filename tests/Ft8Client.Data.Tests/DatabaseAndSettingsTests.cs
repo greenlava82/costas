@@ -97,6 +97,28 @@ public class DatabaseAndSettingsTests
     }
 
     [Fact]
+    public void SettingsStore_SavedBeforeMetersInComment_TurnsItOn()
+    {
+        new AppSettings().Operating.MetersInComment.Should().BeTrue();
+        var path = Path.Combine(Directory.CreateTempSubdirectory("ft8set").FullName, "settings.json");
+        File.WriteAllText(path, """{ "schemaVersion": 4, "operating": { "band": "20m", "autoLog": true } }""");
+
+        new SettingsStore(path).Load().Operating.MetersInComment.Should().BeTrue("existing installs get the new default");
+    }
+
+    [Fact]
+    public void SettingsStore_MetersInCommentTurnedOff_StaysOff()
+    {
+        var path = Path.Combine(Directory.CreateTempSubdirectory("ft8set").FullName, "settings.json");
+        var store = new SettingsStore(path);
+        var s = new AppSettings();
+        s.Operating.MetersInComment = false;
+        store.Save(s);
+
+        store.Load().Operating.MetersInComment.Should().BeFalse();
+    }
+
+    [Fact]
     public void SettingsStore_SchemaZero_MigratesCallAndDropsSecrets()
     {
         var path = Path.Combine(Directory.CreateTempSubdirectory("ft8set").FullName, "settings.json");
