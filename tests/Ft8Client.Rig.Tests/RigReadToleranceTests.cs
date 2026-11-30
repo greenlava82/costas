@@ -38,7 +38,8 @@ public sealed class RigReadToleranceTests
 
         public string[] Lines() => File.ReadAllLines(Log);
 
-        public RigctldOptions Options(string settings) => new(Exe, 3073, "/dev/ttyCostasFake", 19200, Config: $"log={Log},{settings}");
+        public RigctldOptions Options(string settings, bool powerOn = false) =>
+            new(Exe, 3073, "/dev/ttyCostasFake", 19200, Config: $"log={Log},{settings}", PowerOnAtStart: powerOn);
 
         public void Dispose()
         {
@@ -150,5 +151,70 @@ public sealed class RigReadToleranceTests
         await rig.ReadTxMetersAsync(ct);
         fake.Lines().Count(l => l == "l ALC").Should().Be(2, "meters are read again after the pause");
         lock (faults) faults.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task StartAsync_PowerOnAtStart_HamlibAskedToSwitchTheRadioOn()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in rigctld is a Python script run directly.");
+        using var fake = new FakeRigctld();
+        var ct = TestContext.Current.CancellationToken;
+        await using var rig = await RigctldRig.StartAsync(fake.Options("badreads=0", powerOn: true), NullProcessGuard.Instance, SystemClock.Instance, ct);
+
+        fake.Lines().Should().ContainInOrder("start", "auto_power_on=1");
+        fake.Lines().Should().NotContain(l => l.StartsWith("T 1", StringComparison.Ordinal), "switching on never keys the radio");
+    }
+
+    [Fact]
+    public async Task StartAsync_PowerOnOff_HamlibNotAsked()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in rigctld is a Python script run directly.");
+        using var fake = new FakeRigctld();
+        var ct = TestContext.Current.CancellationToken;
+        await using var rig = await RigctldRig.StartAsync(fake.Options("badreads=0"), NullProcessGuard.Instance, SystemClock.Instance, ct);
+
+        fake.Lines().Should().NotContain(l => l.StartsWith("auto_power_on", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task PowerOffAsync_RadioAccepts_SendsSetPowerstatZeroAndNoPtt()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in rigctld is a Python script run directly.");
+        using var fake = new FakeRigctld();
+        var ct = TestContext.Current.CancellationToken;
+        await using var rig = await RigctldRig.StartAsync(fake.Options("badreads=0"), NullProcessGuard.Instance, SystemClock.Instance, ct);
+
+        (await rig.PowerOffAsync(ct)).Should().BeTrue();
+
+        fake.Lines().Should().Contain("\\set_powerstat 0");
+        fake.Lines().Should().NotContain(l => l.StartsWith("T 1", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task PowerOffAsync_DriverRefuses_FalseWithoutAFault()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in rigctld is a Python script run directly.");
+        using var fake = new FakeRigctld();
+        var ct = TestContext.Current.CancellationToken;
+        await using var rig = await RigctldRig.StartAsync(fake.Options("refusepower=1"), NullProcessGuard.Instance, SystemClock.Instance, ct);
+        var faults = new List<RigFault>();
+        rig.Faulted += (_, f) => faults.Add(f);
+
+        (await rig.PowerOffAsync(ct)).Should().BeFalse();
+
+        faults.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PowerOffAsync_AfterDispose_FalseAndSendsNothing()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in rigctld is a Python script run directly.");
+        using var fake = new FakeRigctld();
+        var ct = TestContext.Current.CancellationToken;
+        var rig = await RigctldRig.StartAsync(fake.Options("badreads=0"), NullProcessGuard.Instance, SystemClock.Instance, ct);
+        await rig.DisposeAsync();
+
+        (await rig.PowerOffAsync(ct)).Should().BeFalse();
+        fake.Lines().Should().NotContain("\\set_powerstat 0");
     }
 }
