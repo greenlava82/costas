@@ -64,8 +64,7 @@ public static class RemoteStateBuilder
         var slotLen = slotted ? ModeInfo.SlotLength(s.Mode) : TimeSpan.Zero;
         var into = slotted ? nowUtc - SlotMath.SlotStart(nowUtc, s.Mode) : TimeSpan.Zero;
         var (meter, meterTip, meterKind) = TxMeterText.Warning(s.TxMeters);
-        var summary = s.Summary is null ? null : new SummaryViewModel(s.Summary, s.LogIsEmpty, ModeInfo.IsSlotted(s.Mode) ? null : s.Activity,
-            s.BandAdvice, units, nowUtc);
+        var summary = s.Summary is null ? null : new SummaryViewModel(s.Summary, s.LogIsEmpty, ModeInfo.IsSlotted(s.Mode) ? null : s.Activity);
 
         return new RemoteState
         {
@@ -104,8 +103,7 @@ public static class RemoteStateBuilder
             MeterTip = meterTip,
             MeterCritical = meterKind == TextKind.Critical,
             Services = Services(s),
-            Summary = summary is null ? null : new RemoteSummary(summary.Title, summary.StationsHeard, summary.Countries, summary.CallingCq, summary.YouNeed, summary.Caption,
-                summary.Advice, summary.Closing),
+            Summary = summary is null ? null : new RemoteSummary(summary.Title, summary.StationsHeard, summary.Countries, summary.CallingCq, summary.YouNeed, summary.Caption),
             ShowRepeats = ctx.ShowRepeats,
             Repeats = !ctx.ShowRepeats ? [] : [.. OperateViewModel.RepeatOrder(s.Rank.Worked).Take(MaxRows).Select(x => Repeat(new RepeatRowViewModel(x, log?.LastContactWith(x.Station.Call),
                 log?.ContactsWith(x.Station.Call).Count ?? 0, units, nowUtc), s))],
