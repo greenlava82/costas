@@ -57,6 +57,7 @@ internal sealed class AppearanceService
             _ => ThemeVariant.Default,
         };
         if (_app.RequestedThemeVariant != theme) _app.RequestedThemeVariant = theme;
+        WindowZoom.Set(options.Zoom);
     }
 
     private void ApplyPalette(ThemeVariant variant, ResourceDictionary original, SkinPalette? palette)

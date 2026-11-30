@@ -1078,6 +1078,13 @@
                 <TextBlock Classes="help" Text="Automatic uses the compact layout on a small window (narrower than 1280 or shorter than 900) and the roomy one on a big window. Roomy always shows the full idle card, the band summary and the side column's cards stacked. Compact always folds the idle card to two lines and puts the side column in tabs." />
               </StackPanel>
             </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="Zoom" />
+              <StackPanel Grid.Column="1">
+                <ComboBox ItemsSource="{Binding ZoomChoices}" SelectedItem="{Binding Zoom}" MinWidth="120" AutomationProperties.Name="Zoom" />
+                <TextBlock Classes="help" Text="Makes text, buttons and lists bigger or smaller in every Costas window. Ctrl+Plus and Ctrl+Minus change it from any window, and Ctrl+0 goes back to 100 %. Zoomed in, the main window holds less, so the compact Operate layout may be used." />
+              </StackPanel>
+            </Grid>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

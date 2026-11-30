@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
 
@@ -31,6 +32,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        WindowZoom.Attach(this);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is SettingsViewModel vm) vm.Close += Close;
