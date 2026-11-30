@@ -25,6 +25,8 @@
         <Border Classes="attention" Padding="10,6" IsVisible="{Binding PowerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <TextBlock Text="{Binding PowerWarning}" TextWrapping="Wrap" />
         </Border>
+        <Button Content="{Binding MeasuredReportText}" Command="{Binding UseMeasuredPowerCommand}" IsVisible="{Binding HasMeasuredReport}"
+                ToolTip.Tip="Sets the power the message reports to the allowed value nearest what the radio's meter measured on the last transmission." />
         <Border Classes="attention" Padding="10,6" IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
         </Border>

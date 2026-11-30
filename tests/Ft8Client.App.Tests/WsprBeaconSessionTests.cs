@@ -13,6 +13,7 @@ using Ft8Client.Core;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Decoding;
 using Ft8Client.Core.Time;
+using Ft8Client.Core.Transmit;
 using Ft8Client.Core.Wspr;
 using Ft8Client.Data.Reference;
 using Ft8Client.Data.Settings;
@@ -584,31 +585,106 @@ public sealed class WsprBeaconSessionTests
         actual.Should().Equal(slots);
     }
 
-    [Fact]
-    public void BeaconView_MeterAtItsFloor_IsNotComparedWithTheReportedPower()
+    // --- power: what the meter measured on a beacon transmission
+
+    // Starts the beacon and runs 30 s into its first transmission, on a simulated radio.
+    private static async Task<Rig> OnAirAsync(int reportedDbm, int attenuationDb, double radioWatts)
     {
         var r = new Rig();
-        r.Options = new WsprOptions { ReportedDbm = 17, AttenuationDb = -20 };
-        r.Session.RadioWatts = () => 5;
+        r.Options = new WsprOptions { TxPercent = 100, ReportedDbm = reportedDbm, AttenuationDb = attenuationDb, PowerPercent = 5 };
+        r.Session.RadioWatts = () => radioWatts;
+        r.Session.BeaconOneShot = true;
+        (await r.Session.StartBeaconAsync()).Should().BeNull();
+        await r.RunUntilAsync(Slot(0).AddSeconds(30));
+        r.KeyDowns.Should().ContainSingle();
+        return r;
+    }
 
-        r.Session.SetTxMetersLive(new Ft8Client.Core.Transmit.TxMeterReading(0.1, 1.2, 5.0));
+    private static TxMeterReading Reading(double watts) => new(0.1, 1.2, watts);
+
+    private static TxMeterResult Result(double watts) => new(0.1, 1.2, TxMeterLevel.Ok, null, watts);
+
+    [Fact]
+    public async Task BeaconView_MeterAtItsFloor_IsNotComparedWithTheReportedPower()
+    {
+        var r = await OnAirAsync(reportedDbm: 17, attenuationDb: -20, radioWatts: 5);
+
+        r.Session.SetTxMetersLive(Reading(5.0));
         var b = r.Session.Snapshot.Wspr!.Beacon;
 
-        (b.EstimateDbm, b.EstimateWatts!.Value, b.MeterDbm, b.MeterBelowFloor, b.PowerWarning)
-            .Should().Be((17.0, 0.05, (double?)null, true, (string?)null), "the meter reads 5 W for anything from nothing to 5 W");
+        (b.EstimateDbm, b.EstimateWatts!.Value, b.MeterDbm, b.MeterBelowFloor, b.PowerWarning, b.MeasuredReportDbm)
+            .Should().Be((17.0, 0.05, (double?)null, true, (string?)null, (int?)null), "the meter reads 5 W for anything from nothing to 5 W");
     }
 
     [Fact]
-    public void BeaconView_MeterAboveItsFloor_IsStillCompared()
+    public async Task BeaconView_RadioSetAtTheMetersFloor_ReadingAboveItIsNotAMeasurement()
     {
-        var r = new Rig();
-        r.Options = new WsprOptions { ReportedDbm = 37, AttenuationDb = 0 };
-        r.Session.RadioWatts = () => 5;
+        // Seen on air: 5 W − 18 dB read 6 W, which a radio set to 5 W cannot put out.
+        var r = await OnAirAsync(reportedDbm: 17, attenuationDb: -18, radioWatts: 5);
 
-        r.Session.SetTxMetersLive(new Ft8Client.Core.Transmit.TxMeterReading(0.1, 1.2, 20.0));
+        r.Session.SetTxMetersLive(Reading(6.0));
         var b = r.Session.Snapshot.Wspr!.Beacon;
 
-        b.MeterBelowFloor.Should().BeFalse();
+        (b.MeterDbm, b.MeterBelowFloor, b.OverdriveWarning, b.MeasuredReportDbm)
+            .Should().Be(((double?)null, true, (string?)null, (int?)null));
+        b.EstimateWatts!.Value.Should().BeApproximately(0.079, 0.001);
+    }
+
+    [Fact]
+    public async Task BeaconView_MeterAboveItsFloor_IsComparedAndOffered()
+    {
+        var r = await OnAirAsync(reportedDbm: 37, attenuationDb: 0, radioWatts: 20);
+
+        r.Session.SetTxMetersLive(Reading(20.0));
+        var b = r.Session.Snapshot.Wspr!.Beacon;
+
+        (b.MeterBelowFloor, b.MeterFromLastTx, b.MeasuredReportDbm).Should().Be((false, false, (int?)43));
         b.PowerWarning.Should().Contain("meter reads about 43 dBm");
+        b.OverdriveWarning.Should().BeNull("with no attenuation there is nothing for the ALC to soak up");
+    }
+
+    [Fact]
+    public async Task BeaconView_MeasuredWellAboveTheEstimate_SaysOverdriveAndTrustsTheMeter()
+    {
+        // The case seen on air: 10 W set, -16 dB, but the meter reads 7 W.
+        var r = await OnAirAsync(reportedDbm: 37, attenuationDb: -16, radioWatts: 10);
+
+        r.Session.SetTxMetersLive(Reading(7.0));
+        var b = r.Session.Snapshot.Wspr!.Beacon;
+
+        b.MeterDbm.Should().Be(38.5);
+        b.PowerWarning.Should().BeNull("the meter agrees with the message to within 3 dB; the estimate's 24 dBm is not used");
+        b.OverdriveWarning.Should().Contain("overdriving the radio").And.Contain("38.5 dBm measured, 24 dBm expected");
+        b.MeasuredReportDbm.Should().BeNull("38.5 dBm rounds to the 37 the message already says");
+    }
+
+    [Fact]
+    public async Task BeaconView_AfterTheTransmission_KeepsItsMeasurementWhileTheSettingsHold()
+    {
+        var r = await OnAirAsync(reportedDbm: 17, attenuationDb: -16, radioWatts: 10);
+        r.Session.SetTxMetersLive(Reading(7.0));
+
+        r.Session.SetTxMeters(Result(7.0));
+        var b = r.Session.Snapshot.Wspr!.Beacon;
+        (b.MeterDbm, b.MeterFromLastTx, b.MeasuredReportDbm).Should().Be((38.5, true, (int?)37));
+        b.PowerWarning.Should().Contain("meter reads about 38.5 dBm, but the message says 17 dBm");
+
+        r.Options = new WsprOptions { TxPercent = 100, ReportedDbm = 17, AttenuationDb = -20, PowerPercent = 5 };
+        r.Session.Publish(); // the app republishes on every settings change; the test's options swap does not
+        var changed = r.Session.Snapshot.Wspr!.Beacon;
+        (changed.MeterDbm, changed.MeasuredReportDbm).Should().Be(((double?)null, (int?)null), "the measurement was for -16 dB, not -20");
+    }
+
+    [Fact]
+    public async Task BeaconView_TuneToneAfterTheBeacon_IsNotTakenAsTheBeaconsPower()
+    {
+        var r = await OnAirAsync(reportedDbm: 37, attenuationDb: -16, radioWatts: 10);
+        await r.RunUntilAsync(Slot(1).AddSeconds(5));
+        r.Session.BeaconOn.Should().BeFalse("the one-shot beacon ended with its transmission");
+
+        await r.Session.TuneAsync(1);
+        r.Session.SetTxMetersLive(Reading(10.0));
+
+        r.Session.Snapshot.Wspr!.Beacon.MeterDbm.Should().BeNull("a Tune tone runs at full drive, without the attenuation");
     }
 }

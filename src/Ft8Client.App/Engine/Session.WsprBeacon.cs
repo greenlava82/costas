@@ -47,6 +47,9 @@ public sealed partial class Session
     private bool _beaconTransmitRefused;
     private bool _transmitFirst; // set by Start beacon; the first slot that can transmit does
     private bool _beaconTxPlanned; // a transmission is installed; the beacon ends when it does
+    private bool _lastTxWasBeacon; // the transmission on the air, or the last one, was a beacon (not a Tune tone or FT8)
+    private (int AttenuationDb, double? RadioWatts)? _beaconTxSettings; // what the last beacon transmission was sent with
+    private BeaconMeasurement? _beaconMeasured; // its median power, cleared on a band change
 
     /// <summary>
     /// True (the default): the beacon ends after the transmission it was started for (owner decision 2026-11-26). The continuous
@@ -371,22 +374,63 @@ public sealed partial class Session
         bool? nextTx = _nextDecisionSlot == nextSlot ? _nextDecision?.Transmit : null;
         var watts = RadioWatts();
         double? estimate = watts is { } w ? WsprPower.EstimateDbm(w, options.AttenuationDb) : null;
+        // What the meter measured: live while a beacon transmission is on the air, otherwise the last beacon transmission's
+        // median, but only while the power and attenuation are still the ones it was sent with. A Tune tone is not counted.
+        double? measuredWatts = null;
+        var fromLastTx = false;
+        if (_lastTxWasBeacon && _txMetersLive?.Watts is { } live) measuredWatts = live;
+        else if (_beaconMeasured is { } bm && bm.AttenuationDb == options.AttenuationDb && bm.RadioWatts == watts)
+        {
+            measuredWatts = bm.Watts;
+            fromLastTx = true;
+        }
         // A reading at or below the meter's floor says only "at most 5 W": it is no measure of a low-power beacon, so it is
-        // neither shown as dBm nor compared with the reported power.
-        var liveWatts = _txMetersLive?.Watts;
-        var meterBelowFloor = liveWatts is { } lw && lw <= TxMeterCheck.MeterFloorWatts;
-        var meter = liveWatts is { } mw && mw > TxMeterCheck.MeterFloorWatts ? WsprPower.EstimateDbm(mw, 0) : (double?)null;
+        // neither shown as dBm nor compared with the reported power. Nor is any reading while the radio is set at or under
+        // the floor: the radio cannot put out more than its setting, so a 6 W reading at a 5 W setting is the meter's
+        // error at the bottom of its scale, not a measurement (seen on air: 5 W − 18 dB read 6 W, − 20 dB read 5 W).
+        var meterCanRead = watts is not { } set || set > TxMeterCheck.MeterFloorWatts;
+        var meterBelowFloor = measuredWatts is { } lw && (lw <= TxMeterCheck.MeterFloorWatts || !meterCanRead);
+        var meter = measuredWatts is { } mw && mw > TxMeterCheck.MeterFloorWatts && meterCanRead ? WsprPower.EstimateDbm(mw, 0) : (double?)null;
+        // A measurement beats the estimate: the estimate assumes 0 dB attenuation gives just the set power, which an
+        // overdriven radio does not.
         string? warning = null;
-        if (estimate is { } e && Math.Abs(e - options.ReportedDbm) > 3)
-            warning = $"The radio is set for about {WsprPower.Display(e)} dBm, but the message says {options.ReportedDbm} dBm.";
-        else if (meter is { } m && Math.Abs(m - options.ReportedDbm) > 3)
+        if (meter is { } m && Math.Abs(m - options.ReportedDbm) > 3)
             warning = $"The radio's meter reads about {WsprPower.Display(m)} dBm, but the message says {options.ReportedDbm} dBm.";
+        else if (meter is null && estimate is { } e && Math.Abs(e - options.ReportedDbm) > 3)
+            warning = $"The radio is set for about {WsprPower.Display(e)} dBm, but the message says {options.ReportedDbm} dBm.";
+        // Output well above what the attenuation should leave means the radio's ALC was soaking up surplus drive.
+        string? overdrive = null;
+        if (options.AttenuationDb < 0 && meter is { } om && estimate is { } oe && om - oe > OverdriveMarginDb)
+            overdrive = $"The attenuation isn't lowering the output as it should ({WsprPower.Display(om)} dBm measured, {WsprPower.Display(oe)} dBm expected): "
+                + "the transmit audio is overdriving the radio. Lower Transmit level until ALC barely moves at 0 dB; then each dB of attenuation takes a dB off the output.";
+        int? suggested = meter is { } sm && WsprPower.NearestLegal(sm) is var legal && legal != options.ReportedDbm ? legal : null;
         return new WsprBeaconView(_beaconOn, nextTx, _nextDecisionSlot == nextSlot ? _nextDecision?.Reason ?? string.Empty : string.Empty,
             null,
             _beaconPowerNote, _lastBeaconMessage, options.TxPercent, options.ReportedDbm, options.AttenuationDb,
             estimate is null ? null : WsprPower.Display(estimate.Value), meter is null ? null : WsprPower.Display(meter.Value), warning,
-            watts, meterBelowFloor);
+            watts, meterBelowFloor, fromLastTx, overdrive, suggested);
     }
+
+    /// <summary>How far the measured output may sit above the estimate before it counts as overdrive, in dB.</summary>
+    public const double OverdriveMarginDb = 3;
+
+    // Under _gate. Called when any transmission starts: a beacon transmission's meters count for the power line, and the
+    // settings it was rendered with are kept beside them.
+    private void NoteTxStarted(Mode mode)
+    {
+        _lastTxWasBeacon = mode == Mode.Wspr;
+        if (!_lastTxWasBeacon) return;
+        _beaconTxSettings = (WsprSettings().AttenuationDb, RadioWatts());
+    }
+
+    // Under _gate. The median power of the transmission that just ended, kept when it was a beacon.
+    private void NoteTxMeasured(TxMeterResult result)
+    {
+        if (_lastTxWasBeacon && result.Watts is { } w && _beaconTxSettings is { } s)
+            _beaconMeasured = new BeaconMeasurement(w, s.AttenuationDb, s.RadioWatts);
+    }
+
+    private sealed record BeaconMeasurement(double Watts, int AttenuationDb, double? RadioWatts);
 }
 
 /// <summary>The beacon's part of the WSPR screen (docs/10-wspr.md section 8).</summary>
@@ -404,9 +448,19 @@ public sealed partial class Session
 /// <param name="PowerWarning">A warning when the estimate or the meter differs from the reported power by more than 3 dB, or null. Advice only.</param>
 /// <param name="RadioWatts">The radio's power setting in watts, or null when the radio does not report it.</param>
 /// <param name="MeterBelowFloor">True when the radio's meter reads at or below <see cref="TxMeterCheck.MeterFloorWatts"/>, which it cannot measure under.</param>
+/// <param name="MeterFromLastTx">True when <paramref name="MeterDbm"/> is the last beacon transmission's reading, not a live one.</param>
+/// <param name="OverdriveWarning">
+/// Set when the measured output is well above what the attenuation should leave: the transmit audio is overdriving the
+/// radio, so the estimate is wrong. Advice only.
+/// </param>
+/// <param name="MeasuredReportDbm">
+/// The legal dBm value nearest the measurement, offered for the operator to pick, or null when there is no measurement or
+/// the message already says it. Never applied by itself (rule 4).
+/// </param>
 public sealed record WsprBeaconView(bool On, bool? NextSlotTransmits, string NextSlotNote, DateTime? PresenceEndsUtc, string? PowerNote,
     string? LastMessage, int TxPercent, int ReportedDbm, int AttenuationDb, double? EstimateDbm, double? MeterDbm, string? PowerWarning,
-    double? RadioWatts = null, bool MeterBelowFloor = false)
+    double? RadioWatts = null, bool MeterBelowFloor = false, bool MeterFromLastTx = false, string? OverdriveWarning = null,
+    int? MeasuredReportDbm = null)
 {
     /// <summary>What the radio's power and the attenuation should give, in watts, or null when the radio does not report its power.</summary>
     public double? EstimateWatts => RadioWatts is { } w ? WsprPower.EstimateWatts(w, AttenuationDb) : null;

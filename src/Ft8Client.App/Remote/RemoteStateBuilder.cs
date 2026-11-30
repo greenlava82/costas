@@ -132,7 +132,7 @@ public static class RemoteStateBuilder
         var left = w.NextSlotUtc - nowUtc;
         return new RemoteWspr(b.On, WsprViewModel.StatusText(b, s.Transmitting), (int)Math.Max(0, Math.Ceiling(left.TotalSeconds)),
             b is { On: true, PresenceEndsUtc: { } end } ? (int)Math.Max(0, Math.Ceiling((end - nowUtc).TotalSeconds)) : null,
-            WsprViewModel.PowerText(b), b.PowerWarning, w.DecoderState,
+            WsprViewModel.PowerText(b), WsprViewModel.WarningText(b), w.DecoderState,
             s.Services.TryGetValue(ServiceNames.Wsprnet, out var up) ? up.Message : "WSPRnet off",
             [.. w.Recent.Take(MaxWsprRows).Select(h => WsprRow(h, units))],
             s.Transmitting, s.Band, $"{(s.DialHz / 1e6).ToString("0.0000", CultureInfo.InvariantCulture)} MHz", b.TxPercent, b.LastMessage,

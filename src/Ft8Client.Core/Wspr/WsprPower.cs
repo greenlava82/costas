@@ -35,6 +35,18 @@ public static class WsprPower
     /// <summary>The estimate rounded to one decimal, for display.</summary>
     public static double Display(double dbm) => Math.Round(dbm, 1);
 
+    /// <summary>
+    /// The legal value nearest <paramref name="dbm"/> (a measured power), clamped to 0 to 60. Halfway between two values
+    /// it takes the lower one, so a beacon never claims more power than was measured.
+    /// </summary>
+    public static int NearestLegal(double dbm)
+    {
+        var best = Legal[0];
+        foreach (var v in Legal)
+            if (Math.Abs(v - dbm) < Math.Abs(best - dbm)) best = v;
+        return best;
+    }
+
     /// <summary>The power in watts that <paramref name="dbm"/> stands for.</summary>
-    public static double Watts(int dbm) => Math.Pow(10, dbm / 10.0) / 1000;
+    public static double Watts(double dbm) => Math.Pow(10, dbm / 10.0) / 1000;
 }

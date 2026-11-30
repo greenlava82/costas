@@ -43,10 +43,15 @@ public static class TxMeterText
     /// What the power setting and attenuation should give (WSPR), or null. Shown beside a reading at the meter's floor,
     /// which cannot say how far under it the output is.
     /// </param>
-    public static TxMeterStrip? Strip(TxMeterReading? live, TxMeterResult? held, int? maxWatts, double? estimateWatts = null)
+    /// <param name="radioWatts">
+    /// The radio's power setting, when known. Set at or under the meter's floor, the radio cannot put out more than the
+    /// floor, so any reading is shown as the floor: a 6 W reading at a 5 W setting is the meter's error, not power.
+    /// </param>
+    public static TxMeterStrip? Strip(TxMeterReading? live, TxMeterResult? held, int? maxWatts, double? estimateWatts = null, double? radioWatts = null)
     {
         var isLive = live is { Any: true };
         var (alc, swr, watts) = isLive ? (live!.Alc, live.Swr, live.Watts) : (held?.Alc, held?.Swr, held?.Watts);
+        if (watts is not null && radioWatts <= LowestReliableWatts) watts = Math.Min(watts.Value, LowestReliableWatts);
         if (alc is null && swr is null && watts is null) return null;
         // Hamlib's ALC runs 0 to 1; anything else is not an ALC reading (see TxLevelController), so it is not shown.
         if (alc is < 0 or > 1) alc = null;

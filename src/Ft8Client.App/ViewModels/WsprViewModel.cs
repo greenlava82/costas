@@ -123,9 +123,31 @@ public sealed partial class WsprViewModel : ObservableObject
     [ObservableProperty]
     public partial string PowerLine { get; set; } = string.Empty;
 
-    /// <summary>The 3 dB warning, or blank. Advice only: the reported power is never changed.</summary>
+    /// <summary>The 3 dB warning and the overdrive warning, or blank. Advice only: the reported power is never changed.</summary>
     [ObservableProperty]
     public partial string PowerWarning { get; set; } = string.Empty;
+
+    /// <summary>The legal dBm value nearest the last measurement, when it differs from the message's; null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMeasuredReport), nameof(MeasuredReportText))]
+    public partial int? MeasuredReportDbm { get; set; }
+
+    /// <summary>The "Report the measured power" button shows: there is a measurement to use and the beacon is off.</summary>
+    public bool HasMeasuredReport => MeasuredReportDbm is not null && !BeaconOn;
+
+    /// <summary>"Report 37 dBm (measured)".</summary>
+    public string MeasuredReportText => MeasuredReportDbm is { } v ? $"Report {v} dBm (measured)" : string.Empty;
+
+    /// <summary>
+    /// Sets the reported power to the legal value nearest what the meter measured. Only on the operator's click: Costas
+    /// never changes the message by itself (rule 4).
+    /// </summary>
+    [RelayCommand]
+    private void UseMeasuredPower()
+    {
+        if (BeaconOn || MeasuredReportDbm is not { } v) return;
+        ReportedDbm = v;
+    }
 
     /// <summary>One line on what the decoder is doing.</summary>
     [ObservableProperty]
@@ -182,7 +204,11 @@ public sealed partial class WsprViewModel : ObservableObject
     /// <summary>The settings can be edited (not while the beacon runs).</summary>
     public bool CanEditSettings => !BeaconOn;
 
-    partial void OnBeaconOnChanged(bool value) => OnPropertyChanged(nameof(CanEditSettings));
+    partial void OnBeaconOnChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanEditSettings));
+        OnPropertyChanged(nameof(HasMeasuredReport));
+    }
 
     partial void OnTxPercentChanged(decimal value) => Save(o => o.TxPercent = (int)Math.Clamp(value, 1, 100));
 
@@ -266,9 +292,10 @@ public sealed partial class WsprViewModel : ObservableObject
         StartStopText = b.On ? "Stop beacon" : "Start beacon";
         OnAir = s.Transmitting;
         DecoderState = view.DecoderState;
-        PowerWarning = b.PowerWarning ?? string.Empty;
+        PowerWarning = WarningText(b) ?? string.Empty;
         if (b.PowerNote is { } note && b.On) Notice = note;
         PowerLine = PowerText(b);
+        MeasuredReportDbm = b.MeasuredReportDbm;
         UploadStatus = s.Services.TryGetValue(ServiceNames.Wsprnet, out var st) ? st.Message : "WSPRnet off";
         LoadOptions();
         FillSpots(view);
@@ -287,28 +314,55 @@ public sealed partial class WsprViewModel : ObservableObject
         };
 
     /// <summary>
-    /// "Radio 5 W − 20 dB ≈ 50 mW (17.0 dBm). Reports 17 dBm (50 mW)." The estimate leads when the radio reports its power;
-    /// the meter reading follows, or a note that the meter cannot read this low.
+    /// The power line. With a meter reading above the meter's floor, the measurement leads and the estimate follows as
+    /// what the settings should give: "Measured about 38.5 dBm (7 W). Reports 37 dBm (5 W). Radio 10 W − 16 dB should give
+    /// ≈ 250 mW (24.0 dBm)." Without one, the estimate leads: "Radio 5 W − 20 dB ≈ 50 mW (17.0 dBm). Reports 17 dBm (50 mW).",
+    /// with a note when the meter cannot read this low.
     /// </summary>
     public static string PowerText(WsprBeaconView b)
     {
-        var text = string.Empty;
+        var reports = string.Create(CultureInfo.InvariantCulture, $"Reports {b.ReportedDbm} dBm ({TxMeterText.PreciseWattsText(WsprPower.Watts(b.ReportedDbm))}).");
+        if (b.MeterDbm is { } m)
+        {
+            var what = b.MeterFromLastTx ? "Last transmission measured" : "Measured";
+            var text = string.Create(CultureInfo.InvariantCulture, $"{what} about {m:0.0} dBm ({TxMeterText.PreciseWattsText(WsprPower.Watts(m))}). {reports}");
+            if (EstimateText(b, "should give") is { } est) text += $" {est}";
+            return text;
+        }
+        var line = EstimateText(b, null) is { } lead ? $"{lead} {reports}" : reports;
+        if (b.MeterBelowFloor)
+        {
+            line += string.Create(CultureInfo.InvariantCulture, $" Meter can't read below {TxMeterCheck.MeterFloorWatts:0} W; using the radio setting and attenuation.");
+            // With the radio set at the floor the meter cannot show overdrive either, so the estimate holds only if the
+            // transmit level was set right first.
+            if (b.RadioWatts <= TxMeterCheck.MeterFloorWatts)
+                line += " That assumes Transmit level was set at 0 dB attenuation with ALC barely moving.";
+        }
+        return line;
+    }
+
+    /// <summary>The power warning and the overdrive warning together, or null when there is neither.</summary>
+    public static string? WarningText(WsprBeaconView b) =>
+        (b.PowerWarning, b.OverdriveWarning) switch
+        {
+            (null, null) => null,
+            ({ } p, null) => p,
+            (null, { } o) => o,
+            ({ } p, { } o) => $"{p} {o}",
+        };
+
+    // "Radio 10 W − 16 dB ≈ 250 mW (24.0 dBm)." or, after a measurement, "Radio 10 W − 16 dB should give ≈ 250 mW (24.0 dBm)."
+    private static string? EstimateText(WsprBeaconView b, string? verb)
+    {
         if (b.RadioWatts is { } rw && b.EstimateWatts is { } ew && b.EstimateDbm is { } ed)
         {
             var radio = TxMeterText.PreciseWattsText(rw);
-            text = b.AttenuationDb == 0
-                ? string.Create(CultureInfo.InvariantCulture, $"Radio {radio} ({ed:0.0} dBm). ")
-                : string.Create(CultureInfo.InvariantCulture, $"Radio {radio} − {-b.AttenuationDb} dB ≈ {TxMeterText.PreciseWattsText(ew)} ({ed:0.0} dBm). ");
+            var gives = verb is null ? string.Empty : $" {verb}";
+            return b.AttenuationDb == 0
+                ? string.Create(CultureInfo.InvariantCulture, $"Radio {radio}{gives} ({ed:0.0} dBm).")
+                : string.Create(CultureInfo.InvariantCulture, $"Radio {radio} − {-b.AttenuationDb} dB{gives} ≈ {TxMeterText.PreciseWattsText(ew)} ({ed:0.0} dBm).");
         }
-        else if (b.EstimateDbm is { } e)
-        {
-            text = string.Create(CultureInfo.InvariantCulture, $"Radio and attenuation give about {e:0.0} dBm. ");
-        }
-        text += string.Create(CultureInfo.InvariantCulture, $"Reports {b.ReportedDbm} dBm ({TxMeterText.PreciseWattsText(WsprPower.Watts(b.ReportedDbm))}).");
-        if (b.MeterDbm is { } m) text += string.Create(CultureInfo.InvariantCulture, $" Meter reads about {m:0.0} dBm.");
-        else if (b.MeterBelowFloor)
-            text += string.Create(CultureInfo.InvariantCulture, $" Meter can't read below {TxMeterCheck.MeterFloorWatts:0} W; using the radio setting and attenuation.");
-        return text;
+        return b.EstimateDbm is { } e ? string.Create(CultureInfo.InvariantCulture, $"Radio and attenuation give about {e:0.0} dBm.") : null;
     }
 
     // The settings boxes show the saved values; they are not written back while loading.

@@ -244,4 +244,13 @@ public class TxMeterMonitorTests
     [Fact]
     public void Strip_WsprEstimateAndAFloorReading_ShowsTheEstimate() =>
         TxMeterText.Strip(new TxMeterReading(0.1, 1.2, 5.0), null, 100, 0.05)!.Watts.Should().Be("≤5 W · est. 50 mW");
+
+    // Seen on air: a radio set to 5 W, 18 dB of attenuation, and the meter read 6 W.
+    [Fact]
+    public void Strip_RadioSetAtTheFloorReadingAboveIt_IsStillTheFloor() =>
+        TxMeterText.Strip(new TxMeterReading(0.1, 1.2, 6.0), null, 100, 0.079, radioWatts: 5)!.Watts.Should().Be("≤5 W · est. 79 mW");
+
+    [Fact]
+    public void Strip_RadioSetAboveTheFloor_ShowsTheReading() =>
+        TxMeterText.Strip(new TxMeterReading(0.1, 1.2, 7.0), null, 100, 0.25, radioWatts: 10)!.Watts.Should().Be("7 W");
 }

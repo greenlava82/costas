@@ -840,6 +840,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         lock (_gate)
         {
             _engine.OnTransmitted(tx.Plan, startedUtc);
+            NoteTxStarted(tx.Mode);
             _quiet.Transmitted(tx.Plan.SlotStartUtc);
             _raw.Add(new RawDecodeLine(new Decode(tx.Plan.SlotStartUtc, 0, 0, tx.OffsetHz, tx.Plan.Message, false), MessageParser.Parse(tx.Plan.Message),
                 null, false, Transmitted: true, Mode: tx.Mode));
@@ -1263,6 +1264,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
                 || _rigTuningUntil > _clock.UtcNow || _beaconOn)
                 return "Tune is only available while nothing else is being sent.";
             offset = _txOffset;
+            _lastTxWasBeacon = false; // a Tune tone (full drive, no attenuation) is no measure of the beacon's power
             // PSK and RTTY have no slots, so the clock check does not apply to them (docs/09-keyboard-modes.md section 9).
             guard = new TxGuardInput(_config.Band, _dialHz, KeyboardMode ? null : ClockEstimate.Offset(_sntpOffset, _medianDt), _config.ClockBlockSeconds,
                 _services[ServiceNames.Radio].Health == ServiceHealth.Down ? _services[ServiceNames.Radio].Message : null, true);
@@ -1359,6 +1361,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
             _partials = [];
             _reading = null;
             _txMeters = null; // SWR belongs to the antenna on the old band
+            _beaconMeasured = null; // and the output power to the old band too
             _rigTuningUntil = null;
             _txMetersLive = null;
         }
@@ -1554,6 +1557,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         {
             _txMeters = result;
             _txMetersLive = null;
+            NoteTxMeasured(result);
         }
         Publish();
     }

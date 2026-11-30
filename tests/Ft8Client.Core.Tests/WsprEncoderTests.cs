@@ -191,4 +191,15 @@ public class WsprEncoderTests
 
     [Fact]
     public void EstimateDbm_NoPower_IsNegativeInfinity() => WsprPower.EstimateDbm(0, 0).Should().Be(double.NegativeInfinity);
+
+    [Theory]
+    [InlineData(38.5, 37)] // halfway between 37 and 40: the lower, never claiming more than was measured
+    [InlineData(38.6, 40)]
+    [InlineData(24.0, 23)]
+    [InlineData(36.99, 37)]
+    [InlineData(18.5, 17)]
+    [InlineData(-5.0, 0)]
+    [InlineData(72.0, 60)]
+    public void NearestLegal_MeasuredDbm_IsTheClosestLegalValue(double dbm, int expected) =>
+        WsprPower.NearestLegal(dbm).Should().Be(expected);
 }

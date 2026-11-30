@@ -155,8 +155,49 @@ public class WsprViewModelTests
 
         vm.Apply(Snap(View(b)));
 
-        vm.PowerLine.Should().Be("Radio and attenuation give about 33.0 dBm. Reports 37 dBm (5 W). Meter reads about 40.0 dBm.");
+        vm.PowerLine.Should().Be("Measured about 40.0 dBm (10 W). Reports 37 dBm (5 W). Radio and attenuation give about 33.0 dBm.");
         vm.PowerWarning.Should().Contain("meter reads about 40 dBm");
+    }
+
+    [Fact]
+    public void PowerLine_Measured_LeadsAndTheEstimateFollows()
+    {
+        var vm = new WsprViewModel(new Commands(), () => Slot);
+        var b = WsprBeaconView.Off with
+        {
+            ReportedDbm = 37, AttenuationDb = -16, RadioWatts = 10, EstimateDbm = 24.0, MeterDbm = 38.5, MeterFromLastTx = true,
+            OverdriveWarning = "The attenuation isn't lowering the output as it should.",
+        };
+
+        vm.Apply(Snap(View(b)));
+
+        vm.PowerLine.Should().Be("Last transmission measured about 38.5 dBm (7.1 W). Reports 37 dBm (5 W). Radio 10 W − 16 dB should give ≈ 250 mW (24.0 dBm).");
+        vm.PowerWarning.Should().Be("The attenuation isn't lowering the output as it should.");
+    }
+
+    [Fact]
+    public void UseMeasuredPower_BeaconOff_SetsTheReportedPower()
+    {
+        var c = new Commands { Options = new WsprOptions { TxPercent = 20, ReportedDbm = 17 } };
+        var vm = new WsprViewModel(c, () => Slot);
+        vm.Apply(Snap(View(WsprBeaconView.Off with { ReportedDbm = 17, MeterDbm = 38.5, MeasuredReportDbm = 37 })));
+
+        (vm.HasMeasuredReport, vm.MeasuredReportText).Should().Be((true, "Report 37 dBm (measured)"));
+        vm.UseMeasuredPowerCommand.Execute(null);
+
+        (vm.ReportedDbm, c.Options.ReportedDbm).Should().Be((37, 37));
+    }
+
+    [Fact]
+    public void UseMeasuredPower_BeaconOn_NotOffered()
+    {
+        var c = new Commands { Options = new WsprOptions { TxPercent = 20, ReportedDbm = 17 } };
+        var vm = new WsprViewModel(c, () => Slot);
+        vm.Apply(Snap(View(WsprBeaconView.Off with { On = true, ReportedDbm = 17, MeasuredReportDbm = 37 })));
+
+        vm.HasMeasuredReport.Should().BeFalse("the settings are fixed while the beacon runs");
+        vm.UseMeasuredPowerCommand.Execute(null);
+        c.Options.ReportedDbm.Should().Be(17);
     }
 
     [Fact]
@@ -167,7 +208,8 @@ public class WsprViewModelTests
 
         vm.Apply(Snap(View(b)));
 
-        vm.PowerLine.Should().Be("Radio 5 W − 20 dB ≈ 50 mW (17.0 dBm). Reports 17 dBm (50 mW). Meter can't read below 5 W; using the radio setting and attenuation.");
+        vm.PowerLine.Should().Be("Radio 5 W − 20 dB ≈ 50 mW (17.0 dBm). Reports 17 dBm (50 mW). Meter can't read below 5 W; using the radio setting and attenuation."
+            + " That assumes Transmit level was set at 0 dB attenuation with ALC barely moving.");
     }
 
     [Fact]
