@@ -97,6 +97,7 @@ public static class SettingsMapper
             MyRig = s.Profile.RigDescription.Trim(),
             MyAntenna = s.Profile.Antenna.Trim(),
             Macros = Macros(s.Operating),
+            RttyMacros = RttyMacros(s.Operating),
             Rtty = Rtty(s),
             Blocked = BlockList(s),
         };
@@ -127,9 +128,22 @@ public static class SettingsMapper
     };
 
     /// <summary>The PSK and RTTY macros: the stored ones, or the defaults when none are stored.</summary>
-    public static IReadOnlyList<Macro> Macros(OperatingSettings o)
+    public static IReadOnlyList<Macro> Macros(OperatingSettings o) => Macros(o.Macros);
+
+    /// <summary>
+    /// RTTY's own macros when <see cref="OperatingSettings.SeparateRttyMacros"/> is on: the stored ones, or the PSK macros
+    /// when none are stored. Null when RTTY shares the PSK macros.
+    /// </summary>
+    public static IReadOnlyList<Macro>? RttyMacros(OperatingSettings o) =>
+        !o.SeparateRttyMacros ? null : o.RttyMacros.Any(m => !string.IsNullOrWhiteSpace(m.Text)) ? Macros(o.RttyMacros) : Macros(o);
+
+    /// <summary>RTTY's own macros as stored, whether or not they are in use; empty when none are stored.</summary>
+    public static IReadOnlyList<Macro> StoredRttyMacros(OperatingSettings o) =>
+        o.RttyMacros.Any(m => !string.IsNullOrWhiteSpace(m.Text)) ? Macros(o.RttyMacros) : [];
+
+    private static IReadOnlyList<Macro> Macros(IEnumerable<MacroOptions> list)
     {
-        var stored = o.Macros.Where(m => m.Key is >= 1 and <= 12 && !string.IsNullOrWhiteSpace(m.Text))
+        var stored = list.Where(m => m.Key is >= 1 and <= 12 && !string.IsNullOrWhiteSpace(m.Text))
             .GroupBy(m => m.Key).Select(g => g.First()).OrderBy(m => m.Key)
             .Select(m => new Macro(m.Key, string.IsNullOrWhiteSpace(m.Label) ? $"F{m.Key}" : m.Label.Trim(), Upgrade(m.Key, m.Text.Trim())))
             .ToList();
