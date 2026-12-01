@@ -16,9 +16,11 @@ the list from **☰ › Keyboard shortcuts** instead.
 | ++ctrl+6++ | The [Contest](contests.md) view, while a contest is picked |
 | ++ctrl+tab++, ++ctrl+shift+tab++ | Next view, previous view |
 | ++ctrl+m++ | [Mini mode](operate.md#mini-mode): a small strip that stays on top |
+| ++ctrl+plus++, ++ctrl+minus++ | Zoom every Costas window in or out, from 80 % to 150 %. The number pad + and − work too ([Zoom](settings.md#appearance)) |
+| ++ctrl+0++ | Zoom back to 100 % |
 | ++f1++ | This list |
 
-The view keys work wherever you are typing, including the PSK and RTTY typing line, because they type nothing.
+The view and zoom keys work wherever you are typing, including the PSK and RTTY typing line, because they type nothing.
 Hover over a view's name at the top right to see its key.
 
 ## PSK31, PSK63 and RTTY

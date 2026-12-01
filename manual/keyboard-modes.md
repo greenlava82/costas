@@ -2,7 +2,7 @@
 
 !!! note "Preview"
     PSK and RTTY are new and have not yet been tried on the air. Watch your first few contacts closely, and keep
-    **Halt Tx** (Esc) in reach.
+    ++esc++ (Halt) in reach.
 
 Pick **PSK31**, **PSK63** or **RTTY** in the **Mode** menu. Costas tunes the radio to the band's PSK frequency
 (14.070 MHz on 20 m) or RTTY frequency (14.080 MHz) in the same data mode it uses for FT8, so nothing else needs

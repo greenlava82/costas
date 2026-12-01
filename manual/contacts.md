@@ -239,8 +239,8 @@ CQ. There is nothing to switch on.
 
 ## Halting
 
-**Halt Tx** in the bottom bar, **Halt (Esc)** in the ON AIR banner, and the ++esc++ key all drop PTT immediately and
-stop the sequence.
+**Halt (Esc)** in the ON AIR banner at the top, which shows whenever you transmit, and the ++esc++ key both drop PTT
+immediately and stop the sequence.
 
 Before both reports have been exchanged, ++esc++ abandons the contact at once. After that, the first ++esc++ only stops
 transmitting: Costas keeps the contact and keeps listening, so if the other station's RR73 or 73 arrives the contact is

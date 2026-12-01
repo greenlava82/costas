@@ -15,6 +15,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Ft8Client.App.Services;
 using Ft8Client.App.ViewModels;
 using Ft8Client.Core.Keyboard;
 
@@ -333,6 +334,7 @@ public partial class OperateView : UserControl
         base.OnAttachedToVisualTree(e);
         _window = TopLevel.GetTopLevel(this);
         if (_window is not null) _window.SizeChanged += OnWindowSizeChanged;
+        WindowZoom.Changed += FollowWindowSize;
         FollowWindowSize();
     }
 
@@ -340,6 +342,7 @@ public partial class OperateView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (_window is not null) _window.SizeChanged -= OnWindowSizeChanged;
+        WindowZoom.Changed -= FollowWindowSize;
         _window = null;
         base.OnDetachedFromVisualTree(e);
     }
@@ -351,7 +354,8 @@ public partial class OperateView : UserControl
     private void FollowWindowSize()
     {
         if (Vm is not { } vm || _window is not { } w) return;
-        vm.FitWindow(w.ClientSize.Width, w.ClientSize.Height);
+        // Zoomed in, the window holds less: at 125 % a 1440-pixel window lays out like a 1152-pixel one.
+        vm.FitWindow(w.ClientSize.Width / WindowZoom.Scale, w.ClientSize.Height / WindowZoom.Scale);
     }
 
     // The Heard here, Your signal and Worked this session panels sit in the side column's tabs on a small window and in
