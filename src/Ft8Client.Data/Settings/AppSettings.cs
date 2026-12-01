@@ -62,6 +62,9 @@ public sealed class AppSettings
     /// <summary>UDP.</summary>
     public UdpOptions Udp { get; set; } = new();
 
+    /// <summary>Read-only rigctld port for other programs.</summary>
+    public CatShareOptions CatShare { get; set; } = new();
+
     /// <summary>Remote control from a phone.</summary>
     public RemoteOptions Remote { get; set; } = new();
 

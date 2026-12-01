@@ -82,6 +82,12 @@ public sealed class RigctldRig : IRig
     public string Name => $"Hamlib model {_options.Model}";
 
     /// <summary>Restarts so far.</summary>
+    /// <summary>
+    /// The 127.0.0.1 port Costas's rigctld listens on while it is running, else null. It changes when rigctld is
+    /// restarted, so read it again for each new connection (the shared CAT port does).
+    /// </summary>
+    public int? ListenPort => !_disposed && _client is not null && ProcessRunning ? _port : null;
+
     public int Restarts => _restarts;
 
     /// <summary>CAT round trip of the last command.</summary>
@@ -378,18 +384,26 @@ public sealed class RigctldRig : IRig
         {
             var level = await m.GetLevelAsync("RFPOWER", ct).ConfigureAwait(false);
             if (level is not (>= 0 and <= 1)) return null;
-            if (OverrideWatts is { } top) return new RigPower((int)Math.Round(level.Value * top), top);
+            var floor = (_caps ??= await ReadCapabilitiesAsync(m, ct).ConfigureAwait(false))?.RfPowerMin;
+            if (OverrideWatts is { } top) return new RigPower((int)Math.Round(level.Value * top), top, MinWatts(floor, top));
             var (hz, mode) = await TuningAsync(m, ct).ConfigureAwait(false);
             if (mode is null) return null;
             var max = TxPower.Watts(await m.PowerToMilliwattsAsync(1.0, hz, mode, ct).ConfigureAwait(false));
             var now = TxPower.Watts(await m.PowerToMilliwattsAsync(level.Value, hz, mode, ct).ConfigureAwait(false));
-            return max is { } mx && now is { } w ? new RigPower(Math.Min(w, mx), mx) : null;
+            return max is { } mx && now is { } w ? new RigPower(Math.Min(w, mx), mx, MinWatts(floor, mx)) : null;
         }
         catch (Exception ex) when (ex is RigException or ObjectDisposedException)
         {
             return null;
         }
     }
+
+    /// <summary>
+    /// The least whole watts the radio can be set to: the driver's lowest RFPOWER fraction of <paramref name="maxWatts"/>,
+    /// rounded up (0.05 of 100 W is 5 W), never under <see cref="TxPower.MinWatts"/>.
+    /// </summary>
+    public static int MinWatts(double? fraction, int maxWatts) =>
+        fraction is { } f ? Math.Clamp((int)Math.Ceiling(f * maxWatts - 1e-9), TxPower.MinWatts, Math.Max(TxPower.MinWatts, maxWatts)) : TxPower.MinWatts;
 
     /// <inheritdoc />
     public async Task<RigPower?> SetPowerWattsAsync(int watts, CancellationToken ct)
