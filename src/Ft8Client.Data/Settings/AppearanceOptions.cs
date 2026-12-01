@@ -24,4 +24,10 @@ public sealed class AppearanceOptions
     /// Operate layout: <c>automatic</c> (compact on a small window, roomy on a big one), <c>roomy</c> or <c>compact</c>.
     /// </summary>
     public string Layout { get; set; } = "automatic";
+
+    /// <summary>
+    /// Zoom for every Costas window, in percent: 100 is normal size, from 80 to 150 in steps of 10 (Ctrl+Plus, Ctrl+Minus
+    /// and Ctrl+0 change it too).
+    /// </summary>
+    public int Zoom { get; set; } = 100;
 }

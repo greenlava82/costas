@@ -108,7 +108,7 @@ fi
 decodes=$(dotnet run --project tools/Ft8Client.DecodeCli -c Release -- --jt9 "$stage/third_party/wsjtx/bin/jt9" samples/ft8/181201_180245.wav)
 echo "$decodes" | tail -3
 [ "$(echo "$decodes" | grep -c '~')" -ge 5 ] || { echo "The staged jt9 did not decode the sample" >&2; exit 1; }
-# And the staged wsprd decodes the WSPR sample (the golden file lists 20 spots) on the bundle's libraries.
+# And the staged wsprd decodes the WSPR sample (9 spots, as samples/wspr/README.md says) on the bundle's libraries.
 if ldd "$stage/third_party/wsjtx/bin/wsprd" | grep -E '=> (not found|/(usr/)?lib)' | grep -vE 'lib(c|m|mvec|stdc\+\+|gcc_s|z)\.so'; then
   echo "The staged wsprd loads a library from outside the bundle (above)" >&2; exit 1
 fi
@@ -117,7 +117,7 @@ cp samples/wspr/150426_0918.wav "$wsprtmp/"
 spots=$("$stage/third_party/wsjtx/bin/wsprd" -f 14.0956 -a "$wsprtmp" "$wsprtmp/150426_0918.wav" | grep -cE '^[0-9]{4} ' || true)
 rm -rf "$wsprtmp"
 echo "Staged wsprd decoded $spots spots"
-[ "$spots" -ge 15 ] || { echo "The staged wsprd did not decode the WSPR sample" >&2; exit 1; }
+[ "$spots" -ge 9 ] || { echo "The staged wsprd did not decode the WSPR sample" >&2; exit 1; }
 
 tar -C "$art" -czf "$art/$name.tar.gz" "$name"
 (cd "$art" && sha256sum "$name.tar.gz" | cut -d' ' -f1 > "$name.tar.gz.sha256")

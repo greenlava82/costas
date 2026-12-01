@@ -94,7 +94,7 @@ if ($LASTEXITCODE -ne 0) { throw "DecodeCli failed with the staged jt9: $decodes
 $count = @($decodes | Where-Object { $_ -match '~' }).Count
 Write-Host "Staged jt9 decoded $count messages from samples/ft8/181201_180245.wav"
 if ($count -lt 15) { throw "Staged jt9 decoded only $count messages; expected about 22." }
-# And wsprd decodes the WSPR sample on its own DLLs (the golden file lists 20 spots).
+# And wsprd decodes the WSPR sample on its own DLLs (9 spots, as samples/wspr/README.md says).
 $wsprTmp = Join-Path ([IO.Path]::GetTempPath()) "costas-wsprd-$PID"
 New-Item -ItemType Directory -Force -Path $wsprTmp | Out-Null
 Copy-Item samples/wspr/150426_0918.wav $wsprTmp
@@ -103,7 +103,7 @@ if ($LASTEXITCODE -ne 0) { throw "Staged wsprd failed: $spots" }
 $spotCount = @($spots | Where-Object { $_ -match '^\d{4}\s' }).Count
 Remove-Item -Recurse -Force $wsprTmp
 Write-Host "Staged wsprd decoded $spotCount spots from samples/wspr/150426_0918.wav"
-if ($spotCount -lt 15) { throw "Staged wsprd decoded only $spotCount spots; expected about 20." }
+if ($spotCount -lt 9) { throw "Staged wsprd decoded only $spotCount spots; expected 9." }
 
 # Inno Setup.
 $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source

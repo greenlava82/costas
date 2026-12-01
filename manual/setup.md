@@ -33,6 +33,26 @@ Costas controls the radio through Hamlib, the same library WSJT-X uses.
 | **PTT port** | Only for RTS or DTR keying: the serial port whose line keys the radio, if it is not the CAT port |
 | **Hamlib settings** | Optional. Extra Hamlib settings as `name=value` pairs separated by commas, below |
 
+### Find my radio
+
+Not sure of the model, port or speed? Plug the radio in, switch it on and press **Find my radio**. Costas asks every
+serial port, at 38400, 19200, 115200, 9600 and 4800 baud, which radio is there, then fills in the manufacturer, model,
+port and speed, and tests the connection. It shows what it found, for example
+*Found Icom IC-7300 on COM3 at 115200 baud, CI-V address 94h*.
+
+- **Kenwood, Yaesu and Elecraft** radios are asked with the CAT command `ID;`. Recent Yaesu (FT-710, FT-991A, FTDX10,
+  FTDX101 and others), Kenwood (TS-480, TS-590S and SG, TS-890S, TS-990S, TS-2000) and Elecraft (K3, K3S, KX2, KX3, K4)
+  radios answer it.
+- **Icom** radios are asked for their CI-V transceiver ID. If you changed the radio's CI-V address from the factory
+  one, Costas fills in **Hamlib settings** with `civaddr=` and the address it answered on (it only changes that box
+  when it is empty or holds nothing but a CI-V address).
+- It only asks questions: it never tunes, switches or keys the radio, and keeps the port's RTS and DTR lines off.
+  It takes about 4 seconds for each port; **Stop** ends it.
+- A port another program holds (WSJT-X, flrig, the radio's own software) is named so you can close that program.
+- Older radios (FT-817, FT-857, FT-897, older Icoms without the ID command) and radios set to hardware handshaking
+  do not answer this question. Choose the model by hand and press **Test connection**, which also finds the port and
+  speed.
+
 If Hamlib Launcher or another program already runs rigctld, choose **Hamlib › NET rigctl**.
 Enter its listening address in **Server (host:port)**, for example `127.0.0.1:4532` for a server
 on this PC. Keep the launcher running: it owns the radio's COM port and sets the radio model
@@ -210,6 +230,6 @@ Press **Finish**. If a logbook key was given, the first sync with QRZ starts and
 
 ## After setup
 
-The main window opens on [the Operate screen](operate.md). Within a slot or two you should see decodes. The bottom
-right shows **Radio**, **Audio**, **QRZ** and **PSK Reporter** indicators: green for working, with a word for each.
-Click any of them to open Diagnostics.
+The main window opens on [the Operate screen](operate.md). Within a slot or two you should see decodes. The status
+lights in the top bar, beside the clock, show one dot each for **Radio**, **Audio**, **QRZ**, **PSK Reporter** and the
+other connections: green for working. Hover for their names; click for the details and Diagnostics.

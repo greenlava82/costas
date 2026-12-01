@@ -19,8 +19,8 @@
                     ContentTemplate="{DynamicResource InstrumentFaceTemplate}" IsVisible="{DynamicResource InstrumentSkin}"
                     HorizontalContentAlignment="Stretch" />
     <!-- Top bar -->
-    <DockPanel Grid.Row="1" Margin="16,8,16,8" LastChildFill="False">
-      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+    <DockPanel x:Name="TopBar" Grid.Row="1" Margin="16,8,16,8" LastChildFill="False">
+      <StackPanel x:Name="TopLeft" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <TextBlock Text="Band" VerticalAlignment="Center" />
         <!-- The open list shows, per band, where stations near me are heard right now (PSK Reporter); the closed box shows only the band. -->
         <ComboBox ItemsSource="{Binding Bands}" SelectedItem="{Binding SelectedBandChoice}"
@@ -104,7 +104,7 @@
         </Button>
         <TextBlock Text="MHz" Classes="secondary" VerticalAlignment="Bottom" Margin="0,0,0,6" IsVisible="{DynamicResource StandardSkin}" />
       </StackPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+      <StackPanel x:Name="TopRight" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
         <Button Classes="tab" Classes.selected="{Binding Tab, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=0}"
                 Content="Operate" Command="{Binding ShowTabCommand}" CommandParameter="0" ToolTip.Tip="Who to call next, ranked by what you need, and the contact in progress (Ctrl+1)" />
         <Button Classes="tab" Classes.selected="{Binding Tab, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=1}"
@@ -171,6 +171,63 @@
                 <TextBlock Classes="secondary" TextWrapping="Wrap" MaxWidth="260"
                            Text="The profile changes only while the station is idle: not transmitting, no contact in progress, CQ and Auto-call off." />
                 <Button Content="Edit profiles…" Classes="link" Click="OnProfileChosen" Command="{Binding OpenCommand}" CommandParameter="settings" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <!-- Status lights (owner request 2026-11-30): a dot per connection, words only for what is retrying or down. The
+             tooltip lists them all; a click opens the list with each one's detail and the way to Diagnostics. When the top
+             bar is short of room the words go first, then the dots fold into one dot of the worst colour (FitStatusLights). -->
+        <Button x:Name="StatusLightsButton" Classes="lights" Margin="12,0,0,0" Padding="8,5" VerticalAlignment="Center"
+                ToolTip.Tip="{Binding StatusLightsTip}" AutomationProperties.Name="{Binding StatusLightsTip}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse x:Name="StatusOneDot" Width="8" Height="8" VerticalAlignment="Center" IsVisible="False"
+                     Fill="{Binding StatusOverallHealth, Converter={x:Static v:Converters.HealthBrush}}" />
+            <ItemsControl x:Name="StatusDots" ItemsSource="{Binding Indicators}" VerticalAlignment="Center">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:IndicatorViewModel">
+                  <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding Health, Converter={x:Static v:Converters.HealthBrush}}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Panel x:Name="StatusWordsRoom">
+              <TextBlock x:Name="StatusAttention" Text="{Binding StatusAttentionText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                         MaxWidth="170" TextTrimming="CharacterEllipsis"
+                         Foreground="{Binding StatusAttentionHealth, Converter={x:Static v:Converters.HealthBrush}}"
+                         IsVisible="{Binding StatusAttentionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </Panel>
+          </StackPanel>
+          <Button.Styles>
+            <Style Selector="Button.lights">
+              <Setter Property="Background" Value="Transparent" />
+              <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+              <Setter Property="BorderThickness" Value="1" />
+              <Setter Property="CornerRadius" Value="12" />
+            </Style>
+          </Button.Styles>
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Classes="flyout" Spacing="6" Width="300">
+                <TextBlock Text="Connections" Classes="title" />
+                <ItemsControl ItemsSource="{Binding Indicators}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:IndicatorViewModel">
+                      <DockPanel Margin="0,3">
+                        <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,6,8,0" VerticalAlignment="Top"
+                                 Fill="{Binding Health, Converter={x:Static v:Converters.HealthBrush}}" />
+                        <StackPanel>
+                          <TextBlock Text="{Binding Text}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                                     IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Open Diagnostics" Classes="link" Click="OnStatusLightsChosen" Command="{Binding OpenCommand}" CommandParameter="diagnostics" />
               </StackPanel>
             </Flyout>
           </Button.Flyout>
@@ -384,11 +441,11 @@
                      Foreground="{Binding MeterKind, Converter={x:Static v:Converters.KindBrush}}"
                      IsVisible="{Binding MeterText, Converter={x:Static v:Converters.NotEmpty}}"
                      AutomationProperties.Name="{Binding MeterWarningTip}" AutomationProperties.LiveSetting="Assertive" />
-          <!-- Power, amp/tuner, Tune, transmit offset and Auto-select: on Operate they are in the contact card's Radio row. -->
+          <!-- Power, amp/tuner, Tune, transmit offset and Auto-select: on Operate they are in the contact card's Radio row.
+               Halt Tx is the ON AIR banner's Halt (Esc), the contact card's Stop CQ and Abandon, and Esc; the status lights
+               are in the top bar (owner request 2026-11-30). -->
           <v:RadioControls x:Name="BarRadio" IsVisible="{Binding BarShowsCqAndSlot}" />
           <Button Content="{Binding CqText}" Command="{Binding ToggleCqCommand}" MinWidth="80" IsVisible="{Binding BarShowsCqAndSlot}" />
-          <Button Content="Halt Tx" Command="{Binding HaltCommand}" MinWidth="70" AutomationProperties.Name="Halt transmit"
-                  Classes.critical="{Binding Transmitting}" />
           <!-- Instrument skins show the slot on the faceplate, so they hide this copy and the contact card's. -->
           <Panel IsVisible="{DynamicResource StandardSkin}">
             <StackPanel x:Name="BarSlot" Width="200" VerticalAlignment="Center" Margin="6,0,0,0" IsVisible="{Binding BarShowsCqAndSlot}">
@@ -400,24 +457,6 @@
                            Foreground="{Binding Transmitting, Converter={x:Static v:Converters.ProgressBrush}}" />
             </StackPanel>
           </Panel>
-          <ItemsControl ItemsSource="{Binding Indicators}" VerticalAlignment="Center">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="10" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:IndicatorViewModel">
-                <Button Classes="link" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenCommand}" CommandParameter="diagnostics"
-                        ToolTip.Tip="{Binding Detail}">
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Ellipse Width="8" Height="8" Fill="{Binding Health, Converter={x:Static v:Converters.HealthBrush}}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Text}" Classes="secondary" TextDecorations="{x:Null}" />
-                  </StackPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
           <TextBlock Text="{Binding RemoteText}" ToolTip.Tip="{Binding RemoteTip}" VerticalAlignment="Center" FontWeight="SemiBold"
                      Foreground="{DynamicResource AccentBrush}"
                      IsVisible="{Binding RemoteText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
