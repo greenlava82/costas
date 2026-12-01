@@ -24,6 +24,22 @@ public static class LogComment
         return reportReceived is { } r ? $"{s} Rcvd: {Rst(mode, r)}" : s;
     }
 
+    /// <summary>
+    /// The transmit meters as a comment part: <c>Pwr: 50W SWR: 1.2</c>. Each part is left out when the radio did not
+    /// report it or reported an impossible value (power at or below 0 W, SWR below 1); null when both are missing.
+    /// </summary>
+    public static string? Meters(double? watts, double? swr)
+    {
+        var parts = new List<string>(2);
+        if (watts is { } w && w > 0 && double.IsFinite(w)) parts.Add($"Pwr: {Math.Round(w, MidpointRounding.AwayFromZero).ToString("0", System.Globalization.CultureInfo.InvariantCulture)}W");
+        if (swr is { } v && v >= 1 && double.IsFinite(v)) parts.Add($"SWR: {v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}");
+        return parts.Count == 0 ? null : string.Join(' ', parts);
+    }
+
+    /// <summary>Adds <paramref name="meters"/> (from <see cref="Meters"/>) to the end of <paramref name="comment"/>; the comment unchanged when null.</summary>
+    public static string? WithMeters(string? comment, string? meters) =>
+        meters is null ? comment : string.IsNullOrEmpty(comment) ? meters : $"{comment} {meters}";
+
     /// <summary>A report as logged: signed dB for FT8 and FT4 (<c>-07</c>), plain RST for the keyboard modes (<c>599</c>).</summary>
     public static string Rst(Mode mode, int report) =>
         ModeInfo.IsSlotted(mode) ? Report.Format(report) : report.ToString(System.Globalization.CultureInfo.InvariantCulture);

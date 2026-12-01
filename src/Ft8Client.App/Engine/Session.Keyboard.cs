@@ -51,6 +51,9 @@ public sealed partial class Session
 
     private bool KeyboardMode => ModeInfo.IsKeyboard(_config.Mode);
 
+    // The macros for the mode in use: RTTY's own when it has them, otherwise the shared PSK and RTTY set.
+    private IReadOnlyList<Macro> ModeMacros => _config.Mode == Mode.Rtty && _config.RttyMacros is { } rtty ? rtty : _config.Macros;
+
     /// <summary>
     /// Sends the macro on function key <paramref name="key"/>, returning to receive when it has gone. Refused, with the
     /// reason in the bottom bar and returned, when a field has no value, a character cannot be sent, or a transmit
@@ -268,7 +271,7 @@ public sealed partial class Session
     // Under _gate.
     private string? QueueMacro(int key)
     {
-        if (_config.Macros.FirstOrDefault(m => m.Key == key) is not { } macro) return $"F{key} has no macro. Set one in Settings > PSK and RTTY.";
+        if (ModeMacros.FirstOrDefault(m => m.Key == key) is not { } macro) return $"F{key} has no macro. Set one in Settings > PSK and RTTY.";
         // A second press (or a key held down) must not queue the same macro again behind itself.
         if (_keys.MacroWaiting(key)) return $"{macro.Label} is already waiting to go out.";
         // Answer while a signal is being read (and no contact is under way): answer the station named in the box.
@@ -318,7 +321,7 @@ public sealed partial class Session
     // field has a value or something else is sent.
     private IReadOnlyList<MacroSegment>? BlockedMacro()
     {
-        if (!KeyboardMode || _blockedMacro is not { } key || _config.Macros.FirstOrDefault(m => m.Key == key) is not { } macro) return null;
+        if (!KeyboardMode || _blockedMacro is not { } key || ModeMacros.FirstOrDefault(m => m.Key == key) is not { } macro) return null;
         var segments = MacroText.Segments(macro.Text, MacroValues());
         if (segments.Any(x => x.Missing)) return segments;
         _blockedMacro = null;
@@ -330,7 +333,7 @@ public sealed partial class Session
     {
         var values = MacroValues();
         var previews = new Dictionary<int, string>();
-        foreach (var m in _config.Macros) previews.TryAdd(m.Key, MacroText.Expand(m.Text, values, out _));
+        foreach (var m in ModeMacros) previews.TryAdd(m.Key, MacroText.Expand(m.Text, values, out _));
         return previews;
     }
 

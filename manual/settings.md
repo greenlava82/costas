@@ -157,6 +157,7 @@ exchange and the reports are fixed by FT8, so only the parts above can change.
 | **Late start for a click** | 3 seconds | When you click Call or Call CQ after your slot has started, it still goes out in that slot up to this late, leaving out the part of the message already past. Later, it waits for your next slot. 0 to 5 seconds; FT4 is held to at most 3 seconds, as its message is only 5 seconds long. In FT8 a message up to 3 seconds short still decodes down to about -18 dB. Automatic replies keep a 1 second limit |
 | **Double-click** | off | On: in FT8 and FT4, double-clicking another station in Next in line or Repeats during a contact ends the contact (as Abandon does; one already logged stays logged) and calls the new one. Off: during a contact a double-click does nothing. See [Switching to another station](contacts.md#switching-to-another-station) |
 | **Logging** | on | Log each contact automatically when it completes |
+| **Logging › Add the radio's power and SWR to the comment** | on | Adds what the radio reported during your last transmission of the contact to the end of the log comment, such as `FT8 Sent: -10 Rcvd: -12 Pwr: 50W SWR: 1.2`, so QRZ, Club Log, Wavelog and your logger all show it. A meter your radio does not report over CAT is left out, and nothing is added when the radio reported neither. A tune tone does not count |
 | **Station is busy** | off | On: keep calling a station that is working someone else, as WSJT-X does. A Call on a station already in a contact calls it anyway, and a station that answers another caller is called again until it answers you, **Give up after** is reached, or you stop. Off: Costas stops and the contact card says *In another contact* |
 | **Calling you › Chime** | off | A chime on the computer's default speakers when a new station calls you. Never on the radio's audio device. A desktop notification for a new caller is set in [Notifications](#notifications) |
 
@@ -167,6 +168,7 @@ exchange and the reports are fixed by FT8, so only the parts above can change.
 | **Your name**, **Your QTH** | empty | Sent by the macros as `{MYNAME}` and `{MYQTH}`. A macro that needs one is not sent while it is empty |
 | **Your radio and antenna** | empty | Sent as `{MYRIG}` and `{MYANT}` (the F5 macro) |
 | **Macros** | F1 CQ, F2 Answer, F3 Exchange, F4 73, F5 Rig and antenna | The text of each function key. **Add a key** goes up to F12; **Restore the defaults** puts the five back. See [Macros](keyboard-modes.md#macros) |
+| **Give RTTY its own macros** | Off | A second list of keys used in RTTY, while PSK keeps the first list. See [Separate macros for RTTY](keyboard-modes.md#separate-macros-for-rtty) |
 | **RTTY power** | 50 % | The share of the radio's power used in RTTY. 100 leaves it alone |
 
 How RTTY is read: speed (45.45 baud), shift (170 Hz), **Reverse** (off) and **Unshift on space** (on). PSK31 and PSK63

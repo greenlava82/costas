@@ -76,27 +76,19 @@ public class RemoteStateBuilderTests
     }
 
     [Fact]
-    public void Build_BandAdvice_CarriedInTheSummary()
+    public void Build_Summary_CarriesTheFiguresAndNoBandAdvice()
     {
-        var advice = new BandAdvice(BandAdviceKind.OpenFromArea, "15m", [new BandAdviceContinent("EU", 23, 6, Now.AddMinutes(-2))], []);
         var snap = Snap() with
         {
-            Summary = new BandSummary { Band = "20m", HeardFrom = new Dictionary<string, int>() },
-            BandAdvice = [advice],
+            Summary = new BandSummary { Band = "17m", StationsHeard = 36, Countries = 6, CallingCq = 3, YouNeed = 35, HeardFrom = new Dictionary<string, int>() },
         };
 
         var s = RemoteStateBuilder.Build(snap, Now, Ctx, "you", null);
+        var json = System.Text.Json.JsonSerializer.Serialize(s.Summary, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
 
-        s.Summary!.Advice.Should().Be("15 m is open to Europe from your area: 23 stations there heard 6 stations near you in the last 15 min.");
-        s.Summary.Closing.Should().BeNull();
-    }
-
-    [Fact]
-    public void Build_NoBandAdvice_SendsNone()
-    {
-        var snap = Snap() with { Summary = new BandSummary { Band = "20m", HeardFrom = new Dictionary<string, int>() } };
-
-        RemoteStateBuilder.Build(snap, Now, Ctx, "you", null).Summary!.Advice.Should().BeNull();
+        s.Summary!.Title.Should().Be("17 m right now");
+        (s.Summary.StationsHeard, s.Summary.Countries, s.Summary.CallingCq, s.Summary.YouNeed).Should().Be(("36", "6", "3", "35"));
+        json.Should().NotContain("advice").And.NotContain("closing", "the band advice line was removed from the phone too");
     }
 
     [Fact]

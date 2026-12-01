@@ -17,8 +17,32 @@ are not decoded. Use the `jt9` that comes with Costas (clear **jt9 decoder** in 
 
 ![Diagnostics](images/diagnostics.png)
 
-**Save diagnostics bundle** writes a zip of the logs and settings, with your QRZ key and password removed. Attach
-it when you report a problem on [GitHub Issues](https://github.com/somedudenamedtony/costas/issues).
+**Save diagnostics bundle** writes a zip of the logs and settings, with your QRZ key and password removed, plus the
+CAT log below as `cat-log.txt`. Attach it when you report a problem on
+[GitHub Issues](https://github.com/somedudenamedtony/costas/issues).
+
+### CAT log
+
+The **CAT log** tab lists every command Costas sent to the radio and what came back, newest at the bottom, with times in
+UTC. It covers radios controlled through Hamlib (rigctld, including FLRig and other network models) and DXLab
+Commander; with no radio set up, or a VOX-only radio, there is nothing to log.
+
+```
+21:59:16.120 control  > f  < get_freq: | Frequency: 14074000 | RPRT 0  (35 ms)
+21:59:16.640 meters   > l SWR  < get_level: SWR | 1.2 | RPRT 0  (18 ms)
+21:59:21.010 reads    > t  ! no answer in time  (5000 ms)
+21:59:21.300 rigctld  rig_open: error = IO error
+```
+
+- `>` is the command sent and `<` the answer. `!` marks a command that failed, with the reason.
+- **control** carries frequency, mode and PTT changes, **meters** the readings while you transmit, and **reads** the
+  regular frequency and PTT reads. **rigctld** lines are messages Hamlib wrote on its own, such as why it could not
+  open the radio's port.
+- The list follows the radio while the tab is open. **Pause** stops it moving so you can read or select lines; **Copy**
+  puts the whole log on the clipboard; **Clear** empties it.
+
+The log keeps the last 2,000 lines in memory only. Nothing is written to disk and it starts empty each time Costas
+starts, so open it, or save a bundle, while the problem is happening.
 
 ## The radio
 

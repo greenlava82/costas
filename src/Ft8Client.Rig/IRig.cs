@@ -16,6 +16,12 @@ public interface IRig : IAsyncDisposable
     /// <summary>A short name for the status bar.</summary>
     string Name { get; }
 
+    /// <summary>
+    /// The CAT log: commands sent to the radio and its answers, for Diagnostics. Null for radios with no CAT link
+    /// (simulated, VOX).
+    /// </summary>
+    CatTrace? Trace => null;
+
     /// <summary>Reads frequency, mode, PTT and split.</summary>
     Task<RigState> GetStateAsync(CancellationToken ct);
 

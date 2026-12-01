@@ -4,20 +4,42 @@
         x:Class="Ft8Client.App.Views.DiagnosticsWindow"
         Icon="/Assets/costas.ico"
         x:DataType="vm:DiagnosticsViewModel"
-        Title="Diagnostics" Width="720" Height="560" WindowStartupLocation="CenterOwner">
-  <Grid RowDefinitions="*,Auto" Margin="20,16">
-    <ScrollViewer>
-      <ItemsControl ItemsSource="{Binding Rows}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:DiagRow">
-            <Grid ColumnDefinitions="220,*" Margin="0,2">
-              <TextBlock Text="{Binding Key}" Classes="secondary" />
-              <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" Classes="num" />
-            </Grid>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
+        Title="Diagnostics" Width="820" Height="600" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="*,Auto" Margin="20,12,20,16">
+    <TabControl x:Name="Tabs" AutomationProperties.Name="Diagnostics">
+      <TabItem Header="Status">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DiagRow">
+                <Grid ColumnDefinitions="220,*" Margin="0,2">
+                  <TextBlock Text="{Binding Key}" Classes="secondary" />
+                  <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" Classes="num" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem x:Name="CatTab" Header="CAT log">
+        <Grid RowDefinitions="Auto,*,Auto" DataContext="{Binding CatLog}" x:DataType="vm:CatLogViewModel">
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Margin="0,4,0,8"
+                     Text="Every command Costas sends to the radio (through rigctld, FLRig or DXLab Commander) and what came back. &gt; is what was sent, &lt; the answer, ! a command that got no answer. Send it with a problem report when the radio does something odd." />
+          <TextBox x:Name="CatText" Grid.Row="1" Text="{Binding Text}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                   FontFamily="{StaticResource MessageFont}" FontSize="12"
+                   ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   AutomationProperties.Name="CAT log" />
+          <DockPanel Grid.Row="2" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+              <ToggleButton Content="Pause" IsChecked="{Binding Paused}" IsEnabled="{Binding Available}" ToolTip.Tip="Stop adding new lines while you read" />
+              <Button Content="Copy" Click="OnCopyCatLog" IsEnabled="{Binding Available}" />
+              <Button Content="Clear" Command="{Binding ClearCommand}" IsEnabled="{Binding Available}" />
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" Classes="secondary" VerticalAlignment="Center" />
+          </DockPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
     <DockPanel Grid.Row="1" Margin="0,12,0,0">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
         <Button Content="Refresh" Command="{Binding RefreshCommand}" />
