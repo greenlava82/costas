@@ -10,7 +10,7 @@ using Ft8Client.Core.Services;
 
 namespace Ft8Client.App.ViewModels;
 
-/// <summary>A bottom-bar indicator: a dot and a word.</summary>
+/// <summary>A status light in the top bar: a dot, and a word when it needs a look.</summary>
 /// <param name="Label">Radio, Audio, QRZ, PSK Reporter.</param>
 /// <param name="Word">State word.</param>
 /// <param name="Health">Health (dot colour).</param>
@@ -19,4 +19,7 @@ public sealed record IndicatorViewModel(string Label, string Word, ServiceHealth
 {
     /// <summary>Text shown: "Radio ok".</summary>
     public string Text => $"{Label} {Word}";
+
+    /// <summary>Retrying or down: its words show beside the dots.</summary>
+    public bool NeedsAttention => Health is ServiceHealth.Degraded or ServiceHealth.Down;
 }

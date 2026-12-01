@@ -8,6 +8,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
 
@@ -18,6 +19,7 @@ public partial class ContestExchangeWindow : Window
     public ContestExchangeWindow()
     {
         InitializeComponent();
+        WindowZoom.Attach(this);
         Opened += (_, _) => ExchangeBox.Focus();
     }
 

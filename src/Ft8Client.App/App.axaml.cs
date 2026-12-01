@@ -40,6 +40,8 @@ public sealed class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && Host is { } host)
         {
+            // Ctrl+Plus, Ctrl+Minus and Ctrl+0 save the zoom; the settings change then applies it to every window.
+            WindowZoom.Save = percent => host.Settings.Update(s => s.Appearance.Zoom = percent);
             ApplyTheme(host);
             // A theme chosen in Settings takes effect at once, not at the next start.
             host.Settings.Changed += _ => Dispatcher.UIThread.Post(() => ApplyTheme(host));
