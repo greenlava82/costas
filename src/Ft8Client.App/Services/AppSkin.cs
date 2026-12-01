@@ -20,10 +20,10 @@ public sealed record AppSkin(string Id, string Name, string Description, SkinPal
     public bool HasPlainPreview => !HasSegmentedDisplay;
     public FontFamily PreviewFont => Id switch
     {
-        "vintage" => new(Loc.T("Georgia, Liberation Serif, DejaVu Serif")),
-        "workbench" => new(Loc.T("avares://Costas/Assets/Fonts#IBM Plex Mono")),
-        "darkroom" => new(Loc.T("avares://Costas/Assets/Fonts#Red Hat Mono")),
-        _ => StyleResource is not null ? new(Loc.T("Cascadia Mono, Consolas, DejaVu Sans Mono, monospace")) : new(Loc.T("Segoe UI, DejaVu Sans")),
+        "vintage" => new("Georgia, Liberation Serif, DejaVu Serif"),
+        "workbench" => new("avares://Costas/Assets/Fonts#IBM Plex Mono"),
+        "darkroom" => new("avares://Costas/Assets/Fonts#Red Hat Mono"),
+        _ => StyleResource is not null ? new("Cascadia Mono, Consolas, DejaVu Sans Mono, monospace") : new("Segoe UI, DejaVu Sans"),
     };
     public string PreviewTitle => StyleResource is null ? Loc.T("Next in line") : Id == "vintage" ? Loc.T("Receiver dial") : Loc.T("DIAL FREQUENCY");
 

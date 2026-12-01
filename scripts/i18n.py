@@ -49,7 +49,8 @@ def keep_english(text: str) -> bool:
 KEEP = {
     "Hz", "MHz", "dB", "Tx", "Esc", "LoTW", "eQSL", "QRZ", "QRZ.com ↗", "Costas", "COSTAS", "Wavelog", "Wavelog ▾",
     "Club Log", "ALL.TXT", "WSJT-X UDP", "MQTT", "Cloudlog", "HRDLog.net", "N3FJP", "DXCC", "F1 … F12", "Up, Down",
-    "LoTW ▾", "jt9", "rigctld", "Hamlib", "FLRIG", "TQSL", "POTA", "SOTA",
+    "LoTW ▾", "jt9", "rigctld", "Hamlib", "FLRIG", "TQSL", "POTA", "SOTA", "XXXX-XXXX-XXXX-XXXX",
+    "https://log.example.com", "homeassistant.local",
 }
 
 

@@ -638,7 +638,7 @@
                   <TextBlock Classes="label" Text="{l:Tr 'Logbook API key'}" />
                   <StackPanel Grid.Column="1">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBox Text="{Binding LogbookKey}" Width="260" PasswordChar="•" PlaceholderText="{l:Tr 'XXXX-XXXX-XXXX-XXXX'}" />
+                      <TextBox Text="{Binding LogbookKey}" Width="260" PasswordChar="•" PlaceholderText="XXXX-XXXX-XXXX-XXXX" />
                       <Button Content="{l:Tr 'Test key'}" Command="{Binding TestKeyCommand}" />
                     </StackPanel>
                     <TextBlock Classes="help" Text="{Binding KeyStatus}" IsVisible="{Binding KeyStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -788,7 +788,7 @@
                 <Grid Classes="field" ColumnDefinitions="210,*">
                   <TextBlock Classes="label" Text="{l:Tr 'Logbook address'}" />
                   <StackPanel Grid.Column="1">
-                    <TextBox Text="{Binding CloudlogUrl}" Width="360" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'https://log.example.com'}" />
+                    <TextBox Text="{Binding CloudlogUrl}" Width="360" HorizontalAlignment="Left" PlaceholderText="https://log.example.com" />
                     <TextBlock Classes="help" Text="{l:Tr 'The address you open your logbook at. Use https: the API key travels with every upload.'}" />
                   </StackPanel>
                 </Grid>
@@ -1318,7 +1318,7 @@
               <StackPanel Grid.Column="1" Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBlock Text="{l:Tr 'Address'}" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding MqttHost}" Width="220" PlaceholderText="{l:Tr 'homeassistant.local'}" AutomationProperties.Name="{l:Tr 'MQTT broker address'}" />
+                  <TextBox Text="{Binding MqttHost}" Width="220" PlaceholderText="homeassistant.local" AutomationProperties.Name="{l:Tr 'MQTT broker address'}" />
                   <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
                   <TextBox Text="{Binding MqttPort}" Width="80" AutomationProperties.Name="{l:Tr 'MQTT broker port'}" />
                   <CheckBox Content="TLS" IsChecked="{Binding MqttTls}" />

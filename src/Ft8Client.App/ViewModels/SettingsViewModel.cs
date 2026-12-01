@@ -1622,7 +1622,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         var urls = r.Urls();
         AwayUrl = r.AwayUrls() is [var away, ..] ? away : string.Empty;
         OneIconCommand = AwayUrl.Length > 0 && urls.Count > 0 && Uri.TryCreate(urls[0], UriKind.Absolute, out var home)
-            ? Loc.F("tailscale set --advertise-routes={0}/32", home.Host)
+            ? $"tailscale set --advertise-routes={home.Host}/32"
             : string.Empty;
         PhoneUrl = urls.Count > 0 ? urls[0] : Loc.F("this computer's address, port {0}", _host.Settings.Current.Remote.Port);
         PhoneOtherUrls = urls.Count > 1 ? Loc.T("If that does not open, try ") + string.Join(" or ", urls.Skip(1)) : string.Empty;
