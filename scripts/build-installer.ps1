@@ -45,9 +45,9 @@ if (-not (Test-Path (Join-Path $stage 'Costas.exe'))) { throw 'Costas.exe missin
 # jt9 and Hamlib in the layout the app searches (third_party/... beside the exe), with their licences.
 $stp = Join-Path $stage 'third_party'
 # Only jt9 and the DLLs it loads, not all of WSJT-X's bin folder (about 60 MB instead of 300 MB), plus
-# wsjtx_app_version.exe, which Costas asks for jt9's version before it keeps jt9 running (shared memory). The list is
-# the import closure of those two in WSJT-X 3.0.1; a DLL missing after a WSJT-X upgrade makes the staged checks fail.
-$jt9Files = 'jt9.exe', 'wsjtx_app_version.exe', 'libdouble-conversion.dll', 'libfftw3f-3.dll', 'libfftw3f_threads-3.dll', 'libgcc_s_seh-1.dll',
+# wsjtx_app_version.exe, which Costas asks for jt9's version before it keeps jt9 running (shared memory), and wsprd.exe,
+# the WSPR decoder (its DLLs are a subset of jt9's). The list is the import closure of those three in WSJT-X 3.0.1; a DLL missing after a WSJT-X upgrade makes the staged checks fail.
+$jt9Files = 'jt9.exe', 'wsjtx_app_version.exe', 'wsprd.exe', 'libdouble-conversion.dll', 'libfftw3f-3.dll', 'libfftw3f_threads-3.dll', 'libgcc_s_seh-1.dll',
     'libgfortran-5.dll', 'libgomp-1.dll', 'libicudt78.dll', 'libicuin78.dll', 'libicuuc78.dll', 'libpcre2-16-0.dll',
     'libquadmath-0.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll', 'libzstd.dll', 'Qt5Core.dll', 'zlib1.dll'
 New-Item -ItemType Directory -Force -Path (Join-Path $stp 'wsjtx/bin') | Out-Null
@@ -94,6 +94,16 @@ if ($LASTEXITCODE -ne 0) { throw "DecodeCli failed with the staged jt9: $decodes
 $count = @($decodes | Where-Object { $_ -match '~' }).Count
 Write-Host "Staged jt9 decoded $count messages from samples/ft8/181201_180245.wav"
 if ($count -lt 15) { throw "Staged jt9 decoded only $count messages; expected about 22." }
+# And wsprd decodes the WSPR sample on its own DLLs (the golden file lists 20 spots).
+$wsprTmp = Join-Path ([IO.Path]::GetTempPath()) "costas-wsprd-$PID"
+New-Item -ItemType Directory -Force -Path $wsprTmp | Out-Null
+Copy-Item samples/wspr/150426_0918.wav $wsprTmp
+$spots = & (Join-Path $stp 'wsjtx/bin/wsprd.exe') -f 14.0956 -a $wsprTmp (Join-Path $wsprTmp '150426_0918.wav')
+if ($LASTEXITCODE -ne 0) { throw "Staged wsprd failed: $spots" }
+$spotCount = @($spots | Where-Object { $_ -match '^\d{4}\s' }).Count
+Remove-Item -Recurse -Force $wsprTmp
+Write-Host "Staged wsprd decoded $spotCount spots from samples/wspr/150426_0918.wav"
+if ($spotCount -lt 15) { throw "Staged wsprd decoded only $spotCount spots; expected about 20." }
 
 # Inno Setup.
 $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
