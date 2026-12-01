@@ -60,7 +60,7 @@ public class RadioControlsLayoutTests
             InCard(RadioButtons(window), window, width);
             BarRadio(window).IsEffectivelyVisible.Should().BeFalse("the bottom bar does not repeat the contact card's controls");
             Menu(window).IsEffectivelyVisible.Should().BeFalse("the menu button is only for the folded idle line");
-            OnScreen(Halt(window), window, width);
+            NoBarHalt(window);
         });
 
     [Theory]
@@ -140,7 +140,7 @@ public class RadioControlsLayoutTests
                 OnScreen(b, window, width);
             }
 
-            OnScreen(Halt(window), window, width);
+            NoBarHalt(window);
         });
 
     [Fact]
@@ -264,10 +264,12 @@ public class RadioControlsLayoutTests
 
     private static string Describe(Button b) => b.Name ?? AutomationProperties.GetName(b) ?? "button";
 
-    private static Button Halt(Window window) =>
-        window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "Halt transmit");
+    // Halt Tx is not in the bottom bar (owner request 2026-11-30): the ON AIR banner, the contact card and Esc have it.
+    private static void NoBarHalt(Window window) =>
+        window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible)
+            .Should().NotContain(b => AutomationProperties.GetName(b) == "Halt transmit" || Equals(b.Content, "Halt Tx"));
 
-    private static void OnScreen(Button b, Window window, int width)
+    internal static void OnScreen(Button b, Window window, int width)
     {
         var left = b.TranslatePoint(default, window)!.Value.X;
         left.Should().BeGreaterThanOrEqualTo(0, $"{Describe(b)} starts on screen at {width} px");
@@ -275,7 +277,7 @@ public class RadioControlsLayoutTests
         b.Bounds.Width.Should().BeGreaterThan(0, $"{Describe(b)} has been laid out");
     }
 
-    private static async Task RunAsync(int width, int height, Action<AppHost, MainViewModel, MainWindow> test)
+    internal static async Task RunAsync(int width, int height, Action<AppHost, MainViewModel, MainWindow> test)
     {
         var dir = Path.Combine(Path.GetTempPath(), "costas-radio-row-" + Guid.NewGuid());
         Directory.CreateDirectory(dir);
@@ -321,7 +323,7 @@ public class RadioControlsLayoutTests
         }
     }
 
-    private static void Settle(Window window)
+    internal static void Settle(Window window)
     {
         for (var i = 0; i < 3; i++)
         {

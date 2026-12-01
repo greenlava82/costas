@@ -153,7 +153,7 @@ With the address left at `127.0.0.1`, only programs on this computer can do this
 
 To send each contact to [Club Log](https://clublog.org) as you make it, open [Settings › Logbooks › Club Log](settings.md#club-log),
 enter the email your Club Log account uses and an **Application Password** (make one in Club Log under Settings ›
-API; it is not your Club Log password), and tick **Upload each new contact**. The Club Log light in the bottom bar
+API; it is not your Club Log password), and tick **Upload each new contact**. The Club Log light in the top bar
 shows how uploads are going. If Club Log refuses the login, Costas stops sending until you change the email or
 password, because Club Log blocks programs that keep trying. Real-time upload is for new contacts only: to send an
 older log, upload an ADIF export on the Club Log site.
@@ -183,7 +183,7 @@ station profile you are using when you import.
 
 [Settings › Logbooks › Backups](settings.md#backups) shows where the folder is, when the copy was last written, and
 has an **Open folder** button. If the copy cannot be written (the disk is full, or the folder was removed), that page
-says why, a **Log copy** light shows in the bottom bar, and Costas tries again after a minute, then less often.
+says why, a **Log copy** light shows in the top bar, and Costas tries again after a minute, then less often.
 
 The file is plain UTF-8. Names with accented letters are counted in bytes, which most loggers expect; ADIF itself
 only allows plain ASCII in `.adi` files, so a few strict programs may still complain about them.

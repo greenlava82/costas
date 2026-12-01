@@ -389,7 +389,8 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     /// <summary>
     /// The bottom bar shows Call CQ, the slot countdown and the radio's controls (power, amp and tuner, Tune, transmit
-    /// offset, Auto-select) only on views other than Operate, whose contact card has its own. Halt Tx stays in the bar regardless.
+    /// offset, Auto-select) only on views other than Operate, whose contact card has its own. Halt Tx is not in the bar: it is
+    /// the ON AIR banner's Halt (Esc), the contact card's Stop CQ and Abandon, and Esc (owner request 2026-11-30).
     /// </summary>
     [ObservableProperty]
     public partial bool BarShowsCqAndSlot { get; set; } = true;
@@ -566,8 +567,41 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     [ObservableProperty]
     public partial double SlotProgress { get; set; }
 
-    /// <summary>Bottom-bar indicators.</summary>
+    /// <summary>The status lights in the top bar, one per connection.</summary>
     public ObservableCollection<IndicatorViewModel> Indicators { get; } = [];
+
+    /// <summary>Words beside the status lights for what needs a look ("eQSL retrying +1"); empty when all is well.</summary>
+    [ObservableProperty]
+    public partial string StatusAttentionText { get; set; } = string.Empty;
+
+    /// <summary>The worst health among the lights that need a look (colours their words).</summary>
+    [ObservableProperty]
+    public partial ServiceHealth StatusAttentionHealth { get; set; } = ServiceHealth.Ok;
+
+    /// <summary>The colour of the one dot that stands for all the lights when the top bar is short of room.</summary>
+    [ObservableProperty]
+    public partial ServiceHealth StatusOverallHealth { get; set; } = ServiceHealth.Off;
+
+    /// <summary>Every status light, one per line: the tooltip and screen-reader name.</summary>
+    [ObservableProperty]
+    public partial string StatusLightsTip { get; set; } = "Connections";
+
+    /// <summary>
+    /// Updates the lights in place, and only what changed: snapshots come several times a second and a rebuilt list
+    /// would flicker in the open list of connections.
+    /// </summary>
+    internal void ApplyLights(IReadOnlyList<IndicatorViewModel> lights)
+    {
+        for (var i = 0; i < lights.Count; i++)
+        {
+            if (i < Indicators.Count) { if (Indicators[i] != lights[i]) Indicators[i] = lights[i]; }
+            else Indicators.Add(lights[i]);
+        }
+        while (Indicators.Count > lights.Count) Indicators.RemoveAt(Indicators.Count - 1);
+        (StatusAttentionText, StatusAttentionHealth) = StatusLights.Attention(lights);
+        StatusOverallHealth = StatusLights.Overall(lights);
+        StatusLightsTip = StatusLights.Tip(lights);
+    }
 
     /// <summary>True in simulation.</summary>
     public bool Simulating => _host.Simulating;
@@ -687,30 +721,31 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         }
         (MeterText, MeterWarningTip, MeterKind) = TxMeterText.Warning(s.TxMeters);
         ApplyMeters(TxMeterText.Strip(s.TxMetersLive, s.TxMeters, _host.RadioPower.Power?.MaxWatts));
-        Indicators.Clear();
-        Indicators.Add(Indicator("Radio", s, ServiceNames.Radio));
-        Indicators.Add(Indicator("Audio", s, ServiceNames.Audio));
-        Indicators.Add(Indicator("QRZ", s, ServiceNames.Qrz));
-        Indicators.Add(Indicator("eQSL", s, ServiceNames.Eqsl));
+        var lights = new List<IndicatorViewModel>();
+        lights.Add(Indicator("Radio", s, ServiceNames.Radio));
+        lights.Add(Indicator("Audio", s, ServiceNames.Audio));
+        lights.Add(Indicator("QRZ", s, ServiceNames.Qrz));
+        lights.Add(Indicator("eQSL", s, ServiceNames.Eqsl));
         // Shown only once set up: most operators have no Wavelog or Cloudlog site.
         if (s.Services.TryGetValue(ServiceNames.Cloudlog, out var logbook) && logbook.Health != ServiceHealth.Off)
-            Indicators.Add(Indicator("Wavelog/Cloudlog", s, ServiceNames.Cloudlog));
+            lights.Add(Indicator("Wavelog/Cloudlog", s, ServiceNames.Cloudlog));
         if (s.Services.TryGetValue(ServiceNames.ClubLog, out var clubLog) && clubLog.Health != ServiceHealth.Off)
-            Indicators.Add(Indicator("Club Log", s, ServiceNames.ClubLog));
+            lights.Add(Indicator("Club Log", s, ServiceNames.ClubLog));
         if (s.Services.TryGetValue(ServiceNames.Mqtt, out var mqtt) && mqtt.Health != ServiceHealth.Off)
-            Indicators.Add(Indicator("MQTT", s, ServiceNames.Mqtt));
+            lights.Add(Indicator("MQTT", s, ServiceNames.Mqtt));
         // Shown only when a contact could not be sent to a logger (N3FJP not running, a bad address).
         if (s.Services.TryGetValue(ServiceNames.Loggers, out var loggers) && loggers.Health is ServiceHealth.Down or ServiceHealth.Degraded)
-            Indicators.Add(Indicator("Loggers", s, ServiceNames.Loggers));
+            lights.Add(Indicator("Loggers", s, ServiceNames.Loggers));
         // Shown only when the ADIF log copy cannot be written (disk full, folder gone).
         if (s.Services.TryGetValue(ServiceNames.LogCopy, out var logCopy) && logCopy.Health is ServiceHealth.Down or ServiceHealth.Degraded)
-            Indicators.Add(Indicator("Log copy", s, ServiceNames.LogCopy));
-        Indicators.Add(Indicator("PSK Reporter", s, ServiceNames.Psk));
-        Indicators.Add(Indicator("RBN", s, ServiceNames.Rbn));
-        Indicators.Add(Indicator("POTA", s, ServiceNames.Pota));
+            lights.Add(Indicator("Log copy", s, ServiceNames.LogCopy));
+        lights.Add(Indicator("PSK Reporter", s, ServiceNames.Psk));
+        lights.Add(Indicator("RBN", s, ServiceNames.Rbn));
+        lights.Add(Indicator("POTA", s, ServiceNames.Pota));
         // Shown only once turned on: the cluster is off until the operator picks a node.
         if (s.Services.TryGetValue(ServiceNames.Cluster, out var cluster) && cluster.Health != ServiceHealth.Off)
-            Indicators.Add(Indicator("DX cluster", s, ServiceNames.Cluster));
+            lights.Add(Indicator("DX cluster", s, ServiceNames.Cluster));
+        ApplyLights(lights);
         // The band or mode changed (or a minute passed): the cluster list's Go to buttons and ages follow.
         if (s.Band != _clusterBand || s.Mode != _clusterMode || _host.Clock.UtcNow - _clusterFilled > TimeSpan.FromSeconds(30))
         {
