@@ -81,14 +81,34 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         CatLog.Refresh();
     }
 
-    /// <summary>Writes a zip of logs and settings (no secrets) next to the data folder.</summary>
+    /// <summary>Writes a zip of logs and settings (no secrets) into the data folder. A file problem shows as a message, never a crash.</summary>
     [RelayCommand]
     private void SaveBundle()
     {
-        var path = Path.Combine(_host.Paths.Root, $"diagnostics-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip");
-        var secrets = SecretNames.All(_host.Settings.Current.Profiles.Select(p => p.Id))
-            .Select(_host.Secrets.Get).Where(v => v is not null).Select(v => v!).ToList();
-        DiagnosticsBundle.Write(path, _host.Paths.Settings, _host.Paths.Logs, Rows.Select(r => (r.Key, r.Value)), secrets, _host.Rig.Trace?.Text());
-        Message = Loc.F("Saved {0}", path);
+        IReadOnlyList<string> secrets;
+        string? catLog;
+        try
+        {
+            secrets = SecretNames.All(_host.Settings.Current.Profiles.Select(p => p.Id))
+                .Select(_host.Secrets.Get).Where(v => v is not null).Select(v => v!).ToList();
+            catLog = _host.Rig.Trace?.Text();
+        }
+        catch (Exception e)
+        {
+            // The secrets are needed to scrub the bundle, so without them nothing is written.
+            Serilog.Log.Warning(e, "Diagnostics bundle not saved: could not read the values to remove");
+            Message = Loc.F("Could not save the diagnostics bundle: {0}", e.Message);
+            return;
+        }
+        if (DiagnosticsBundle.TrySave(_host.Paths.Root, DateTime.UtcNow, _host.Paths.Settings, _host.Paths.Logs, Rows.Select(r => (r.Key, r.Value)),
+                                      secrets, catLog, out var path, out var error))
+        {
+            Message = Loc.F("Saved {0}", path);
+        }
+        else
+        {
+            Serilog.Log.Warning("Diagnostics bundle not saved: {Error}", error);
+            Message = Loc.F("Could not save the diagnostics bundle: {0}", error);
+        }
     }
 }

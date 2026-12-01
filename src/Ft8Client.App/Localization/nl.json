@@ -578,6 +578,7 @@
  "Could not read the decode journal: ": "Kon het decodejournaal niet lezen: ",
  "Could not remove it: {0}": "Kon het niet verwijderen: {0}",
  "Could not save the Cabrillo log {0}: {1}": "Kon de Cabrillo-log {0} niet opslaan: {1}",
+ "Could not save the diagnostics bundle: {0}": "De diagnosebundel kon niet worden opgeslagen: {0}",
  "Could not store a WSPR spot: {0}": "Kon een WSPR-spot niet opslaan: {0}",
  "Could not write the ADIF log copy: {0} Trying again at {1:HH:mm}.": "Kon de ADIF-logkopie niet schrijven: {0} Nieuwe poging om {1:HH:mm}.",
  "Could not write the ADIF log copy: {0} Trying again later.": "Kon de ADIF-logkopie niet schrijven: {0} Later nieuwe poging.",
