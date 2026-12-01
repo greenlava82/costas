@@ -50,6 +50,12 @@ public static class ServiceNames
     /// <summary>Real-time uploads to Club Log.</summary>
     public const string ClubLog = "clublog";
 
+    /// <summary>Uploads to HRDLog.net.</summary>
+    public const string HrdLog = "hrdlog";
+
+    /// <summary>Uploads of the WSPR signals heard to WSPRnet; shown once turned on.</summary>
+    public const string Wsprnet = "wsprnet";
+
     /// <summary>The connection to a FlexRadio's API for its paired amplifier and tuner.</summary>
     public const string Accessories = "accessories";
 
@@ -58,4 +64,10 @@ public static class ServiceNames
 
     /// <summary>The ADIF log copy in the backups folder; shown in the bottom bar only when it cannot be written.</summary>
     public const string LogCopy = "logcopy";
+
+    /// <summary>
+    /// Logged contacts sent to loggers as ADIF over UDP or through N3FJP's API; shown in the bottom bar only when a send
+    /// failed.
+    /// </summary>
+    public const string Loggers = "loggers";
 }

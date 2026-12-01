@@ -20,6 +20,7 @@ using Ft8Client.Core.Services;
 using Ft8Client.Core.Stations;
 using Ft8Client.Core.Time;
 using Ft8Client.Core.Transmit;
+using Ft8Client.Core.Wspr;
 
 namespace Ft8Client.App.Remote;
 
@@ -37,6 +38,9 @@ public static class RemoteStateBuilder
 
     /// <summary>Most band activity lines sent to the phone.</summary>
     public const int MaxDecodes = 60;
+
+    /// <summary>Signals in the phone's WSPR list.</summary>
+    public const int MaxWsprRows = 40;
 
     /// <summary>Most of tonight's contacts and of who-hears-me reports sent to the phone.</summary>
     public const int MaxRecent = 20;
@@ -60,11 +64,11 @@ public static class RemoteStateBuilder
 
         // Same countdown as the contact card: to the slot boundary, the whole slot a transmission went out in counting as transmit.
         // A keyboard mode has no slots: a zero length hides the countdown.
-        var slotted = ModeInfo.IsSlotted(s.Mode);
+        var slotted = ModeInfo.HasSlots(s.Mode);
         var slotLen = slotted ? ModeInfo.SlotLength(s.Mode) : TimeSpan.Zero;
         var into = slotted ? nowUtc - SlotMath.SlotStart(nowUtc, s.Mode) : TimeSpan.Zero;
         var (meter, meterTip, meterKind) = TxMeterText.Warning(s.TxMeters);
-        var summary = s.Summary is null ? null : new SummaryViewModel(s.Summary, s.LogIsEmpty, ModeInfo.IsSlotted(s.Mode) ? null : s.Activity);
+        var summary = s.Summary is null ? null : new SummaryViewModel(s.Summary, s.LogIsEmpty, ModeInfo.IsKeyboard(s.Mode) ? s.Activity : null);
 
         return new RemoteState
         {
@@ -115,7 +119,34 @@ public static class RemoteStateBuilder
             Logged = Logged(s.LastLogged, nowUtc),
             Decodes = [.. s.RawDecodes.Reverse().Take(MaxDecodes).Select(Decode)],
             Details = viewing is null ? null : Details(viewing, s, nowUtc, ctx, log, inContact),
+            Wspr = s.Wspr is { } w ? Wspr(w, s, nowUtc, units) : null,
         };
+    }
+
+    // The WSPR card: the same lines as the desk screen, and the newest signals heard.
+    private static RemoteWspr Wspr(WsprView w, SessionSnapshot s, DateTime nowUtc, DistanceUnit units)
+    {
+        var b = w.Beacon;
+        var left = w.NextSlotUtc - nowUtc;
+        return new RemoteWspr(b.On, WsprViewModel.StatusText(b, s.Transmitting), (int)Math.Max(0, Math.Ceiling(left.TotalSeconds)),
+            b is { On: true, PresenceEndsUtc: { } end } ? (int)Math.Max(0, Math.Ceiling((end - nowUtc).TotalSeconds)) : null,
+            WsprViewModel.PowerText(b), WsprViewModel.WarningText(b), w.DecoderState,
+            s.Services.TryGetValue(ServiceNames.Wsprnet, out var up) ? up.Message : "WSPRnet off",
+            [.. w.Recent.Take(MaxWsprRows).Select(h => WsprRow(h, units))],
+            s.Transmitting, s.Band, $"{(s.DialHz / 1e6).ToString("0.0000", CultureInfo.InvariantCulture)} MHz", b.LastMessage,
+            w.LastSlotUtc?.ToString("HH:mm", CultureInfo.InvariantCulture), w.LastSlotCount, Farthest(w.Recent, units));
+    }
+
+    private static RemoteWsprSpot WsprRow(WsprHeardSpot h, DistanceUnit units) =>
+        new(h.Spot.SlotStartUtc.ToString("HH:mm", CultureInfo.InvariantCulture), h.Spot.Callsign, h.Spot.Grid ?? string.Empty,
+            h.Spot.Snr.ToString(CultureInfo.InvariantCulture), h.DistanceKm is { } km ? StationText.Distance(km, units) : string.Empty,
+            h.Spot.AudioHz.ToString("N0", CultureInfo.InvariantCulture), h.Spot.PowerDbm.ToString(CultureInfo.InvariantCulture),
+            BandPlan.BandOf(h.Spot.DialHz) is { } band ? BandPlan.Display(band) : string.Empty);
+
+    private static string? Farthest(IReadOnlyList<WsprHeardSpot> heard, DistanceUnit units)
+    {
+        var best = heard.Take(MaxWsprRows).Where(h => h.DistanceKm is not null).MaxBy(h => h.DistanceKm);
+        return best is null ? null : $"{best.Spot.Callsign}{(best.Spot.Grid is { } g ? " " + g : string.Empty)} · {StationText.Distance(best.DistanceKm!.Value, units)}";
     }
 
     // Rows carry the pileup on each station ("3 calling"), as the desk's call-list rows do.

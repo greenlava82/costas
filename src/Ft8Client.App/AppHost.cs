@@ -15,6 +15,7 @@ using Ft8Client.Audio.Backends;
 using Ft8Client.Audio.Dsp;
 using Ft8Client.Audio.Timing;
 using Ft8Client.Core;
+using Ft8Client.Core.Wspr;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Decoding;
 using Ft8Client.Core.Geo;
@@ -102,7 +103,8 @@ public sealed class AppHost : IAsyncDisposable
     // Services whose health changes are counted: the logbooks and the online feeds.
     private static readonly HashSet<string> TrackedServices = new(StringComparer.Ordinal)
     {
-        ServiceNames.Qrz, ServiceNames.Lotw, ServiceNames.Eqsl, ServiceNames.ClubLog, ServiceNames.Cloudlog, ServiceNames.Psk,
+        ServiceNames.Qrz, ServiceNames.Lotw, ServiceNames.Eqsl, ServiceNames.ClubLog, ServiceNames.HrdLog, ServiceNames.Wsprnet, ServiceNames.Cloudlog,
+        ServiceNames.Psk,
         ServiceNames.Rbn, ServiceNames.Cluster, ServiceNames.Pota, ServiceNames.Dxpeditions, ServiceNames.LogCopy,
     };
     private TaskCompletionSource _clockRecheck = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -123,6 +125,7 @@ public sealed class AppHost : IAsyncDisposable
         SyncState = new SyncStateRepository(Database);
         Cache = new CallsignCacheRepository(Database);
         Spots = new SpotRepository(Database);
+        WsprSpots = new WsprSpotRepository(Database);
         BandStats = new BandStatRepository(Database);
         Countries = ReferenceData.LoadCountries(paths);
         Frequencies = ReferenceData.LoadFrequencies(paths);
@@ -175,6 +178,9 @@ public sealed class AppHost : IAsyncDisposable
     /// <summary>Reports of my signal.</summary>
     public SpotRepository Spots { get; }
 
+    /// <summary>WSPR signals heard (docs/10-wspr.md).</summary>
+    public WsprSpotRepository WsprSpots { get; }
+
     /// <summary>Per-slot decode counts.</summary>
     public BandStatRepository BandStats { get; }
 
@@ -219,6 +225,12 @@ public sealed class AppHost : IAsyncDisposable
 
     /// <summary>Optional Club Log real-time uploads.</summary>
     public ClubLogService ClubLog { get; private set; } = null!;
+
+    /// <summary>HRDLog.net uploads.</summary>
+    public HrdLogService HrdLog { get; private set; } = null!;
+
+    /// <summary>Optional WSPRnet uploads of the WSPR signals heard.</summary>
+    public WsprnetService Wsprnet { get; private set; } = null!;
 
     /// <summary>Publishing station events to the operator's MQTT broker.</summary>
     public MqttService Mqtt { get; private set; } = null!;
@@ -281,6 +293,27 @@ public sealed class AppHost : IAsyncDisposable
 
     /// <summary>WSJT-X UDP interop.</summary>
     public UdpInteropService Udp { get; private set; } = null!;
+
+    /// <summary>Logged contacts sent to loggers as ADIF over UDP or through N3FJP's API.</summary>
+    public LoggerLinkService Loggers { get; private set; } = null!;
+
+    /// <summary>
+    /// Sends a contact from the log to every logger that is set up again (Log view, "Send to loggers again"): WSJT-X UDP,
+    /// ADIF over UDP and N3FJP. Returns what was sent, or why nothing was.
+    /// </summary>
+    /// <param name="q">The contact.</param>
+    public async Task<string> ResendToLoggersAsync(QsoRecord q)
+    {
+        var lines = new List<string>();
+        if (Settings.Current.Udp.Enabled && Udp is not null) lines.Add(Udp.Resend(q));
+        if (Loggers is not null && await Loggers.ResendAsync(q).ConfigureAwait(false) is { Length: > 0 } other) lines.Add(other);
+        return lines.Count > 0
+            ? string.Join(" ", lines)
+            : Loc.T("Nothing is set up to receive logged contacts. Turn on WSJT-X UDP, ADIF over UDP or N3FJP in Settings › Other programs, then try again.");
+    }
+
+    /// <summary>The read-only shared CAT port for other programs.</summary>
+    public CatShareService CatShare { get; private set; } = null!;
 
     /// <summary>The radio's transmit power setting, for the desk and the phone.</summary>
     public RadioPowerService RadioPower { get; private set; } = null!;
@@ -392,6 +425,7 @@ public sealed class AppHost : IAsyncDisposable
             Log.Warning(ex, "Could not move saved credentials to their new names");
         }
         Jt9Decoder.CleanTempRoot(Paths.Temp);
+        WsprdDecoder.CleanTempRoot(Paths.Temp);
 
         // Each jt9 found is tried until one starts, so a bundled copy that cannot run here gives way to an installed one.
         Jt9Path = Jt9Locator.Find(s.Paths.Jt9, path =>
@@ -463,8 +497,19 @@ public sealed class AppHost : IAsyncDisposable
             () => TxMeters.PowerWatts, () => !Simulating && Settings.Current.Profile.Eqsl.UploadOnComplete, (call, band) => Pota?.ParkFor(call, band),
             LogHold, () => !Simulating && Settings.Current.Profile.Cloudlog.UploadOnComplete,
             () => !Simulating && Settings.Current.Profile.ClubLog.UploadOnComplete,
-            () => Settings.Current.Operating.MetersInComment && TxMeters.LastOver is { } over ? Core.Messages.LogComment.Meters(over.Watts, over.Swr) : null);
+            () => Settings.Current.Operating.MetersInComment && TxMeters.LastOver is { } over ? Core.Messages.LogComment.Meters(over.Watts, over.Swr) : null,
+            () => !Simulating && Settings.Current.Profile.HrdLog.UploadOnComplete);
         Session = new Session(config, decoder, source, Transmitter, Clock, Countries, Frequencies, log);
+        // WSPR is decoded by wsprd, which WSJT-X ships beside jt9. Without it WSPR still opens, and says why it hears nothing.
+        if (WsprdLocator.Find(Jt9Path) is { } wsprd)
+        {
+            Session.AttachWspr(new WsprdDecoder(new WsprdOptions(wsprd, Paths.Temp), Guard), WsprSpots);
+            Log.Information("WSPR decoder: {Wsprd}", wsprd);
+        }
+        else
+        {
+            Session.AttachWspr(new NullWsprDecoder(Loc.T("wsprd not found. Reinstall Costas, or install WSJT-X.")), WsprSpots);
+        }
         // What follows the start of a transmission (the log write, the journal, the screen) runs on its own thread, in
         // order, so a slow disk or a locked database never holds up the slot thread, which also releases PTT.
         _work = new WorkQueue("SessionWork", ex => Log.Error(ex, "Deferred session work failed"));
@@ -533,6 +578,10 @@ public sealed class AppHost : IAsyncDisposable
         Cloudlog.Start();
         ClubLog = new ClubLogService(Session, Settings, Secrets, Qsos, Uploads, Clock, ClubLogApiKey, uploadsAllowed: !Simulating);
         ClubLog.Start();
+        HrdLog = new HrdLogService(Session, Settings, Secrets, Qsos, Uploads, Clock, uploadsAllowed: !Simulating);
+        HrdLog.Start();
+        Wsprnet = new WsprnetService(Session, Settings, WsprSpots, Clock, uploadsAllowed: !Simulating);
+        Wsprnet.Start();
         Mqtt = new MqttService(Session, Transmitter, Settings, Secrets, Clock, allowed: !Simulating,
             stats: new DashboardStatsSource(Qsos, Uploads, SyncState, Spots, Countries, ReferenceData.LoadAdifTable(), Settings, Secrets));
         Mqtt.Start();
@@ -588,9 +637,21 @@ public sealed class AppHost : IAsyncDisposable
         Udp = new UdpInteropService(Session, Settings, offAir: Simulating);
         LogHold.Released += Udp.OnLogged;
         Udp.Start();
+        Loggers = new LoggerLinkService(Settings, st => Session.SetService(ServiceNames.Loggers, st), () => Clock.UtcNow);
+        LogHold.Released += Loggers.OnLogged;
+
+        CatShare = new CatShareService(Settings, () => _rig);
+        CatShare.Start();
 
         RadioPower = new RadioPowerService(() => _rig, () => Transmitter.Transmitting || Session.Snapshot.Transmitting);
         RadioPower.Start();
+        // The WSPR beacon takes its settings, the radio's power and the power it restores from here.
+        Session.WsprSettings = () => Settings.Current.Profile.Wspr;
+        Session.RadioWatts = () => RadioPower.Power?.Watts;
+        Session.PowerFloor = () => RadioPower.Power is { } p ? (BeaconPowerService.FloorPercent(p), p.MinWatts) : null;
+        Session.RadioPowerRange = () => RadioPower.Power is { } r ? (r.MaxWatts, r.MinWatts) : null;
+        Session.BeaconPower = new BeaconPowerService(RadioPower);
+        Session.HopBand = (band, mode) => SetBandAsync(band, mode);
         // Read only while a phone has its Radio tab open, so the radio is not asked about them otherwise.
         RadioControls = new RadioControlsService(() => _rig, () => Transmitter.Transmitting || Session.Snapshot.Transmitting,
             () => Remote?.Control.RadioWanted == true);
@@ -1511,6 +1572,7 @@ public sealed class AppHost : IAsyncDisposable
         Session?.SetService(ServiceNames.Radio, status);
         if (Session is not null && status.Health == ServiceHealth.Ok) _ = ApplyKeyboardRadioAsync();
         if (!ReferenceEquals(old, rig)) await old.DisposeAsync().ConfigureAwait(false);
+        CatShare?.RadioChanged();
     }
 
     private async Task RigPollLoopAsync()
@@ -1773,6 +1835,7 @@ public sealed class AppHost : IAsyncDisposable
         }
         _cts.Cancel();
         if (Remote is not null) await Remote.DisposeAsync().ConfigureAwait(false);
+        if (CatShare is not null) await CatShare.DisposeAsync().ConfigureAwait(false);
         if (RadioPower is not null) await RadioPower.DisposeAsync().ConfigureAwait(false);
         if (RadioControls is not null) await RadioControls.DisposeAsync().ConfigureAwait(false);
         if (Accessories is not null) await Accessories.DisposeAsync().ConfigureAwait(false);
@@ -1792,8 +1855,11 @@ public sealed class AppHost : IAsyncDisposable
         if (Eqsl is not null) await Eqsl.DisposeAsync().ConfigureAwait(false);
         if (Cloudlog is not null) await Cloudlog.DisposeAsync().ConfigureAwait(false);
         if (ClubLog is not null) await ClubLog.DisposeAsync().ConfigureAwait(false);
+        if (HrdLog is not null) await HrdLog.DisposeAsync().ConfigureAwait(false);
+        if (Wsprnet is not null) await Wsprnet.DisposeAsync().ConfigureAwait(false);
         if (Mqtt is not null) await Mqtt.DisposeAsync().ConfigureAwait(false);
         Udp?.Dispose();
+        Loggers?.Dispose();
         Updates?.Dispose();
         if (Usage is not null)
         {

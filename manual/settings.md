@@ -268,7 +268,7 @@ and nothing is shown.
 
 ![Settings: Logbooks](images/settings-logbooks.png){ width="900" }
 
-QRZ, LoTW, eQSL, Club Log and Wavelog / Cloudlog are sections of one page; click a section's name to open it. All
+QRZ, LoTW, eQSL, Club Log, HRDLog.net and Wavelog / Cloudlog are sections of one page; click a section's name to open it. All
 are optional, and passwords and keys are kept in Windows Credential Manager. The last section, Backups, shows where
 Costas keeps copies of your log.
 
@@ -375,6 +375,23 @@ Club Log is down. A contact Club Log already has counts as sent; one it rejects 
 queue and the **Club Log** light says why. If Club Log refuses the login, uploads stop until you change the email
 or password, because Club Log blocks programs that keep trying. Each station profile has its own settings. Off by
 default. Simulation never contacts Club Log.
+
+### HRDLog.net {#hrdlog}
+
+Costas can send each contact to your [HRDLog.net](https://www.hrdlog.net) online log as soon as it is logged. In
+**Settings › Logbooks › HRDLog.net**:
+
+1. Sign in to HRDLog.net and copy the **upload code** for your callsign from your account settings (it is not your
+   HRDLog.net password). Paste it into **Upload code**. It stays in the system credential store, not in the settings
+   file.
+2. Tick **Upload each new contact as soon as it is logged** and save.
+
+The profile's callsign must be your HRDLog.net account's callsign. Contacts queue locally and are sent when
+HRDLog.net can be reached, at most one every 2 seconds. A contact HRDLog.net already has counts as sent; one it
+rejects is dropped from the queue and the **HRDLog** indicator in the bottom bar says why. If HRDLog.net refuses the
+callsign or upload code, nothing more is sent until you change the code; the contacts wait in the queue. Each station
+profile has its own settings. Off by default. Only new contacts are sent: for an older log, upload an ADIF export on
+the HRDLog.net site. Simulation never contacts HRDLog.net.
 ### Backups {#backups}
 
 ![Settings: Logbooks, Backups](images/settings-backups.png){ width="900" }
@@ -404,6 +421,9 @@ The page is called **PSK Reporter and RBN** in Settings.
   [Reverse Beacon Network](https://reversebeacon.net/) feeds with your callsign and keeps only spots of you, in FT8,
   FT4 and RTTY (RBN covers RTTY much better than PSK Reporter). They join PSK Reporter's reports in Reach, the globe,
   the countries line and Chance. A skimmer heard by both networks counts once. Nothing you decode is sent to RBN.
+- **WSPRnet › Report the WSPR signals I hear to WSPRnet**: off. In [WSPR](wspr.md), sends what you decode to wsprnet.org
+  under the callsign and grid of the profile shown on the Station page. Set for each station profile; never in
+  simulation.
 
 ## Other programs
 
@@ -414,11 +434,49 @@ The page is called **PSK Reporter and RBN** in Settings.
 - **Also send to a second program**: off, `127.0.0.1` port `2238`. Two programs cannot listen on one port, so to run
   DXLab SpotCollector alongside JTAlert or GridTracker, set one of them to `2237` and the other to `2238`, here and in
   each program. Both get the same decodes, status and logged contacts, and either can call a station or halt transmit.
+- **ADIF over UDP › Send each logged contact as ADIF**: off, `127.0.0.1` port `2333`. For loggers that take a plain
+  ADIF record over UDP rather than WSJT-X messages: **HRD Logbook** (QSO Forwarding, UDP receive port 2333),
+  **N1MM Logger+** and **Log4OM**. It is what WSJT-X calls its secondary UDP server. Only logged contacts are sent,
+  one record per contact. If JTAlert already forwards your contacts to the same logger, leave this off, or each
+  contact is logged twice.
+- **N3FJP › Add each logged contact to N3FJP**: off, `127.0.0.1` port `1100`. Adds each contact to the log open in
+  N3FJP's AC Log or contest logs through N3FJP's API. In N3FJP, open **Settings › Application Program Interface** and
+  tick **TCP API Enabled**. N3FJP adds the record as it is, without its own callbook lookup. Change **Computer** if
+  N3FJP runs on another PC on your network.
+
+If a contact cannot be sent (N3FJP closed, or a wrong address), logging still works. The bottom bar shows **Loggers**
+in red with the reason. Once it is fixed, select the contact in the [Log](log.md) and press **Send to loggers
+again**. Turning both off clears the warning.
 - **ALL.TXT › Write every decode and transmission to ALL.TXT, one folder per month**: off. When on, Costas also writes
   each decode and transmission in WSJT-X's `ALL.TXT` line layout to a folder for each month, such as
   `Documents\Costas\2026-11\ALL.TXT`, for programs and scripts that read it. **Folder** changes where the month
   folders go; **Open folder** shows it. Not written in simulation.
 - **Save received audio**: none, only slots with decodes, or all, as WAV files, kept for 30 days by default.
+- **Share the radio › Let other programs read the radio**: off, port `4532`. See [Share the radio](#share-the-radio).
+
+### Share the radio {#share-the-radio}
+
+Only one program can hold the radio's COM port. While Costas has it, a logger, rotator, amplifier or band-switching
+program can still follow the radio through Costas:
+
+1. Tick **Let other programs read the radio** and press **Save**. The line under it says what is happening, for example
+   *Sharing on port 4532 (this computer only). 1 program connected.*
+2. In the other program choose **Hamlib NET rigctl** (Hamlib model 2) as the radio, with address `127.0.0.1` and port
+   `4532`. Programs that offer "rigctld" or "Hamlib network" as the radio work the same way.
+
+The other program can read the frequency, mode, split, whether Costas is transmitting, the meters and the radio's
+description. **It cannot transmit, key PTT, or change the frequency, mode or any setting**: Costas answers every such
+command with an error (`RPRT -9`) and it never reaches the radio. Only Costas transmits. Refused commands are listed
+in the [CAT log](troubleshooting.md#cat-log) under **shared**, with each program connecting and leaving.
+
+- **Port**: `4532`, rigctld's usual port. Change it if another program already uses 4532; the status line says so.
+- **Also from other computers on my network**: off. When on, a program on another computer can connect to this
+  computer's address. Anyone on your network can then read the radio, so leave it off unless you need it.
+- Up to 8 programs can connect at once.
+- It works while Costas controls the radio through Hamlib (any radio in **Hamlib** mode in Station setup). With flrig,
+  DXLab Commander or a VOX-only radio there is nothing to share, and the status line says so.
+- A program that needs to set the frequency (to follow spots, for example) will get an error each time; set it to read
+  only, or let Costas tune.
 
 ### DXLab Suite {#dxlab}
 

@@ -62,11 +62,17 @@ public sealed class AppSettings
     /// <summary>UDP.</summary>
     public UdpOptions Udp { get; set; } = new();
 
+    /// <summary>Read-only rigctld port for other programs.</summary>
+    public CatShareOptions CatShare { get; set; } = new();
+
     /// <summary>Remote control from a phone.</summary>
     public RemoteOptions Remote { get; set; } = new();
 
     /// <summary>Publishing station events to an MQTT broker.</summary>
     public MqttOptions Mqtt { get; set; } = new();
+
+    /// <summary>Logged contacts sent to loggers as plain ADIF over UDP or through N3FJP's API.</summary>
+    public LoggerLinkOptions Loggers { get; set; } = new();
 
     /// <summary>Files.</summary>
     public FilesOptions Files { get; set; } = new();

@@ -9,7 +9,11 @@
 
 namespace Ft8Client.Rig;
 
-/// <summary>The radio's transmit power setting and the most it can be set to, in whole watts.</summary>
+/// <summary>The radio's transmit power setting and the range it can be set to, in whole watts.</summary>
 /// <param name="Watts">The power setting.</param>
 /// <param name="MaxWatts">The most the radio can be set to on this band and mode.</param>
-public sealed record RigPower(int Watts, int MaxWatts);
+/// <param name="MinWatts">
+/// The least it can be set to: from the Hamlib driver's RFPOWER range (5 W on a 100 W FT-710), or 1 W when the driver
+/// does not say. A lower request is refused by the radio or raised to this.
+/// </param>
+public sealed record RigPower(int Watts, int MaxWatts, int MinWatts = TxPower.MinWatts);

@@ -50,7 +50,7 @@ public sealed partial class Session
     /// <summary>True while PTT is down or audio is going out (the keyboard reader drops its own signal).</summary>
     public bool IsTransmitting => _tx.Transmitting;
 
-    private bool KeyboardMode => !ModeInfo.IsSlotted(_config.Mode);
+    private bool KeyboardMode => ModeInfo.IsKeyboard(_config.Mode);
 
     // The macros for the mode in use: RTTY's own when it has them, otherwise the shared PSK and RTTY set.
     private IReadOnlyList<Macro> ModeMacros => _config.Mode == Mode.Rtty && _config.RttyMacros is { } rtty ? rtty : _config.Macros;
@@ -62,6 +62,7 @@ public sealed partial class Session
     /// </summary>
     public string? SendMacro(int key)
     {
+        if (ModeInfo.IsWspr(Config.Mode)) return WsprRefusal;
         string? why;
         lock (_gate)
         {
@@ -83,6 +84,7 @@ public sealed partial class Session
     public string? SendText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
+        if (ModeInfo.IsWspr(Config.Mode)) return WsprRefusal;
         string? why;
         lock (_gate)
         {
@@ -103,6 +105,7 @@ public sealed partial class Session
     public string? KeyEnter(string typed, bool onAir = false)
     {
         ArgumentNullException.ThrowIfNull(typed);
+        if (ModeInfo.IsWspr(Config.Mode)) return WsprRefusal;
         if (_keys.Active)
         {
             // Text typed into the line just before the over started joins the over rather than being lost.

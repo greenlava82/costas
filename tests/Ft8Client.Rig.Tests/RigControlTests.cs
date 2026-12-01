@@ -39,6 +39,23 @@ public class RigControlTests
         caps.Options(RigControl.Agc).Should().Equal(0, 2, 5, 3, 6);
     }
 
+    // Hamlib 4.6.5 (rigctl -m N -u): the FT-710, FTDX-10, FT-891, IC-7300 and IC-705 all list RFPOWER from 0.05.
+    [Theory]
+    [InlineData("PREAMP(0..20/10) RFPOWER(0.050000..1.000000/0.010000) AF(0..1/0.01)", 0.05)]
+    [InlineData("RFPOWER(0.050000..1.000000/0.003922)", 0.05)]
+    [InlineData("RFPOWER(0..1/0.01)", null)]
+    [InlineData("AF(0..1/0.01)", null)]
+    public void Parse_RfPowerRange_GivesItsLowEnd(string setLevel, double? expected) =>
+        RigCapabilities.Parse(k => k == "Set level" ? setLevel : null).RfPowerMin.Should().Be(expected);
+
+    [Theory]
+    [InlineData(0.05, 100, 5)]
+    [InlineData(0.05, 200, 10)]
+    [InlineData(0.05, 10, 1)] // 0.5 W: the whole-watt floor is 1 W
+    [InlineData(null, 100, 1)]
+    public void MinWatts_DriverFraction_IsWholeWattsRoundedUp(double? fraction, int max, int expected) =>
+        RigctldRig.MinWatts(fraction, max).Should().Be(expected);
+
     [Fact]
     public void Parse_ReadOnlyLevelOrNoSteps_NotOffered()
     {

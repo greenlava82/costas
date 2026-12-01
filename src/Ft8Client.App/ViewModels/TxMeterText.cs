@@ -37,10 +37,22 @@ public static class TxMeterText
     /// The meter strip: the live reading while one is on the air, otherwise the last transmission's result. Null when
     /// neither has a meter value. <paramref name="maxWatts"/> scales the power bar (the radio's most, when known).
     /// </summary>
-    public static TxMeterStrip? Strip(TxMeterReading? live, TxMeterResult? held, int? maxWatts)
+    /// <param name="live">The reading while on the air, or null.</param>
+    /// <param name="held">The last transmission's result, or null.</param>
+    /// <param name="maxWatts">The radio's most power, when known.</param>
+    /// <param name="estimateWatts">
+    /// What the power setting and attenuation should give (WSPR), or null. Shown beside a reading at the meter's floor,
+    /// which cannot say how far under it the output is.
+    /// </param>
+    /// <param name="radioWatts">
+    /// The radio's power setting, when known. Set at or under the meter's floor, the radio cannot put out more than the
+    /// floor, so any reading is shown as the floor: a 6 W reading at a 5 W setting is the meter's error, not power.
+    /// </param>
+    public static TxMeterStrip? Strip(TxMeterReading? live, TxMeterResult? held, int? maxWatts, double? estimateWatts = null, double? radioWatts = null)
     {
         var isLive = live is { Any: true };
         var (alc, swr, watts) = isLive ? (live!.Alc, live.Swr, live.Watts) : (held?.Alc, held?.Swr, held?.Watts);
+        if (watts is not null && radioWatts <= LowestReliableWatts) watts = Math.Min(watts.Value, LowestReliableWatts);
         if (alc is null && swr is null && watts is null) return null;
         // Hamlib's ALC runs 0 to 1; anything else is not an ALC reading (see TxLevelController), so it is not shown.
         if (alc is < 0 or > 1) alc = null;
@@ -56,7 +68,7 @@ public static class TxMeterText
             isLive,
             isLive ? "TX" : Loc.T("Last TX"),
             tip,
-            watts is { } w ? WattsText(w) : null,
+            watts is { } w ? WattsText(w, estimateWatts) : null,
             watts is { } w2 ? Math.Clamp(w2 / full, 0, 1) : 0,
             alc is null ? null : alcHigh ? Loc.T("High") : Loc.T("OK"),
             alc ?? 0,
@@ -74,8 +86,33 @@ public static class TxMeterText
         ? "≤5 W"
         : Math.Round(watts).ToString("0", CultureInfo.InvariantCulture) + " W";
 
+    /// <summary>
+    /// As <see cref="WattsText(double)"/>, with the estimate beside a reading at the floor: "≤5 W · est. 50 mW".
+    /// </summary>
+    public static string WattsText(double watts, double? estimateWatts) =>
+        watts <= LowestReliableWatts && estimateWatts is { } e && e > 0
+            ? $"{WattsText(watts)} · est. {PreciseWattsText(e)}"
+            : WattsText(watts);
+
+    /// <summary>
+    /// Power to two significant figures: "5 W", "2.5 W", "50 mW", "500 mW", "0.5 mW". WSPR's dBm steps are nominal
+    /// (17 dBm is 50.1 mW), so a third figure would only be noise.
+    /// </summary>
+    public static string PreciseWattsText(double w)
+    {
+        var (value, unit) = w >= 1 ? (w, "W") : (w * 1000, "mW");
+        return string.Create(CultureInfo.InvariantCulture, $"{TwoFigures(value):0.##} {unit}");
+    }
+
+    private static double TwoFigures(double v)
+    {
+        if (v <= 0) return 0;
+        var scale = Math.Pow(10, Math.Floor(Math.Log10(v)) - 1);
+        return Math.Round(v / scale) * scale;
+    }
+
     /// <summary>The lowest power some radios' meters can tell apart from none (Hamlib's FT-710 table starts here).</summary>
-    public const double LowestReliableWatts = 5;
+    public const double LowestReliableWatts = TxMeterCheck.MeterFloorWatts;
 
     private static string Percent(double fraction) => Math.Round(fraction * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
 }

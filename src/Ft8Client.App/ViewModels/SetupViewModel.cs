@@ -166,7 +166,15 @@ public sealed partial class SetupViewModel : ObservableObject
     }
 
     /// <summary>Replaces the radio list Hamlib gave, for tests.</summary>
-    internal void UseModelsForTests(IReadOnlyList<HamlibModel> models) => _allModels = models;
+    internal void UseModelsForTests(IReadOnlyList<HamlibModel> models)
+    {
+        _modelsForTests = true;
+        _allModels = models;
+    }
+
+    // Set by UseModelsForTests: the radio list read from Hamlib in the background then leaves the test's list (and the
+    // make and model a test's search chose) alone, however late it finishes.
+    private volatile bool _modelsForTests;
 
     // Lists the audio devices again, keeping the chosen ones: an SDR program's virtual devices can appear after Setup opened.
     private void RefreshAudioDevices()
@@ -1243,15 +1251,18 @@ public sealed partial class SetupViewModel : ObservableObject
             MainViewModel.Dispatch(() => ModelListProblem = HamlibMissing);
             return;
         }
+        IReadOnlyList<HamlibModel> loaded;
         try
         {
-            _allModels = HamlibModels.ForPicker(await HamlibModels.LoadAsync(rigctl, CancellationToken.None), _host.Settings.Current.Developer.Enabled);
+            loaded = HamlibModels.ForPicker(await HamlibModels.LoadAsync(rigctl, CancellationToken.None), _host.Settings.Current.Developer.Enabled);
         }
         catch (Exception ex) when (ex is RigException or System.ComponentModel.Win32Exception or IOException)
         {
             MainViewModel.Dispatch(() => ModelListProblem = Loc.F("The radio list could not be read from Hamlib ({0}): {1}", rigctl, ex.Message));
             return;
         }
+        if (_modelsForTests) return;
+        _allModels = loaded;
         if (_allModels.All(m => HamlibModel.IsDxLabCommander(m.Number)))
         {
             MainViewModel.Dispatch(() => ModelListProblem = Loc.F("Hamlib ({0}) listed no radios. Reinstall Costas, or set the Hamlib folder in Settings › Advanced.", rigctl));
@@ -1259,6 +1270,7 @@ public sealed partial class SetupViewModel : ObservableObject
         }
         MainViewModel.Dispatch(() =>
         {
+            if (_modelsForTests) return;
             Manufacturers.Clear();
             foreach (var maker in _allModels.Select(m => m.Manufacturer).Distinct(StringComparer.Ordinal)) Manufacturers.Add(maker);
             var chosen = _allModels.FirstOrDefault(m => m.Number == current);

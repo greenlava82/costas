@@ -779,6 +779,26 @@
             <Expander Classes="logbook" HorizontalAlignment="Stretch">
               <Expander.Header>
                 <StackPanel>
+                  <TextBlock Text="HRDLog.net" FontWeight="SemiBold" FontSize="15" />
+                  <TextBlock Text="{l:Tr 'Online log uploads'}" Classes="help" Margin="0" />
+                </StackPanel>
+              </Expander.Header>
+              <StackPanel>
+                <TextBlock Classes="intro service" Text="{l:Tr 'Send each contact to your HRDLog.net online log as you make it. Optional; uploads run in the background and wait for the network. These settings belong to the current station profile, whose callsign must be your HRDLog.net account.'}" />
+                <Grid Classes="field" ColumnDefinitions="210,*">
+                  <TextBlock Classes="label" Text="{l:Tr 'Upload code'}" />
+                  <StackPanel Grid.Column="1" Spacing="6">
+                    <TextBox Text="{Binding HrdLogCode}" Width="360" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="{l:Tr 'Not your HRDLog.net password'}" AutomationProperties.Name="{l:Tr 'HRDLog.net upload code'}" />
+                    <TextBlock Classes="help" Text="{l:Tr 'HRDLog.net shows the upload code for your callsign in your account settings once you are signed in; paste it here. Kept in this computer\'s credential store.'}" />
+                  </StackPanel>
+                </Grid>
+                <CheckBox Content="{l:Tr 'Upload each new contact as soon as it is logged'}" IsChecked="{Binding HrdLogUploadOnComplete}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Save to apply. Only new contacts are sent; to send an old log, upload an ADIF file on the HRDLog.net site. If HRDLog.net refuses the callsign or code, uploads wait until you change the code here. Simulation never contacts HRDLog.net.'}" />
+              </StackPanel>
+            </Expander>
+            <Expander Classes="logbook" HorizontalAlignment="Stretch">
+              <Expander.Header>
+                <StackPanel>
                   <TextBlock Text="{l:Tr 'Wavelog / Cloudlog'}" FontWeight="SemiBold" FontSize="15" />
                   <TextBlock Text="{l:Tr 'Uploads to your own logbook'}" Classes="help" Margin="0" />
                 </StackPanel>
@@ -875,6 +895,13 @@
               <StackPanel Grid.Column="1">
                 <CheckBox Content="{l:Tr 'Send the stations I decode to PSK Reporter'}" IsChecked="{Binding UploadSpots}" />
                 <TextBlock Classes="help" Text="{l:Tr 'Helps other operators see where their signals reach. Sent every few minutes; never in simulation.'}" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="{l:Tr 'WSPRnet'}" />
+              <StackPanel Grid.Column="1">
+                <CheckBox Content="{l:Tr 'Report the WSPR signals I hear to WSPRnet'}" IsChecked="{Binding SelectedProfile.WsprUpload}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Sent to wsprnet.org under the callsign and grid of the profile shown on the Station page, a few at a time after each 2-minute slot. Off until you turn it on, and never in simulation. The beacon\'s own settings are on the WSPR screen.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
@@ -989,7 +1016,7 @@
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="page" Text="{l:Tr 'Other programs'}" />
-            <TextBlock Classes="intro" Text="{l:Tr 'Share decodes and logged contacts with GridTracker, JTAlert, N1MM+ and loggers that understand WSJT-X.'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Share decodes and logged contacts with GridTracker, JTAlert, N1MM+, HRD Logbook, N3FJP and other loggers.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="WSJT-X UDP" />
               <StackPanel Grid.Column="1" Spacing="6">
@@ -1009,6 +1036,32 @@
                   <TextBox Text="{Binding UdpSecondPort}" Width="80" AutomationProperties.Name="{l:Tr 'Second program port'}" />
                 </StackPanel>
                 <TextBlock Classes="help" Text="{l:Tr 'Two programs cannot listen on the same port. To use DXLab SpotCollector and JTAlert or GridTracker together, give each its own port here and in that program, for example 2237 and 2238. Both get the same decodes, status and logged contacts.'}" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="{l:Tr 'ADIF over UDP'}" />
+              <StackPanel Grid.Column="1" Spacing="6">
+                <CheckBox Content="{l:Tr 'Send each logged contact as ADIF'}" IsChecked="{Binding AdifUdpEnabled}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding AdifUdpEnabled}">
+                  <TextBlock Text="{l:Tr 'Address'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding AdifUdpAddress}" Width="150" AutomationProperties.Name="{l:Tr 'ADIF over UDP address'}" />
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding AdifUdpPort}" Width="80" AutomationProperties.Name="{l:Tr 'ADIF over UDP port'}" />
+                </StackPanel>
+                <TextBlock Classes="help" Text="{l:Tr 'For loggers that take plain ADIF over UDP instead of WSJT-X messages: HRD Logbook (QSO Forwarding, port 2333), N1MM Logger+ and Log4OM. The same as WSJT-X\'s secondary UDP server. Only logged contacts are sent. Do not also forward from JTAlert to the same logger, or contacts are logged twice.'}" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="N3FJP" />
+              <StackPanel Grid.Column="1" Spacing="6">
+                <CheckBox Content="{l:Tr 'Add each logged contact to N3FJP'}" IsChecked="{Binding N3fjpEnabled}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding N3fjpEnabled}">
+                  <TextBlock Text="{l:Tr 'Computer'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding N3fjpHost}" Width="150" AutomationProperties.Name="{l:Tr 'N3FJP computer'}" />
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding N3fjpPort}" Width="80" AutomationProperties.Name="{l:Tr 'N3FJP port'}" />
+                </StackPanel>
+                <TextBlock Classes="help" Text="{l:Tr 'In N3FJP (AC Log or a contest log), open Settings › Application Program Interface and tick TCP API Enabled. The default port is 1100. If N3FJP is not running when you log, the bottom bar says so; send the contact again from the Log view.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
@@ -1033,6 +1086,20 @@
                   <TextBlock Text="{l:Tr 'days'}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Classes="help" Text="{l:Tr 'Saves each 15-second slot as a WAV file: none, only slots with decodes, or all. Useful for checking reception later.'}" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="{l:Tr 'Share the radio'}" />
+              <StackPanel Grid.Column="1" Spacing="6">
+                <CheckBox Content="{l:Tr 'Let other programs read the radio (frequency, mode, PTT, meters)'}" IsChecked="{Binding CatShareEnabled}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding CatShareEnabled}">
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding CatSharePort}" Width="80" AutomationProperties.Name="{l:Tr 'Shared radio port'}" />
+                  <CheckBox Content="{l:Tr 'Also from other computers on my network'}" IsChecked="{Binding CatShareLan}" />
+                </StackPanel>
+                <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding CatShareStatus}" />
+                <TextBlock Classes="help" TextWrapping="Wrap"
+                           Text="{l:Tr 'While Costas has the radio, a logger, rotator or band-switching program can follow it here. In that program choose Hamlib NET rigctl (model 2), address 127.0.0.1 and this port. It is read only: the other program cannot transmit, key PTT, or change the frequency, mode or any setting. Only Costas transmits. Works when Costas controls the radio through Hamlib.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>

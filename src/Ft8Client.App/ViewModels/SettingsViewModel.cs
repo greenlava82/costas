@@ -58,9 +58,12 @@ public sealed partial class SettingsViewModel : ObservableObject
                 ClubLogPassword = host.Secrets.Get(SecretNames.ClubLogPassword(p.Id)) ?? string.Empty,
                 ClubLogPasswordSaved = host.Secrets.Get(SecretNames.ClubLogPassword(p.Id)) ?? string.Empty,
                 ClubLogStop = p.ClubLog.Stop,
+                HrdLogUpload = p.HrdLog.UploadOnComplete,
+                HrdLogCode = host.Secrets.Get(SecretNames.HrdLogCode(p.Id)) ?? string.Empty,
                 LotwEnabled = p.Lotw.Enabled, LotwUser = p.Lotw.Username ?? string.Empty,
                 LotwPassword = host.Secrets.Get(SecretNames.LotwPassword(p.Id)) ?? string.Empty,
                 LotwStationLocation = p.Lotw.StationLocation ?? string.Empty, LotwUpload = p.Lotw.UploadOnComplete,
+                WsprUpload = p.Wspr.UploadEnabled,
             });
         }
         _loadedProfile = s.Profile.Id;
@@ -151,12 +154,19 @@ public sealed partial class SettingsViewModel : ObservableObject
         ClusterHost = s.DxCluster.Host;
         ClusterPort = s.DxCluster.Port.ToString(CultureInfo.InvariantCulture);
         LoadMqtt(s);
+        LoadCatShare(s);
         UdpEnabled = s.Udp.Enabled;
         UdpAddress = s.Udp.Address;
         UdpPort = s.Udp.Port.ToString(CultureInfo.InvariantCulture);
         UdpSecondEnabled = s.Udp.SecondEnabled;
         UdpSecondAddress = s.Udp.SecondAddress;
         UdpSecondPort = s.Udp.SecondPort.ToString(CultureInfo.InvariantCulture);
+        AdifUdpEnabled = s.Loggers.AdifUdpEnabled;
+        AdifUdpAddress = s.Loggers.AdifUdpAddress;
+        AdifUdpPort = s.Loggers.AdifUdpPort.ToString(CultureInfo.InvariantCulture);
+        N3fjpEnabled = s.Loggers.N3fjpEnabled;
+        N3fjpHost = s.Loggers.N3fjpHost;
+        N3fjpPort = s.Loggers.N3fjpPort.ToString(CultureInfo.InvariantCulture);
         RemoteEnabled = s.Remote.Enabled;
         RemotePort = s.Remote.Port.ToString(CultureInfo.InvariantCulture);
         RemoteSignIn = s.Remote.RequireSignIn;
@@ -293,6 +303,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Id = "p" + Guid.NewGuid().ToString("N")[..8], CopyOf = from.Id, Name = NewProfileName(Profiles.Select(p => p.Name)),
             Callsign = from.Callsign, Grid = from.Grid, Licence = from.Licence, Power = from.Power, MaxPower = from.MaxPower, FlexAddress = from.FlexAddress,
             OperatorName = from.OperatorName, Qth = from.Qth, RigDescription = from.RigDescription, Antenna = from.Antenna,
+            WsprUpload = from.WsprUpload,
         };
         Profiles.Add(draft);
         SelectedProfile = draft;
@@ -375,6 +386,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _shownProfile.ClubLogEmail = ClubLogEmail;
         _shownProfile.ClubLogPassword = ClubLogPassword;
         _shownProfile.ClubLogUpload = ClubLogUploadOnComplete;
+        _shownProfile.HrdLogCode = HrdLogCode;
+        _shownProfile.HrdLogUpload = HrdLogUploadOnComplete;
         _shownProfile.LotwEnabled = LotwEnabled;
         _shownProfile.LotwUser = LotwUser;
         _shownProfile.LotwPassword = LotwPassword;
@@ -390,6 +403,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         CloudlogStatus = string.Empty;
         (ClubLogEmail, ClubLogPassword, ClubLogUploadOnComplete) = (d.ClubLogEmail, d.ClubLogPassword, d.ClubLogUpload);
         ClubLogStopText = d.ClubLogStop is { } stop && !d.ClubLogResume ? Ft8Client.Integrations.ClubLog.ClubLogUploadService.Describe(stop) : string.Empty;
+        (HrdLogCode, HrdLogUploadOnComplete) = (d.HrdLogCode, d.HrdLogUpload);
         (LotwEnabled, LotwUser, LotwPassword, StationLocation, LotwUploadOnComplete) = (d.LotwEnabled, d.LotwUser, d.LotwPassword, d.LotwStationLocation, d.LotwUpload);
         (OperatorName, Qth, RigDescription, Antenna) = (d.OperatorName, d.Qth, d.RigDescription, d.Antenna);
     }
@@ -435,10 +449,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (ClubLogStopEnds(p.ClubLog.Stop, d)) p.ClubLog.Stop = null;
             p.ClubLog.Email = d.ClubLogEmail.Trim();
             p.ClubLog.UploadOnComplete = d.ClubLogUpload;
+            p.HrdLog.UploadOnComplete = d.HrdLogUpload;
             p.Lotw.Enabled = d.LotwEnabled;
             p.Lotw.Username = string.IsNullOrWhiteSpace(d.LotwUser) ? null : d.LotwUser.Trim();
             p.Lotw.StationLocation = string.IsNullOrWhiteSpace(d.LotwStationLocation) ? null : d.LotwStationLocation.Trim();
             p.Lotw.UploadOnComplete = d.LotwUpload;
+            p.Wspr.UploadEnabled = d.WsprUpload;
             result.Add(p);
         }
         s.Profiles = result;
@@ -1206,6 +1222,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         ClubLogStopText = string.Empty;
     }
 
+    /// <summary>HRDLog.net upload code (credential store, per profile).</summary>
+    [ObservableProperty]
+    public partial string HrdLogCode { get; set; } = string.Empty;
+
+    /// <summary>Upload each new contact to HRDLog.net.</summary>
+    [ObservableProperty]
+    public partial bool HrdLogUploadOnComplete { get; set; }
+
     /// <summary>Why Club Log uploads cannot run in this build, or blank.</summary>
     public string ClubLogBuildNote => AppHost.ClubLogApiKey is null
         ? Loc.T("This build of Costas has no Club Log application key, so it cannot upload to Club Log. Release builds have one.")
@@ -1365,6 +1389,30 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The second program's port.</summary>
     [ObservableProperty]
     public partial string UdpSecondPort { get; set; }
+
+    /// <summary>Send each logged contact as one ADIF record over UDP (HRD Logbook, N1MM Logger+, Log4OM).</summary>
+    [ObservableProperty]
+    public partial bool AdifUdpEnabled { get; set; }
+
+    /// <summary>The logger's address for ADIF over UDP.</summary>
+    [ObservableProperty]
+    public partial string AdifUdpAddress { get; set; } = "127.0.0.1";
+
+    /// <summary>The logger's port for ADIF over UDP.</summary>
+    [ObservableProperty]
+    public partial string AdifUdpPort { get; set; } = "2333";
+
+    /// <summary>Add each logged contact to N3FJP through its API.</summary>
+    [ObservableProperty]
+    public partial bool N3fjpEnabled { get; set; }
+
+    /// <summary>The computer N3FJP runs on.</summary>
+    [ObservableProperty]
+    public partial string N3fjpHost { get; set; } = "127.0.0.1";
+
+    /// <summary>N3FJP's API port.</summary>
+    [ObservableProperty]
+    public partial string N3fjpPort { get; set; } = "1100";
 
     /// <summary>Serve the remote page.</summary>
     [ObservableProperty]
@@ -1554,6 +1602,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _host.Remote.Changed -= OnRemoteChanged;
         if (_host.LogCopy is { } copy) copy.StatusChanged -= OnLogCopyChanged;
         _host.Accessories.Changed -= OnFlexChanged;
+        DetachCatShare();
     }
 
     private void OnFlexChanged() => MainViewModel.Dispatch(RefreshFlex);
@@ -1986,6 +2035,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             ApplyProfiles(s, Profiles, activeId);
             StoreMqtt(s);
+            StoreCatShare(s);
             s.Ranking.TierOrder = SettingsMapper.TierNames(TierOrder.Select(t => t.Tag));
             s.Ranking.PreferHearsMe = PreferHearsMe;
             s.Ranking.OnlyCallingCq = OnlyCallingCq;
@@ -2064,6 +2114,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.Udp.SecondEnabled = UdpSecondEnabled;
             s.Udp.SecondAddress = UdpSecondAddress.Trim();
             s.Udp.SecondPort = Int(UdpSecondPort, 1, 65535, 2238);
+            s.Loggers.AdifUdpEnabled = AdifUdpEnabled;
+            s.Loggers.AdifUdpAddress = string.IsNullOrWhiteSpace(AdifUdpAddress) ? "127.0.0.1" : AdifUdpAddress.Trim();
+            s.Loggers.AdifUdpPort = Int(AdifUdpPort, 1, 65535, 2333);
+            s.Loggers.N3fjpEnabled = N3fjpEnabled;
+            s.Loggers.N3fjpHost = string.IsNullOrWhiteSpace(N3fjpHost) ? "127.0.0.1" : N3fjpHost.Trim();
+            s.Loggers.N3fjpPort = Int(N3fjpPort, 1, 65535, 1100);
             s.Remote.Enabled = RemoteEnabled;
             s.Remote.Port = Int(RemotePort, 1024, 65535, 8073);
             s.Remote.RequireSignIn = RemoteSignIn;
@@ -2103,6 +2159,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Set(SecretNames.EqslPassword(d.Id), d.EqslPassword);
             Set(SecretNames.CloudlogKey(d.Id), d.CloudlogKey.Trim());
             Set(SecretNames.ClubLogPassword(d.Id), d.ClubLogPassword.Trim());
+            Set(SecretNames.HrdLogCode(d.Id), d.HrdLogCode.Trim());
             Set(SecretNames.LotwPassword(d.Id), d.LotwPassword);
         }
         foreach (var id in removedRemote)
@@ -2123,6 +2180,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             _host.Secrets.Delete(SecretNames.EqslPassword(id));
             _host.Secrets.Delete(SecretNames.CloudlogKey(id));
             _host.Secrets.Delete(SecretNames.ClubLogPassword(id));
+            _host.Secrets.Delete(SecretNames.HrdLogCode(id));
             _host.Secrets.Delete(SecretNames.LotwPassword(id));
         }
         Set(SecretNames.QrzUsername, QrzUser.Trim());

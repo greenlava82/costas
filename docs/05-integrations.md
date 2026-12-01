@@ -104,6 +104,10 @@ A reply of `RPRT -N` (negative) is an error. **VERIFY** exact reply shapes again
 - VOX / audio-only mode: no `rigctld`; band is chosen by the operator; PTT calls are no-ops.
 - Split: default off in v1 (transmit offset is used as is). A setting enables "Fake it" (shift the dial during Tx to keep Tx audio between 1500 and 2000 Hz) once basic operation is proven.
 
+### Sharing the radio with other programs (read only)
+
+Settings › Other programs › Share the radio (off by default) opens a rigctld-protocol TCP port, 4532 by default, on 127.0.0.1 (optionally all interfaces) for loggers and rotator programs while Costas holds the radio. It is a filter in front of Costas's own `rigctld` (`Ft8Client.Rig/Share`): each program gets its own connection to that rigctld, and only reads on a fixed list (`f m v t s i x k l u p j z n a _ r o c d 2 4`, `get_powerstat`, `get_dcd`, `get_vfo_info`, `get_lock_mode`, `dump_state`) are passed on, rebuilt as `\long_name` with exactly the arguments each takes. Every other command (all capitals, every `set_`/`send_` long name, `w`/`send_cmd`, `b`/`send_morse`, `set_vfo_opt`, which would change rigctld for Costas too) is answered `RPRT -9` or `RPRT -11` and never reaches rigctld (rule 1). `\chk_vfo` is answered locally with 0 (no VFO mode). Answers in the default format are read by line count (a value per line, or `RPRT` on error; `dump_state` ends with `done`); the extended format (`+` or another punctuation prefix) is read to its `RPRT` line. A timeout answers `RPRT -5` and drops that program's rigctld connection so later answers stay in step. Refusals, failures and connections go to the CAT log as **shared**. Up to 8 programs; lines over 1,024 characters close the connection.
+
 ## 2a. FlexRadio amplifier and tuner (SmartSDR TCP API)
 
 Customer request 2026-11-18 (FLEX-8600 with a 4O3A PowerGenius XL amplifier and TunerGenius XL tuner): Operate and Standby in Costas, as SmartSDR's own amplifier and tuner panels have. Hamlib has no amplifier or tuner commands, so Costas opens its own connection to the radio's API, beside Hamlib's (`FlexAccessoryClient` in `Ft8Client.Rig/Flex`, `FlexAccessoryService` in the app).
@@ -292,6 +296,22 @@ Confirmed 2026-11-15 from clublog.org's developer pages ("How to upload QSOs in 
 - Real time only: not for batches (over about 150 contacts use `putlogs.php`, not built). A throttle exists with no published number; Costas sends at most one every 2 s.
 - API key: requested at https://clublog.org/requestapikey.php. Club Log deletes keys found published in a Git repository, so Costas's key is the `CLUBLOG_API_KEY` repository secret, passed to release and development builds only. A build without it shows Club Log as unavailable.
 - **VERIFY** the exact 403 body for a wrong password and the live behaviour once the key exists; the delete endpoint is not used.
+
+## 7a2. HRDLog.net upload
+
+Read 2026-11-30 from two open-source loggers that upload to it (CQRLOG `src/dLogUpload.pas`, Wavelog
+`application/models/Logbook_model.php` `push_qso_to_hrdlog`); HRDLog.net publishes no API page.
+
+- `POST https://robot.hrdlog.net/NewEntry.aspx`, form fields `Callsign` (the HRDLog.net account), `Code` (its upload
+  code, shown in the account settings), `App` (sent by CQRLOG; Costas sends `Costas`) and `ADIFData` (one record ending
+  `<EOR>`, no header). Wavelog sends `application/x-www-form-urlencoded`, CQRLOG multipart; Costas sends form-encoded.
+- The answer is XML: `<insert>1` stored, `<insert>0` already there (treated as stored), `<error>Unknown user</error>`
+  or `<error>Invalid token</error>` a refused login, any other `<error>` a refused record. CQRLOG treats every
+  `<error>` the same; Wavelog separates the two login errors as Costas does.
+- No published rate limit. Costas sends at most one contact every 2 s, holds every upload after a refused login until
+  the callsign or code changes, and retries faults with the network back-off (2 s to 5 min). The code is in the OS
+  credential store (`hrdlog-code:<profile>`).
+- **VERIFY** against a real HRDLog.net account: the exact success document and whether a non-200 status is ever used.
 
 ## 7b. LoTW (ARRL Logbook of the World)
 

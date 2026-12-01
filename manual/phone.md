@@ -128,7 +128,7 @@ Managing users, in the list under **Sign-in**:
 - **Sign out everywhere** ends all of that user's sign-ins; they can sign in again.
 - **Delete** takes the user off the list.
 - **Operates as** links the user to a station profile, so another licensed operator works under their own callsign,
-  log, contest exchanges and logbook accounts (QRZ, LoTW, eQSL, Club Log, Wavelog). Make the profile first with
+  log, contest exchanges and logbook accounts (QRZ, LoTW, eQSL, Club Log, HRDLog.net, Wavelog). Make the profile first with
   **New operator** on the Station page. Leave it on **The profile in use** and the user operates as whichever
   profile is active.
 
@@ -255,7 +255,7 @@ and your past contacts with it. When the station can be called, the sheet has a 
 ### Band, mode and Tx offset
 
 Tap the frequency at the top to change band or mode, or the transmit offset. These work like the band menu and the
-offset box on the desk: band changes wait until the current transmission ends, changing band ends a contact or CQ
+offset box on the desk (the mode buttons include **WSPR**; see [WSPR](wspr.md#on-the-phone)): band changes wait until the current transmission ends, changing band ends a contact or CQ
 (the phone asks first), and a fixed offset must be between 200 and 2900 Hz. Changes are saved, so the desk shows
 them too.
 
