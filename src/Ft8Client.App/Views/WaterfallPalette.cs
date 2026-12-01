@@ -30,7 +30,9 @@ public static class WaterfallPalette
     public const string NightRed = "night-red";
 
     /// <summary>The palettes offered, by id and the name shown.</summary>
-    public static IReadOnlyList<(string Id, string Name)> Choices { get; } = [(Wsjtx, "WSJT-X"), (Costas, Loc.T("Blue to red")), (NightRed, Loc.T("Night red"))];
+    public static IReadOnlyList<(string Id, string Name)> Choices => _choices.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<(string Id, string Name)>> _choices = new(() => [(Wsjtx, "WSJT-X"), (Costas, Loc.T("Blue to red")), (NightRed, Loc.T("Night red"))]);
 
     // WSJT-X Palettes/Default.pal (sourceforge.net/p/wsjt/wsjtx, b4f9a43, read 2026-11-16). GPLv3, as Costas.
     private static readonly (int R, int G, int B)[] WsjtxStops =

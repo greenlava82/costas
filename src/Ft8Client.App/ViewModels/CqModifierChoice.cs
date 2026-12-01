@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 using Ft8Client.Core.Contests;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -31,7 +32,7 @@ public sealed record CqModifierChoice(string Modifier, ContestId Contest = Conte
             .Concat(ContestInfo.All.Select(c => new CqModifierChoice(c.CqModifier, c.Id)));
 
     /// <summary>"CQ", "CQ DX", the contest's name, or the heading.</summary>
-    public string Label => IsHeader ? "CONTEST (CHANGES THE EXCHANGE)" : ContestInfo.Of(Contest) is { } c ? c.Name : Modifier.Length == 0 ? "CQ" : "CQ " + Modifier;
+    public string Label => IsHeader ? Loc.T("CONTEST (CHANGES THE EXCHANGE)") : ContestInfo.Of(Contest) is { } c ? c.Name : Modifier.Length == 0 ? "CQ" : "CQ " + Modifier;
 
     /// <summary>For a contest, what its CQ says (<c>CQ RU</c>); otherwise empty.</summary>
     public string Hint => Contest == ContestId.None ? string.Empty : "CQ " + Modifier;

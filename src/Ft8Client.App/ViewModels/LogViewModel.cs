@@ -345,10 +345,10 @@ public sealed partial class LogViewModel : ObservableObject
         Status = StatusText(shown, total, rows.Count) + " · " + sync;
         var inv = CultureInfo.InvariantCulture;
         ContactsTotal = shown.Contacts.ToString("N0", inv);
-        ContactsOf = shown.Contacts == total ? string.Empty : $"of {total.ToString("N0", inv)}";
+        ContactsOf = shown.Contacts == total ? string.Empty : Loc.F("of {0}", total.ToString("N0", inv));
         CountriesTotal = shown.Countries.ToString("N0", inv);
         ConfirmedTotal = shown.Confirmed.ToString("N0", inv);
-        SyncText = (rows.Count < shown.Contacts ? $"Newest {rows.Count.ToString("N0", inv)} listed · " : string.Empty) + char.ToUpperInvariant(sync[0]) + sync[1..];
+        SyncText = (rows.Count < shown.Contacts ? Loc.F("Newest {0} listed · ", rows.Count.ToString("N0", inv)) : string.Empty) + char.ToUpperInvariant(sync[0]) + sync[1..];
     }
 
     // The filter the list shows; also what Export ADIF writes. Sets RangeError for a custom range that cannot be read.
@@ -439,10 +439,11 @@ public sealed partial class LogViewModel : ObservableObject
     {
         var inv = CultureInfo.InvariantCulture;
         var head = shown.Contacts == total
-            ? $"{total.ToString("N0", inv)} {(total == 1 ? "contact" : "contacts")}"
-            : $"Showing {shown.Contacts.ToString("N0", inv)} of {total.ToString("N0", inv)} contacts";
-        var text = $"{head} · {shown.Countries.ToString("N0", inv)} {(shown.Countries == 1 ? "country" : "countries")} · {shown.Confirmed.ToString("N0", inv)} confirmed";
-        if (listed < shown.Contacts) text += $" · newest {listed.ToString("N0", inv)} listed";
+            ? (total == 1 ? Loc.F("{0} contact", total.ToString("N0", inv)) : Loc.F("{0} contacts", total.ToString("N0", inv)))
+            : Loc.F("Showing {0} of {1} contacts", shown.Contacts.ToString("N0", inv), total.ToString("N0", inv));
+        var countries = (shown.Countries == 1 ? Loc.F("{0} country", shown.Countries.ToString("N0", inv)) : Loc.F("{0} countries", shown.Countries.ToString("N0", inv)));
+        var text = $"{head} · {countries} · {Loc.F("{0} confirmed", shown.Confirmed.ToString("N0", inv))}";
+        if (listed < shown.Contacts) text += Loc.F(" · newest {0} listed", listed.ToString("N0", inv));
         return text;
     }
 
@@ -495,7 +496,7 @@ public sealed partial class LogViewModel : ObservableObject
     private void ResendToLoggers()
     {
         if (Selected is null) return;
-        Message = SendToLoggers is { } send ? send(Selected.Record) : "Sending to other programs is not available.";
+        Message = SendToLoggers is { } send ? send(Selected.Record) : Loc.T("Sending to other programs is not available.");
     }
 
     /// <summary>Opens the editor.</summary>

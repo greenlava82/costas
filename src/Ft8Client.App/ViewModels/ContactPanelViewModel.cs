@@ -82,7 +82,9 @@ public sealed class ContactPanelViewModel
     public bool IsIdle { get; private init; }
 
     /// <summary>The card when no contact is running: nothing exchanged, no strip, contact buttons disabled.</summary>
-    public static ContactPanelViewModel Idle { get; } = new()
+    public static ContactPanelViewModel Idle => _idle.Value;
+
+    private static readonly PerLanguage<ContactPanelViewModel> _idle = new(() => new()
     {
         Caption = Loc.T("Not in a contact"),
         Call = "—",
@@ -90,10 +92,12 @@ public sealed class ContactPanelViewModel
         Subline = Loc.T("Call a station in Next in line, or call CQ."),
         Sent = NotYet,
         Received = NotYet,
-    };
+    });
 
     /// <summary>The idle card while Auto-call waits for a station it can call.</summary>
-    public static ContactPanelViewModel IdleAutoCall { get; } = new()
+    public static ContactPanelViewModel IdleAutoCall => _idleAutoCall.Value;
+
+    private static readonly PerLanguage<ContactPanelViewModel> _idleAutoCall = new(() => new()
     {
         Caption = Loc.T("Auto-call on"),
         Call = "—",
@@ -101,10 +105,12 @@ public sealed class ContactPanelViewModel
         Subline = Loc.T("Calls the next station in Next in line as soon as one can be called."),
         Sent = NotYet,
         Received = NotYet,
-    };
+    });
 
     /// <summary>The idle card while calling CQ with no contact yet.</summary>
-    public static ContactPanelViewModel IdleCallingCq { get; } = new()
+    public static ContactPanelViewModel IdleCallingCq => _idleCallingCq.Value;
+
+    private static readonly PerLanguage<ContactPanelViewModel> _idleCallingCq = new(() => new()
     {
         Caption = Loc.T("Calling CQ"),
         Call = "—",
@@ -112,10 +118,12 @@ public sealed class ContactPanelViewModel
         Subline = Loc.T("Waiting for a station to answer."),
         Sent = NotYet,
         Received = NotYet,
-    };
+    });
 
     /// <summary>PSK and RTTY: the idle card once my CQ has gone out and the radio is back on receive.</summary>
-    public static ContactPanelViewModel CqListening { get; } = new()
+    public static ContactPanelViewModel CqListening => _cqListening.Value;
+
+    private static readonly PerLanguage<ContactPanelViewModel> _cqListening = new(() => new()
     {
         Caption = Loc.T("CQ sent"),
         Call = "—",
@@ -123,7 +131,7 @@ public sealed class ContactPanelViewModel
         Subline = Loc.T("Back on receive. A station that answers in the next 2 minutes starts a contact. Call CQ sends another."),
         Sent = NotYet,
         Received = NotYet,
-    };
+    });
 
     /// <summary>
     /// The idle card while calling CQ, with the CQs sent in a row that nobody answered: "Calling CQ · 5 with no answer".

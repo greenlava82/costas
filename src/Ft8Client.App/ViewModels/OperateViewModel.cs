@@ -437,7 +437,7 @@ public sealed partial class OperateViewModel : ObservableObject
 
     /// <summary>"Auto-call" or "Stop auto-call", for the contact card.</summary>
     [ObservableProperty]
-    public partial string AutoCallText { get; set; } = "Auto-call";
+    public partial string AutoCallText { get; set; } = Loc.T("Auto-call");
 
     /// <summary>The CQ modifiers in the picker beside Call CQ.</summary>
     public ObservableCollection<CqModifierChoice> CqModifiers { get; } = new(CqModifierChoice.All());
@@ -571,7 +571,7 @@ public sealed partial class OperateViewModel : ObservableObject
         var now = _now();
         CqText = s.CallingCq ? Loc.T("Stop CQ") : Loc.T("Call CQ");
         AutoCallOn = s.AutoCall;
-        AutoCallText = s.AutoCall ? Loc.T("Stop auto-call") : "Auto-call";
+        AutoCallText = s.AutoCall ? Loc.T("Stop auto-call") : Loc.T("Auto-call");
         Transmitting = s.Transmitting;
         Keyboard.Apply(s);
         ContestBar.Apply(s.Contest);

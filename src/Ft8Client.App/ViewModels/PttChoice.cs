@@ -16,13 +16,14 @@ namespace Ft8Client.App.ViewModels;
 public sealed record PttChoice(string Value, string Label)
 {
     /// <summary>The choices, CAT first.</summary>
-    public static IReadOnlyList<PttChoice> All { get; } =
-    [
+    public static IReadOnlyList<PttChoice> All => _all.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<PttChoice>> _all = new(() => [
         new("cat", Loc.T("CAT command (most radios with USB)")),
         new("rts", Loc.T("RTS line on a serial port")),
         new("dtr", Loc.T("DTR line on a serial port")),
         new("vox", Loc.T("VOX (the radio keys on audio)")),
-    ];
+    ]);
 
     /// <inheritdoc />
     public override string ToString() => Label;

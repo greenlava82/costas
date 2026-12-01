@@ -82,7 +82,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             WavelogUpload = host.Cloudlog.UploadNowAsync,
             WavelogState = host.Cloudlog.LogState,
             WavelogLastDownload = () => host.Cloudlog.LastDownloadUtc,
-            SendToLoggers = q => host.Udp?.Resend(q) ?? "Sending to other programs is not available.",
+            SendToLoggers = q => host.Udp?.Resend(q) ?? Loc.T("Sending to other programs is not available."),
             ExportOptionsChanged = (ascii, leaveOut) => host.Settings.Update(s =>
             {
                 s.LogExport.PlainAscii = ascii;
@@ -258,7 +258,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     /// <summary>Red bar text while the radio is keyed.</summary>
     [ObservableProperty]
-    public partial string OnAirText { get; set; } = "ON AIR";
+    public partial string OnAirText { get; set; } = Loc.T("ON AIR");
 
     /// <summary>Yellow bar: no working radio (and not transmitting).</summary>
     [ObservableProperty]

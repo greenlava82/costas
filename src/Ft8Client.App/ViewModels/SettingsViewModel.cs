@@ -126,7 +126,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             : Loc.T("Windows Focus Assist and your desktop's Do Not Disturb hold them back, as they do for any program.");
         var km = s.Hunt.NearbyKm;
         HuntNearby = (s.Appearance.Units == "km" ? km : (int)Math.Round(GreatCircleMiles(km))).ToString(CultureInfo.InvariantCulture);
-        HuntNearbyUnit = s.Appearance.Units == "km" ? "km" : "miles";
+        HuntNearbyUnit = s.Appearance.Units == "km" ? "km" : Loc.N("miles");
         HuntBand = HuntBands[0];
         HuntKind = HuntKinds[0];
         KeepCqCallers = KeepChoiceFor(s.Ranking.KeepCqCallersMinutes);
@@ -1049,11 +1049,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     private static double GreatCircleMiles(int km) => Core.Geo.GreatCircle.ToMiles(km);
 
     /// <summary>Choices for when a station worked on this band and mode counts as new again, with their days (0 never).</summary>
-    public static readonly IReadOnlyList<(string Text, int Days)> NewAgainChoices =
-    [
+    public static IReadOnlyList<(string Text, int Days)> NewAgainChoices => _newAgainChoices.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<(string Text, int Days)>> _newAgainChoices = new(() => [
         (Loc.T("Never (any contact makes it a repeat)"), 0), (Loc.T("After 7 days"), 7), (Loc.T("After 30 days"), 30), (Loc.T("After 90 days"), 90),
         (Loc.T("After 6 months"), 182), (Loc.T("After 1 year"), 365), (Loc.T("After 2 years"), 730), (Loc.T("After 5 years"), 1826),
-    ];
+    ]);
 
     /// <summary>The new-again choices as shown.</summary>
     public IReadOnlyList<string> NewAgainAfterChoices { get; } = NewAgainChoices.Select(c => c.Text).ToList();
@@ -1078,11 +1079,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Choices for how long a CQ caller stays in Next in line after it was last heard, with their minutes.</summary>
-    public static readonly IReadOnlyList<(string Text, int Minutes)> KeepCqChoices =
-    [
+    public static IReadOnlyList<(string Text, int Minutes)> KeepCqChoices => _keepCqChoices.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<(string Text, int Minutes)>> _keepCqChoices = new(() => [
         (Loc.T("Only while heard every slot"), 0), (Loc.T("1 minute"), 1), (Loc.T("2 minutes"), 2), (Loc.T("3 minutes"), 3), (Loc.T("5 minutes"), 5),
         (Loc.T("10 minutes"), 10), (Loc.T("15 minutes"), 15),
-    ];
+    ]);
 
     /// <summary>The keep-listed choices as shown.</summary>
     public IReadOnlyList<string> KeepCqCallersChoices { get; } = KeepCqChoices.Select(c => c.Text).ToList();
@@ -1206,7 +1208,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Why Club Log uploads cannot run in this build, or blank.</summary>
     public string ClubLogBuildNote => AppHost.ClubLogApiKey is null
-        ? "This build of Costas has no Club Log application key, so it cannot upload to Club Log. Release builds have one."
+        ? Loc.T("This build of Costas has no Club Log application key, so it cannot upload to Club Log. Release builds have one.")
         : string.Empty;
 
     /// <summary>Upload each new contact to Wavelog/Cloudlog.</summary>
@@ -1687,7 +1689,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         var shortId = id is { Length: >= 8 } ? id[..8] : id;
         TestReportStatus = outcome switch
         {
-            CrashReportTestOutcome.Sent => $"Sent (report {shortId}). In Sentry it shows under Issues as CrashReportTestException.",
+            CrashReportTestOutcome.Sent => Loc.F("Sent (report {0}). In Sentry it shows under Issues as CrashReportTestException.", shortId),
             CrashReportTestOutcome.Waiting => Loc.F("This computer is offline: the test report ({0}) waits and goes out when it is back online.", shortId),
             CrashReportTestOutcome.Off => Loc.T("Not sent: crash reports are switched off."),
             _ => Loc.T("Crash reports start when Costas opens with the box ticked. Save, restart Costas, then try again."),

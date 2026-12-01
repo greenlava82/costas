@@ -365,7 +365,7 @@ public sealed class AppHost : IAsyncDisposable
         var settings = new AppSettingsAccessor(store, store.Load());
         if (store.LoadProblem is { } settingsProblem) Log.Warning("{Problem}", settingsProblem);
         // The app's text language, before any text is made: it is read once, so a change in Settings takes a restart.
-        Loc.Use(Translations.Load(UiLanguage.Resolve(settings.Current.Appearance.Language, SystemLanguage.Code())));
+        Loc.UseAtStart(Translations.Load(UiLanguage.Resolve(settings.Current.Appearance.Language, SystemLanguage.Code())));
         // Before anything else can fail, so a crash while starting is reported too. Simulation is known for sure only
         // once the host has read its plan; until then the command line says.
         AppHost? started = null;

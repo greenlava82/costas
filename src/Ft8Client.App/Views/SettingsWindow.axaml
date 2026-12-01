@@ -602,7 +602,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0" IsEnabled="{Binding HuntAllBands}">
                   <TextBlock Text="{l:Tr 'Count receivers within'}" VerticalAlignment="Center" />
                   <TextBox Text="{Binding HuntNearby}" Width="70" AutomationProperties.Name="{l:Tr 'Distance'}" />
-                  <TextBlock Text="{Binding HuntNearbyUnit}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding HuntNearbyUnit, Converter={x:Static l:TrConverter.Instance}}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Classes="help" Text="{l:Tr 'Countries and calls on your list are followed on every band in PSK Reporter\'s live feed. An alert needs a receiver this close to you to have heard the station in the last 15 minutes, so the station is likely workable from here. States and grids are only matched in your own decodes. Needs PSK Reporter\'s live feed (PSK Reporter page).'}" />
               </StackPanel>

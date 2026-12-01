@@ -205,7 +205,7 @@ public sealed partial class SetupViewModel : ObservableObject
     public partial int Step { get; set; }
 
     /// <summary>"Next" or "Finish".</summary>
-    public string NextText => Step == 5 ? "Finish" : "Next";
+    public string NextText => Step == 5 ? Loc.T("Finish") : Loc.T("Next");
 
     /// <summary>Back is available.</summary>
     public bool CanBack => Step > 0;

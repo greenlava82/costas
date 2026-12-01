@@ -27,8 +27,9 @@ public sealed record AppSkin(string Id, string Name, string Description, SkinPal
     };
     public string PreviewTitle => StyleResource is null ? Loc.T("Next in line") : Id == "vintage" ? Loc.T("Receiver dial") : Loc.T("DIAL FREQUENCY");
 
-    public static IReadOnlyList<AppSkin> All { get; } =
-    [
+    public static IReadOnlyList<AppSkin> All => _all.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<AppSkin>> _all = new(() => [
         new("classic", "Classic", Loc.T("The original neutral surfaces and your system accent. Preview shows the default blue accent."),
             new("#F3F3F3", "#FFFFFF", "#E0E0E0", "#D1D1D1", "#1A1A1A", "#5F5F5F", "#005FB8", "#005FB8", "#E5F1FB", "#EBEBEB"),
             new("#202020", "#2B2B2B", "#3A3A3A", "#4A4A4A", "#F2F2F2", "#AAAAAA", "#005FB8", "#A6D8FF", "#1F3A55", "#353535")),
@@ -65,7 +66,7 @@ public sealed record AppSkin(string Id, string Name, string Description, SkinPal
             new("#F6E9E5", "#FDF6F4", "#DDBDB5", "#B98B81", "#3F0703", "#76271F", "#A51C12", "#8E1810", "#F0CFC6", "#EBD3CC"),
             new("#080404", "#140807", "#6E2219", "#A0372B", "#FF6B57", "#E0503F", "#D93A2B", "#FF8C75", "#4D1510", "#3A120D"),
             "Darkroom.axaml"),
-    ];
+    ]);
 
     /// <summary>Old settings and unrecognized IDs retain the original appearance.</summary>
     public static AppSkin Find(string? id) => All.FirstOrDefault(s => s.Id == id) ?? All[0];

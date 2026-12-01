@@ -8,6 +8,7 @@
 
 
 using System.Collections.Concurrent;
+using Ft8Client.App.Localization;
 using Ft8Client.App.Engine;
 using Ft8Client.Core;
 using Ft8Client.Core.Mqtt;
@@ -480,7 +481,7 @@ public sealed class MqttService : IAsyncDisposable
             if (!_allowed || !o.Enabled || string.IsNullOrWhiteSpace(o.Host))
             {
                 await StopPublisherAsync().ConfigureAwait(false);
-                _session.SetService(ServiceNames.Mqtt, ServiceStatus.Off(!_allowed ? "MQTT off in simulation" : "MQTT publishing off"));
+                _session.SetService(ServiceNames.Mqtt, ServiceStatus.Off(!_allowed ? Loc.T("MQTT off in simulation") : Loc.T("MQTT publishing off")));
                 return;
             }
             // The station id and client id are fixed the first time publishing is turned on, then kept.
@@ -520,7 +521,7 @@ public sealed class MqttService : IAsyncDisposable
             if (_topics is not null && _topics != topics) _removeDiscovery = false; // a different device now
             _topics = topics;
             _discovery = o.HomeAssistantDiscovery;
-            _session.SetService(ServiceNames.Mqtt, new ServiceStatus(ServiceHealth.Degraded, $"Connecting to {broker}", _clock.UtcNow));
+            _session.SetService(ServiceNames.Mqtt, new ServiceStatus(ServiceHealth.Degraded, Loc.F("Connecting to {0}", broker), _clock.UtcNow));
             var publisher = new MqttPublisher(broker, topics, CurrentWithDiscovery);
             publisher.StatusChanged += status => _session.SetService(ServiceNames.Mqtt, status);
             _publisher = publisher;
@@ -540,7 +541,7 @@ public sealed class MqttService : IAsyncDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Serilog.Log.Warning("MQTT publishing could not be set up: {Reason}", ex.Message);
-            _session.SetService(ServiceNames.Mqtt, new ServiceStatus(ServiceHealth.Down, "MQTT publishing could not start", _clock.UtcNow));
+            _session.SetService(ServiceNames.Mqtt, new ServiceStatus(ServiceHealth.Down, Loc.T("MQTT publishing could not start"), _clock.UtcNow));
         }
         finally
         {

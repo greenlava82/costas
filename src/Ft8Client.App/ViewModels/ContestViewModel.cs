@@ -180,7 +180,10 @@ public sealed partial class ContestViewModel : ObservableObject
                 var dx = worked.Where(m => m.StartsWith("DX ", StringComparison.Ordinal)).Select(m => m[3..]).ToList();
                 var states = worked.Count(m => ContestTables.UsStates.Contains(m) || m == "DC");
                 var provinces = worked.Count(m => ContestTables.CanadianAreas.Contains(m));
-                MultsDetail = $"{Count(states, "state")}, {Count(provinces, "province")}, {Count(dx.Count, "country", "countries")}";
+                MultsDetail = string.Join(", ",
+                    (states == 1 ? Loc.F("{0} state", states) : Loc.F("{0} states", states)),
+                    (provinces == 1 ? Loc.F("{0} province", provinces) : Loc.F("{0} provinces", provinces)),
+                    (dx.Count == 1 ? Loc.F("{0} country", dx.Count) : Loc.F("{0} countries", dx.Count)));
                 MultsNote = dx.Count == 0 ? Loc.T("DX countries: none yet") : Loc.F("DX countries: {0} ({1})", dx.Count, string.Join(", ", dx));
                 break;
             case ContestId.WwDigi:
@@ -233,8 +236,6 @@ public sealed partial class ContestViewModel : ObservableObject
             : here is not null ? Loc.F("{0}: dupe, already worked on {1} at {2}.", q, _band, here.Time)
             : Loc.F("{0}: worked on {1}, not on {2}. Go ahead.", q, string.Join(", ", exact.Select(r => r.Band).Distinct()), _band);
     }
-
-    private static string Count(int n, string one, string? many = null) => $"{n} {(n == 1 ? one : many ?? one + "s")}";
 
     private static int BandOrder(string band) =>
         int.TryParse(band.TrimEnd('m', 'c'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var m) ? -m : 0;

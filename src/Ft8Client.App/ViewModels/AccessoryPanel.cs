@@ -82,7 +82,7 @@ public sealed record AccessoryPanel(
         FlexAmpState.TransmitA or FlexAmpState.TransmitB => Loc.T("Transmitting"),
         FlexAmpState.Fault => Loc.T("Fault"),
         FlexAmpState.PowerUp => Loc.T("Starting"),
-        FlexAmpState.SelfCheck => "Self-check",
+        FlexAmpState.SelfCheck => Loc.T("Self-check"),
         _ => Loc.T("Unknown"),
     };
 }

@@ -36,7 +36,7 @@ public sealed class RawLineViewModel
         var time = DateTime.SpecifyKind(slotUtc, DateTimeKind.Utc).ToString(keyboard ? "HH:mm" : "HH:mm:ss", CultureInfo.InvariantCulture);
         var heard = lines.Where(l => !l.Transmitted).ToList();
         var parts = new List<string>();
-        if (heard.Count > 0) parts.Add(keyboard ? (heard.Count == 1 ? "1 line" : $"{heard.Count} lines") : heard.Count == 1 ? "1 decode" : $"{heard.Count} decodes");
+        if (heard.Count > 0) parts.Add(keyboard ? (heard.Count == 1 ? Loc.T("1 line") : Loc.F("{0} lines", heard.Count)) : heard.Count == 1 ? Loc.T("1 decode") : Loc.F("{0} decodes", heard.Count));
         var cq = heard.Count(l => l.IsCq);
         if (cq > 0) parts.Add($"{cq} CQ");
         var toMe = heard.Count(l => l.ToMe);

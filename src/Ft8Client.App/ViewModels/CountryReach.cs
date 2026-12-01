@@ -42,5 +42,6 @@ public static class CountryReach
     /// <summary>Every country on its own line with its count, best report and farthest station, for a tooltip.</summary>
     public static string Tip(IReadOnlyList<CountryReachRowViewModel> rows) =>
         string.Join(Environment.NewLine, rows.Select(r =>
-            $"{r.Country}: {r.Stations} {(r.Stations == 1 ? "station" : "stations")} · best {r.Best} from {r.BestCall} · farthest {r.FarthestCall}, {r.Farthest}"));
+            (r.Stations == 1 ? Loc.F("{0}: {1} station · best {2} from {3} · farthest {4}, {5}", r.Country, r.Stations, r.Best, r.BestCall, r.FarthestCall, r.Farthest) : Loc.F("{0}: {1} stations · best {2} from {3} · farthest {4}, {5}",
+                r.Country, r.Stations, r.Best, r.BestCall, r.FarthestCall, r.Farthest))));
 }

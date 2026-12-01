@@ -21,7 +21,7 @@ public sealed class SummaryViewModel
 {
     private static readonly IReadOnlyDictionary<string, string> ContinentNames = new Dictionary<string, string>
     {
-        ["NA"] = "N. Am.", ["EU"] = "Europe", ["AS"] = "Asia", ["OC"] = "Oceania", ["SA"] = "S. Am.", ["AF"] = "Africa",
+        ["NA"] = Loc.N("N. Am."), ["EU"] = Loc.N("Europe"), ["AS"] = Loc.N("Asia"), ["OC"] = Loc.N("Oceania"), ["SA"] = Loc.N("S. Am."), ["AF"] = Loc.N("Africa"),
     };
 
     /// <summary>
@@ -47,7 +47,7 @@ public sealed class SummaryViewModel
                 : Loc.F("{0} stations read in the last three minutes · ", keyboardActivity[^1].Decodes)
                   + Loc.F("{0} per three minutes over the past hour", Math.Round(keyboardActivity.Average(a => a.Decodes)).ToString(CultureInfo.InvariantCulture));
         var max = Math.Max(1, s.HeardFrom.Values.DefaultIfEmpty(0).Max());
-        Continents = BandSummary.ContinentOrder.Select(c => new ContinentBar(ContinentNames[c], s.HeardFrom.GetValueOrDefault(c),
+        Continents = BandSummary.ContinentOrder.Select(c => new ContinentBar(Loc.T(ContinentNames[c]), s.HeardFrom.GetValueOrDefault(c),
             48.0 * s.HeardFrom.GetValueOrDefault(c) / max, c)).ToList();
         StripTitle = Loc.F("{0} now", band);
         LogLine = Loc.F("{0} countries · {1}/50 states · {2} grids", s.LogCountriesWorked, s.StatesWorked, s.GridsWorked);
