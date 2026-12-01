@@ -1,4 +1,3 @@
-using Ft8Client.App.Localization;
 // Costas - a station-centric FT8/FT4 client.
 // Copyright (C) 2026 Costas contributors
 //
@@ -6,6 +5,8 @@ using Ft8Client.App.Localization;
 // GNU General Public License as published by the Free Software Foundation, either version 3 of the
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
+
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
