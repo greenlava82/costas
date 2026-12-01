@@ -13,6 +13,7 @@ using Ft8Client.Core;
 using Ft8Client.App.Services;
 using Ft8Client.Data.Secrets;
 using Ft8Client.Rig;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -48,35 +49,35 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         void Add(string k, string v) => Rows.Add(new DiagRow(k, v));
         Add("Version", $"{AppInfo.ProductName} {AppInfo.Version}");
         Add("Mode", _host.Simulating ? "Simulation" : "Live");
-        Add("Data folder", _host.Paths.Root);
-        Add("jt9", _host.Jt9Path ?? "not found");
+        Add(Loc.T("Data folder"), _host.Paths.Root);
+        Add("jt9", _host.Jt9Path ?? Loc.T("not found"));
         if (_host.Decoder is { } dec)
         {
-            Add("jt9 runs", dec.Description);
-            Add("jt9 starts", dec.ProcessStarts.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Add(Loc.T("jt9 runs"), dec.Description);
+            Add(Loc.T("jt9 starts"), dec.ProcessStarts.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
-        Add("Decode time, last slot", $"{s.LastDecodeTime.TotalSeconds:0.00} s");
-        Add("Median DT, last slot", s.MedianDt is { } dt ? $"{dt:+0.00;-0.00} s" : "—");
-        Add("Clock correction", Core.Time.ClockCorrection.Text(_host.CorrectedClock.Correction));
-        Add("PC clock offset (SNTP)", _host.Sntp is { } n ? $"{n.Offset.TotalSeconds:+0.000;-0.000} s (round trip {n.RoundTrip.TotalMilliseconds:0} ms)" : "not measured");
-        Add("Audio dropouts", _host.Pump?.Dropouts.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—");
-        Add("Input level", _host.Pump is { } p ? $"{p.LevelDbfs:0} dBFS" : "—");
+        Add(Loc.T("Decode time, last slot"), $"{s.LastDecodeTime.TotalSeconds:0.00} s");
+        Add(Loc.T("Median DT, last slot"), s.MedianDt is { } dt ? $"{dt:+0.00;-0.00} s" : "—");
+        Add(Loc.T("Clock correction"), Core.Time.ClockCorrection.Text(_host.CorrectedClock.Correction));
+        Add(Loc.T("PC clock offset (SNTP)"), _host.Sntp is { } n ? Loc.F("{0:+0.000;-0.000} s (round trip {1:0} ms)", n.Offset.TotalSeconds, n.RoundTrip.TotalMilliseconds) : Loc.T("not measured"));
+        Add(Loc.T("Audio dropouts"), _host.Pump?.Dropouts.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—");
+        Add(Loc.T("Input level"), _host.Pump is { } p ? Loc.F("{0:0} dBFS", p.LevelDbfs) : "—");
         if (_host.Rig is RigctldRig r)
         {
             Add("rigctld", r.ProcessRunning ? "running" : "stopped");
-            Add("rigctld restarts", r.Restarts.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            Add("CAT round trip", $"{r.LastRoundTrip.TotalMilliseconds:0} ms");
+            Add(Loc.T("rigctld restarts"), r.Restarts.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Add(Loc.T("CAT round trip"), Loc.F("{0:0} ms", r.LastRoundTrip.TotalMilliseconds));
         }
         else
         {
             Add("Radio", _host.Rig.Name);
         }
-        Add("Transmit meters, last transmission", TxMeterText.Summary(s.TxMeters));
-        foreach (var (name, st) in s.Services) Add($"Status: {name}", $"{st.Health} · {st.Message}");
-        Add("Upload queue", _host.Uploads.Count().ToString(System.Globalization.CultureInfo.InvariantCulture));
-        Add("Contacts in log", _host.Qsos.Count().ToString(System.Globalization.CultureInfo.InvariantCulture));
-        Add("Country file", _host.Countries.Version);
-        Add("Credential store", _host.Secrets.IsPersistent ? "system" : "memory only");
+        Add(Loc.T("Transmit meters, last transmission"), TxMeterText.Summary(s.TxMeters));
+        foreach (var (name, st) in s.Services) Add(Loc.F("Status: {0}", name), $"{st.Health} · {st.Message}");
+        Add(Loc.T("Upload queue"), _host.Uploads.Count().ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add(Loc.T("Contacts in log"), _host.Qsos.Count().ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add(Loc.T("Country file"), _host.Countries.Version);
+        Add(Loc.T("Credential store"), _host.Secrets.IsPersistent ? "system" : Loc.T("memory only"));
         CatLog.Refresh();
     }
 
@@ -88,6 +89,6 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         var secrets = SecretNames.All(_host.Settings.Current.Profiles.Select(p => p.Id))
             .Select(_host.Secrets.Get).Where(v => v is not null).Select(v => v!).ToList();
         DiagnosticsBundle.Write(path, _host.Paths.Settings, _host.Paths.Logs, Rows.Select(r => (r.Key, r.Value)), secrets, _host.Rig.Trace?.Text());
-        Message = $"Saved {path}";
+        Message = Loc.F("Saved {0}", path);
     }
 }

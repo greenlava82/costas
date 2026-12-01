@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Ft8Client.Core.Services;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -39,5 +40,5 @@ public static class StatusLights
 
     /// <summary>The tooltip and screen-reader name: every light, one per line.</summary>
     public static string Tip(IReadOnlyList<IndicatorViewModel> indicators) =>
-        indicators.Count == 0 ? "Connections" : string.Join(Environment.NewLine, indicators.Select(i => i.Text));
+        indicators.Count == 0 ? Loc.T("Connections") : string.Join(Environment.NewLine, indicators.Select(i => i.Text));
 }

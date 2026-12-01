@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using Ft8Client.Core.Encoding;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Time;
@@ -101,13 +102,13 @@ public static class OutgoingMessages
     {
         var mod = Modifier(s.CqModifier);
         if (mod.Length > 0 && !MessageParser.IsCqModifier(mod))
-            return $"The CQ modifier \"{mod}\" must be 1 to 4 letters (such as DX or POTA) or 1 to 3 digits.";
+            return Loc.F("The CQ modifier \"{0}\" must be 1 to 4 letters (such as DX or POTA) or 1 to 3 digits.", mod);
 
         var me = Callsign.Normalize(myCall);
         if (Callsign.IsValid(me))
         {
             if (IsCompound(me) && (mod.Length > 0 || s.Contest != Contests.ContestId.None))
-                return $"A compound call such as {me} is sent as plain \"CQ {me}\": FT8 has no room for a CQ modifier or a contest exchange with it.";
+                return Loc.F("A compound call such as {0} is sent as plain \"CQ {1}\": FT8 has no room for a CQ modifier or a contest exchange with it.", me, me);
             var grid = Grid.Grid4(myGrid) ?? string.Empty;
             // Every message of a contact, with a standard call on the other side, must go out exactly as shown.
             const string dx = "K1ABC";
@@ -118,16 +119,16 @@ public static class OutgoingMessages
                      })
             {
                 var enc = FtxEncoder.Encode(m, Mode.Ft8);
-                if (!enc.Ok) return m.StartsWith("CQ ", StringComparison.Ordinal) ? $"Your CQ \"{m}\" cannot be sent: {enc.Error}" : $"Your message \"{m}\" cannot be sent: {enc.Error}";
+                if (!enc.Ok) return m.StartsWith("CQ ", StringComparison.Ordinal) ? Loc.F("Your CQ \"{0}\" cannot be sent: {1}", m, enc.Error) : Loc.F("Your message \"{0}\" cannot be sent: {1}", m, enc.Error);
             }
         }
 
         if (FreeTextAfter(s) is not { } f) return null;
-        if (f.Length > MaxFreeText) return $"The free text can be at most {MaxFreeText} characters; \"{f}\" has {f.Length}.";
+        if (f.Length > MaxFreeText) return Loc.F("The free text can be at most {0} characters; \"{1}\" has {2}.", MaxFreeText, f, f.Length);
         if (MessageParser.Parse(f).Kind != MessageKind.FreeText)
-            return $"The free text \"{f}\" would be read as a standard message. Leave out callsigns and grids.";
+            return Loc.F("The free text \"{0}\" would be read as a standard message. Leave out callsigns and grids.", f);
         var e = FtxEncoder.Encode(f, Mode.Ft8);
-        return e.Ok ? null : $"The free text \"{f}\" cannot be sent: {e.Error}";
+        return e.Ok ? null : Loc.F("The free text \"{0}\" cannot be sent: {1}", f, e.Error);
     }
 
     private static string Bare(string call) => call.Length > 2 && call[0] == '<' && call[^1] == '>' ? call[1..^1] : call;

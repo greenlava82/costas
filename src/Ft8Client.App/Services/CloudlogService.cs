@@ -14,6 +14,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Secrets;
 using Ft8Client.Integrations.Cloudlog;
 using Ft8Client.Integrations.Net;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -35,24 +36,24 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
         bool upload, CancellationToken ct, bool download = false)
     {
         if (await client.TokenAsync(site, key, ct).ConfigureAwait(false) is not { } token)
-            return ($"{site.Host} did not accept that token (expired or revoked), or is not Wavelog 3.1 or later at that address.", []);
+            return (Loc.F("{0} did not accept that token (expired or revoked), or is not Wavelog 3.1 or later at that address.", site.Host), []);
         var rights = (token.CanRead, token.CanWrite) switch
         {
-            (true, true) => "can read and upload contacts",
-            (false, true) => "can upload contacts",
-            (true, false) => "can read contacts but not upload them",
-            _ => "cannot read or upload contacts",
+            (true, true) => Loc.T("can read and upload contacts"),
+            (false, true) => Loc.T("can upload contacts"),
+            (true, false) => Loc.T("can read contacts but not upload them"),
+            _ => Loc.T("cannot read or upload contacts"),
         };
-        var name = token.Name.Length > 0 ? $"Token \"{token.Name}\"" : "The token";
-        var message = $"{site.Host} accepted the v2 token. {name} {rights}"
-            + (token.ExpiresAt is { } at ? $", until {at:yyyy-MM-dd}." : ".");
-        if (upload && !token.CanWrite) message += " Uploads need the qso:write scope: add it to the token in Wavelog.";
-        if (download && !token.CanRead) message += " Downloading needs the qso:read scope: add it to the token in Wavelog.";
-        if (!token.CanListStations) return (message + " It cannot list station locations (no station:read scope): type the station id.", []);
+        var name = token.Name.Length > 0 ? Loc.F("Token \"{0}\"", token.Name) : Loc.T("The token");
+        var message = Loc.F("{0} accepted the v2 token. {1} {2}", site.Host, name, rights)
+            + (token.ExpiresAt is { } at ? Loc.F(", until {0:yyyy-MM-dd}.", at) : ".");
+        if (upload && !token.CanWrite) message += Loc.T(" Uploads need the qso:write scope: add it to the token in Wavelog.");
+        if (download && !token.CanRead) message += Loc.T(" Downloading needs the qso:read scope: add it to the token in Wavelog.");
+        if (!token.CanListStations) return (message + Loc.T(" It cannot list station locations (no station:read scope): type the station id."), []);
         var stations = await client.StationsAsync(site, key, ct).ConfigureAwait(false);
-        if (stations is null) return (message + " Listing the station locations failed: type the station id.", []);
-        if (stations.Count == 0) return (message + " The account has no station locations yet.", []);
-        return (message + $" {stations.Count} station location{(stations.Count == 1 ? "" : "s")}: pick the one for this callsign.", stations);
+        if (stations is null) return (message + Loc.T(" Listing the station locations failed: type the station id."), []);
+        if (stations.Count == 0) return (message + Loc.T(" The account has no station locations yet."), []);
+        return (message + (stations.Count == 1 ? Loc.T(" 1 station location: pick the one for this callsign.") : Loc.F(" {0} station locations: pick the one for this callsign.", stations.Count)), stations);
     }
 
     private readonly CancellationTokenSource _cts = new();
@@ -68,17 +69,17 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
     public async Task<(string Message, IReadOnlyList<CloudlogStation> Stations)> TestAsync(string url, string key, CancellationToken ct, bool upload = false,
         bool download = false)
     {
-        if (!uploadsAllowed) return ("Wavelog/Cloudlog is off in simulation.", []);
-        if (CloudlogClient.SiteUrl(url) is not { } site) return ("Enter your logbook's web address, such as https://log.example.com.", []);
-        if (string.IsNullOrWhiteSpace(key)) return ("Enter an API key from your logbook (Account › API keys, read and write).", []);
+        if (!uploadsAllowed) return (Loc.T("Wavelog/Cloudlog is off in simulation."), []);
+        if (CloudlogClient.SiteUrl(url) is not { } site) return (Loc.T("Enter your logbook's web address, such as https://log.example.com."), []);
+        if (string.IsNullOrWhiteSpace(key)) return (Loc.T("Enter an API key from your logbook (Account › API keys, read and write)."), []);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _cts.Token);
         using var http = HttpFactory.Create(settings.Current.Profile.Callsign, handler);
         var client = new CloudlogClient(http);
         if (CloudlogClient.ApiFor(key) == WavelogApi.V2) return await TestV2Async(client, site, key.Trim(), upload, linked.Token, download).ConfigureAwait(false);
         var stations = await client.StationsAsync(site, key.Trim(), linked.Token).ConfigureAwait(false);
-        if (stations is null) return ($"{site.Host} did not accept that key, or has no Wavelog/Cloudlog API at that address.", []);
-        if (stations.Count == 0) return ($"{site.Host} accepted the key, but the account has no station locations yet.", []);
-        return ($"{site.Host} accepted the key: {stations.Count} station location{(stations.Count == 1 ? "" : "s")}. Pick the one for this callsign.", stations);
+        if (stations is null) return (Loc.F("{0} did not accept that key, or has no Wavelog/Cloudlog API at that address.", site.Host), []);
+        if (stations.Count == 0) return (Loc.F("{0} accepted the key, but the account has no station locations yet.", site.Host), []);
+        return (stations.Count == 1 ? Loc.F("{0} accepted the key: 1 station location. Pick the one for this callsign.", site.Host) : Loc.F("{0} accepted the key: {1} station locations. Pick the one for this callsign.", site.Host, stations.Count), stations);
     }
 
     /// <summary>Raised after a Wavelog download changed the local log, so worked-before is rebuilt.</summary>
@@ -125,9 +126,9 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
         var key = secrets.Get(SecretNames.CloudlogKey(profile.Id))?.Trim();
         var site = CloudlogClient.SiteUrl(options.Url);
         var stationId = options.StationId.Trim();
-        if (!uploadsAllowed) return "Wavelog is not used in simulation.";
-        if (!options.DownloadForWorked) return "Downloading is off: tick Download my Wavelog log for worked-before in Settings › Logbooks › Wavelog / Cloudlog.";
-        if (site is null || string.IsNullOrEmpty(key) || stationId.Length == 0) return "Set the logbook address, API key and station in Settings.";
+        if (!uploadsAllowed) return Loc.T("Wavelog is not used in simulation.");
+        if (!options.DownloadForWorked) return Loc.T("Downloading is off: tick Download my Wavelog log for worked-before in Settings › Logbooks › Wavelog / Cloudlog.");
+        if (site is null || string.IsNullOrEmpty(key) || stationId.Length == 0) return Loc.T("Set the logbook address, API key and station in Settings.");
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _cts.Token);
         await _pass.WaitAsync(linked.Token).ConfigureAwait(false);
         try
@@ -135,7 +136,7 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
             _downloadDueUtc = DateTime.MinValue;
             await DownloadIfDueAsync(profile.Id, profile.Callsign, site, key, stationId, linked.Token).ConfigureAwait(false);
             if (_downloadStatus is { } s) session.SetService(ServiceNames.Cloudlog, s);
-            return (_downloadStatus?.Message ?? "Nothing downloaded") + ".";
+            return (_downloadStatus?.Message ?? Loc.T("Nothing downloaded")) + ".";
         }
         finally
         {
@@ -151,9 +152,9 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
         var key = secrets.Get(SecretNames.CloudlogKey(profile.Id))?.Trim();
         var site = CloudlogClient.SiteUrl(options.Url);
         var stationId = options.StationId.Trim();
-        if (!uploadsAllowed) return "Wavelog/Cloudlog is not used in simulation.";
-        if (!options.UploadOnComplete) return "Uploading is off: tick Upload each new contact in Settings › Logbooks › Wavelog / Cloudlog.";
-        if (site is null || string.IsNullOrEmpty(key) || stationId.Length == 0) return "Set the logbook address, API key and station in Settings.";
+        if (!uploadsAllowed) return Loc.T("Wavelog/Cloudlog is not used in simulation.");
+        if (!options.UploadOnComplete) return Loc.T("Uploading is off: tick Upload each new contact in Settings › Logbooks › Wavelog / Cloudlog.");
+        if (site is null || string.IsNullOrEmpty(key) || stationId.Length == 0) return Loc.T("Set the logbook address, API key and station in Settings.");
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _cts.Token);
         await _pass.WaitAsync(linked.Token).ConfigureAwait(false);
         try
@@ -164,12 +165,12 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
             var sent = await worker.ProcessDueAsync(profile.Id, profile.Callsign, site, key, stationId, linked.Token).ConfigureAwait(false);
             if (worker.Status.Health != ServiceHealth.Off) session.SetService(ServiceNames.Cloudlog, worker.Status);
             if (worker.Status.Health is ServiceHealth.Down or ServiceHealth.Degraded) return worker.Status.Message + ".";
-            return sent == 0 ? $"Nothing is waiting to upload to {site.Host}." : $"Uploaded {sent} contact{(sent == 1 ? "" : "s")} to {site.Host}.";
+            return sent == 0 ? Loc.F("Nothing is waiting to upload to {0}.", site.Host) : sent == 1 ? Loc.F("Uploaded 1 contact to {0}.", site.Host) : Loc.F("Uploaded {0} contacts to {1}.", sent, site.Host);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             // Never log the exception: a request carries the API key.
-            return "The upload failed; it will be tried again.";
+            return Loc.T("The upload failed; it will be tried again.");
         }
         finally
         {
@@ -209,12 +210,12 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
         if (!uploadsAllowed || (!options.UploadOnComplete && !options.DownloadForWorked))
         {
             _downloadFor = null;
-            session.SetService(ServiceNames.Cloudlog, ServiceStatus.Off(uploadsAllowed ? "Wavelog/Cloudlog off" : "Wavelog/Cloudlog off in simulation"));
+            session.SetService(ServiceNames.Cloudlog, ServiceStatus.Off(uploadsAllowed ? Loc.T("Wavelog/Cloudlog off") : Loc.T("Wavelog/Cloudlog off in simulation")));
             return;
         }
         if (site is null || string.IsNullOrEmpty(key) || stationId.Length == 0)
         {
-            session.SetService(ServiceNames.Cloudlog, new(ServiceHealth.Down, "Set the logbook address, API key and station in Settings", clock.UtcNow));
+            session.SetService(ServiceNames.Cloudlog, new(ServiceHealth.Down, Loc.T("Set the logbook address, API key and station in Settings"), clock.UtcNow));
             return;
         }
         ServiceStatus? upload = null;
@@ -227,14 +228,14 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
                 await worker.ProcessDueAsync(profile.Id, profile.Callsign, site, key, stationId, ct).ConfigureAwait(false);
                 upload = worker.Status.Health != ServiceHealth.Off ? worker.Status
                     : queue.All().Any(i => i.Target == CloudlogUploadService.Target && qsos.Get(i.QsoId)?.ProfileId == profile.Id)
-                        ? new(ServiceHealth.Degraded, "Wavelog/Cloudlog waiting to retry", clock.UtcNow)
-                        : new(ServiceHealth.Ok, $"{site.Host} ready", clock.UtcNow);
+                        ? new(ServiceHealth.Degraded, Loc.T("Wavelog/Cloudlog waiting to retry"), clock.UtcNow)
+                        : new(ServiceHealth.Ok, Loc.F("{0} ready", site.Host), clock.UtcNow);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception)
             {
                 // Never log the exception: a request carries the API key.
-                upload = new(ServiceHealth.Degraded, "Wavelog/Cloudlog upload failed; waiting to retry", clock.UtcNow);
+                upload = new(ServiceHealth.Degraded, Loc.T("Wavelog/Cloudlog upload failed; waiting to retry"), clock.UtcNow);
             }
         }
         if (options.DownloadForWorked) await DownloadIfDueAsync(profile.Id, profile.Callsign, site, key, stationId, ct).ConfigureAwait(false);
@@ -257,7 +258,7 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
         if (clock.UtcNow < _downloadDueUtc) return;
         if (CloudlogClient.ApiFor(key) != WavelogApi.V2)
         {
-            _downloadStatus = new(ServiceHealth.Down, "Downloading the Wavelog log needs a Wavelog v2 token (it starts wl2_)", clock.UtcNow);
+            _downloadStatus = new(ServiceHealth.Down, Loc.T("Downloading the Wavelog log needs a Wavelog v2 token (it starts wl2_)"), clock.UtcNow);
             _downloadDueUtc = clock.UtcNow + CloudlogUploadService.PermanentRetry;
             return;
         }
@@ -270,9 +271,10 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
             if (r.Error is null)
             {
                 _downloadStatus = new(ServiceHealth.Ok,
-                    r.Full ? $"Downloaded {r.Fetched:N0} contact{(r.Fetched == 1 ? "" : "s")} from {site.Host}"
-                    : r.Inserted > 0 ? $"{r.Inserted:N0} new contact{(r.Inserted == 1 ? "" : "s")} from {site.Host}"
-                    : $"{site.Host} log up to date", clock.UtcNow);
+                    r.Full ? (r.Fetched == 1 ? Loc.F("Downloaded 1 contact from {0}", site.Host) : Loc.F("Downloaded {0:N0} contacts from {1}", r.Fetched, site.Host))
+                    : r.Inserted == 1 ? Loc.F("1 new contact from {0}", site.Host)
+                    : r.Inserted > 0 ? Loc.F("{0:N0} new contacts from {1}", r.Inserted, site.Host)
+                    : Loc.F("{0} log up to date", site.Host), clock.UtcNow);
                 _downloadDueUtc = clock.UtcNow + DownloadEvery;
                 LastDownloadUtc = clock.UtcNow;
             }
@@ -288,7 +290,7 @@ public sealed class CloudlogService(Session session, AppSettingsAccessor setting
         catch (Exception)
         {
             // Never log the exception: a request carries the API key.
-            _downloadStatus = new(ServiceHealth.Degraded, "Wavelog download failed; waiting to retry", clock.UtcNow);
+            _downloadStatus = new(ServiceHealth.Degraded, Loc.T("Wavelog download failed; waiting to retry"), clock.UtcNow);
             _downloadDueUtc = clock.UtcNow + TimeSpan.FromMinutes(5);
         }
     }

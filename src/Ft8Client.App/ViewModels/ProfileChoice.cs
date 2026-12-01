@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.ViewModels;
 
 /// <summary>One entry in a remote user's "Operates as" list: a station profile, or none (whichever is in use).</summary>
@@ -14,7 +16,7 @@ namespace Ft8Client.App.ViewModels;
 public sealed record ProfileChoice(string? Id, string Label)
 {
     /// <summary>The entry for a user who operates as whichever profile is in use.</summary>
-    public const string NoneLabel = "The profile in use";
+    public static string NoneLabel => Loc.T("The profile in use");
 
     /// <inheritdoc />
     public override string ToString() => Label;

@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.ViewModels;
 
 /// <summary>A PTT method as Setup lists it.</summary>
@@ -14,13 +16,14 @@ namespace Ft8Client.App.ViewModels;
 public sealed record PttChoice(string Value, string Label)
 {
     /// <summary>The choices, CAT first.</summary>
-    public static IReadOnlyList<PttChoice> All { get; } =
-    [
-        new("cat", "CAT command (most radios with USB)"),
-        new("rts", "RTS line on a serial port"),
-        new("dtr", "DTR line on a serial port"),
-        new("vox", "VOX (the radio keys on audio)"),
-    ];
+    public static IReadOnlyList<PttChoice> All => _all.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<PttChoice>> _all = new(() => [
+        new("cat", Loc.T("CAT command (most radios with USB)")),
+        new("rts", Loc.T("RTS line on a serial port")),
+        new("dtr", Loc.T("DTR line on a serial port")),
+        new("vox", Loc.T("VOX (the radio keys on audio)")),
+    ]);
 
     /// <inheritdoc />
     public override string ToString() => Label;

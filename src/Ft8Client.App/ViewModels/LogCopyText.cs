@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using System.Globalization;
+using Ft8Client.App.Localization;
 using Ft8Client.App.Services;
 
 namespace Ft8Client.App.ViewModels;
@@ -16,25 +17,25 @@ public static class LogCopyText
 {
     /// <summary>The copy's file names, or a note when there is none yet.</summary>
     public static string Files(LogCopyStatus s) =>
-        s.Files.Count == 0 ? "No file yet: it is written once the log has a contact." : string.Join("\n", s.Files.Select(Path.GetFileName));
+        s.Files.Count == 0 ? Loc.T("No file yet: it is written once the log has a contact.") : string.Join("\n", s.Files.Select(Path.GetFileName));
 
     /// <summary>When the copy was last written, or why the last write failed and when it is tried again. Times are local.</summary>
     public static string Written(LogCopyStatus s)
     {
         if (s.Error is not null)
         {
-            var again = s.NextTryUtc is { } t ? $" Trying again at {Local(t)}." : " Trying again later.";
-            return $"Could not write the copy: {s.Error.TrimEnd('.')}.{again}"
-                   + (s.LastWrittenUtc is { } w ? $" Last written {Local(w)}." : string.Empty);
+            var again = s.NextTryUtc is { } t ? Loc.F(" Trying again at {0}.", Local(t)) : Loc.T(" Trying again later.");
+            return Loc.F("Could not write the copy: {0}.", s.Error.TrimEnd('.')) + again
+                   + (s.LastWrittenUtc is { } w ? Loc.F(" Last written {0}.", Local(w)) : string.Empty);
         }
-        return s.LastWrittenUtc is { } at ? $"Last written {Local(at)}." : "Not written yet; it is written a few seconds after Costas starts.";
+        return s.LastWrittenUtc is { } at ? Loc.F("Last written {0}.", Local(at)) : Loc.T("Not written yet; it is written a few seconds after Costas starts.");
     }
 
     /// <summary>The newest daily database copy, or a note when there is none.</summary>
     public static string Daily((string Path, DateTime WrittenUtc)? newest, bool simulating) =>
-        simulating ? "Daily copies of the database are not taken in simulation."
-        : newest is { } n ? $"Newest daily copy: {System.IO.Path.GetFileName(n.Path)}, {Local(n.WrittenUtc)}."
-        : "No daily copy yet: the first is taken shortly after Costas starts.";
+        simulating ? Loc.T("Daily copies of the database are not taken in simulation.")
+        : newest is { } n ? Loc.F("Newest daily copy: {0}, {1}.", System.IO.Path.GetFileName(n.Path), Local(n.WrittenUtc))
+        : Loc.T("No daily copy yet: the first is taken shortly after Costas starts.");
 
-    private static string Local(DateTime utc) => utc.ToLocalTime().ToString("d MMM yyyy HH:mm", CultureInfo.CurrentCulture);
+    private static string Local(DateTime utc) => Loc.Date(utc.ToLocalTime(), "d MMM yyyy HH:mm");
 }

@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels"
         xmlns:v="using:Ft8Client.App.Views"
@@ -16,7 +17,7 @@
     <StackPanel Margin="10,8,10,10" Spacing="8">
       <DockPanel>
         <Button DockPanel.Dock="Right" Content="⤢" Command="{Binding ExpandCommand}" Padding="8,2" Margin="8,0,0,0"
-                ToolTip.Tip="Open the full window" AutomationProperties.Name="Open the full window" />
+                ToolTip.Tip="{l:Tr 'Open the full window'}" AutomationProperties.Name="{l:Tr 'Open the full window'}" />
         <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="12" VerticalAlignment="Center"
                    Foreground="{Binding CountKind, Converter={x:Static v:Converters.KindBrush}}" />
         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -26,11 +27,11 @@
         </StackPanel>
       </DockPanel>
       <DockPanel MinHeight="30">
-        <Button DockPanel.Dock="Right" Content="Halt" Command="{Binding HaltCommand}" MinWidth="60" Margin="8,0,0,0"
-                AutomationProperties.Name="Halt transmit" ToolTip.Tip="Stop transmitting (Esc)"
+        <Button DockPanel.Dock="Right" Content="{l:Tr 'Halt'}" Command="{Binding HaltCommand}" MinWidth="60" Margin="8,0,0,0"
+                AutomationProperties.Name="{l:Tr 'Halt transmit'}" ToolTip.Tip="{l:Tr 'Stop transmitting (Esc)'}"
                 Classes="halt" Classes.onair="{Binding Transmitting}" />
-        <Button DockPanel.Dock="Right" Content="Call" Classes="accent" Command="{Binding CallTopCommand}" MinWidth="60" Margin="8,0,0,0"
-                IsVisible="{Binding HasTop}" AutomationProperties.Name="{Binding Call, StringFormat='Call {0}'}" />
+        <Button DockPanel.Dock="Right" Content="{l:Tr 'Call'}" Classes="accent" Command="{Binding CallTopCommand}" MinWidth="60" Margin="8,0,0,0"
+                IsVisible="{Binding HasTop}" AutomationProperties.Name="{Binding Call, StringFormat={l:Tr 'Call {0}'}}" />
         <Panel>
           <!-- Idle: the station at the top of the line. -->
           <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasTop}" VerticalAlignment="Center">
@@ -39,11 +40,11 @@
             <TextBlock Text="{Binding Why}" FontWeight="SemiBold" VerticalAlignment="Center"
                        Foreground="{Binding WhyKind, Converter={x:Static v:Converters.KindBrush}}" />
           </StackPanel>
-          <TextBlock Text="Nobody to call yet." Classes="secondary" IsVisible="{Binding Empty}" VerticalAlignment="Center" />
+          <TextBlock Text="{l:Tr 'Nobody to call yet.'}" Classes="secondary" IsVisible="{Binding Empty}" VerticalAlignment="Center" />
           <!-- In a contact: who, how far along, and the message on the air or being waited for. -->
           <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding InContact}" VerticalAlignment="Center">
             <TextBlock Text="{Binding Call}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <ItemsControl ItemsSource="{Binding Steps}" VerticalAlignment="Center" AutomationProperties.Name="Contact progress">
+            <ItemsControl ItemsSource="{Binding Steps}" VerticalAlignment="Center" AutomationProperties.Name="{l:Tr 'Contact progress'}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:StepViewModel">
@@ -63,7 +64,7 @@
         </Panel>
       </DockPanel>
       <!-- PSK and RTTY: the macro keys, where FT8 shows the step dots. The next step's key is in the accent colour. -->
-      <ItemsControl ItemsSource="{Binding Macros}" IsVisible="{Binding IsKeyboard}" AutomationProperties.Name="Macros">
+      <ItemsControl ItemsSource="{Binding Macros}" IsVisible="{Binding IsKeyboard}" AutomationProperties.Name="{l:Tr 'Macros'}">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:MacroButtonViewModel">
@@ -75,7 +76,7 @@
       <!-- Hunt list alert: a wanted station was heard (on any band). -->
       <DockPanel IsVisible="{Binding HasHunt}">
         <Button DockPanel.Dock="Right" Content="✕" Command="{Binding DismissHuntCommand}" Padding="6,0" Margin="8,0,0,0"
-                ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss the Hunt alert" />
+                ToolTip.Tip="{l:Tr 'Dismiss'}" AutomationProperties.Name="{l:Tr 'Dismiss the Hunt alert'}" />
         <TextBlock Text="{Binding HuntText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CautionBrush}" TextWrapping="Wrap"
                    VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
       </DockPanel>

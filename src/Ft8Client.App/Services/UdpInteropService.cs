@@ -15,6 +15,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Settings;
 using Ft8Client.Integrations.Wsjtx;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -79,13 +80,13 @@ public sealed class UdpInteropService : IDisposable
             targets = Enumerable.Range(0, _target.Length).Where(i => _target[i].Enabled)
                 .Select(i => (_udp[i], $"{_target[i].Address}:{_target[i].Port}")).ToList();
         }
-        if (targets.Count == 0) return "UDP to other programs is off. Turn it on in Settings › Other programs, then try again.";
-        if (targets.FirstOrDefault(t => t.Udp is null) is { Where: { } bad }) return $"Costas cannot send to {bad}. Check the address in Settings › Other programs.";
+        if (targets.Count == 0) return Loc.T("UDP to other programs is off. Turn it on in Settings › Other programs, then try again.");
+        if (targets.FirstOrDefault(t => t.Udp is null) is { Where: { } bad }) return Loc.F("Costas cannot send to {0}. Check the address in Settings › Other programs.", bad);
         var where = string.Join(" and ", targets.Select(t => t.Where));
         var ok = SendLogged(q);
         var error = targets.Select(t => t.Udp!.LastError).FirstOrDefault(e => !string.IsNullOrEmpty(e));
-        return ok ? $"Sent {q.Call} to {where} again (QSO Logged and Logged ADIF)."
-            : $"Sending {q.Call} to {where} failed: {error}";
+        return ok ? Loc.F("Sent {0} to {1} again (QSO Logged and Logged ADIF).", q.Call, where)
+            : Loc.F("Sending {0} to {1} failed: {2}", q.Call, where, error);
     }
 
     /// <summary>Sends a logged contact as QSO Logged and Logged ADIF.</summary>

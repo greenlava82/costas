@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Notifications;
 
 /// <summary>
@@ -63,9 +65,9 @@ public sealed class NotificationGate
     private static DesktopNotification Merged(AttentionKind kind, List<AttentionEvent> items)
     {
         var n = items.Count;
-        var title = kind == AttentionKind.Hunt ? $"{n} Hunt list stations heard" : $"{n} stations are calling you";
+        var title = kind == AttentionKind.Hunt ? Loc.F("{0} Hunt list stations heard", n) : Loc.F("{0} stations are calling you", n);
         var named = items.Take(MaxNamed).Select(x => x.Short).ToList();
-        var body = string.Join(", ", named) + (n > MaxNamed ? $" and {n - MaxNamed} more." : ".");
+        var body = string.Join(", ", named) + (n > MaxNamed ? Loc.F(" and {0} more.", n - MaxNamed) : ".");
         return new DesktopNotification(kind, title, body, items[^1].Call, Popup: false);
     }
 

@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Wspr;
 
 /// <summary>The 50 payload bits of a WSPR message: a 28-bit callsign part and a 22-bit part.</summary>
@@ -37,7 +39,7 @@ public static class WsprPacker
         packed = default;
         if (!WsprPower.IsLegal(message.Dbm))
         {
-            refusal = $"{message.Dbm} dBm cannot be sent: WSPR power is 0 to 60 dBm ending in 0, 3 or 7.";
+            refusal = Loc.F("{0} dBm cannot be sent: WSPR power is 0 to 60 dBm ending in 0, 3 or 7.", message.Dbm);
             return false;
         }
         return message.Type switch
@@ -45,14 +47,14 @@ public static class WsprPacker
             WsprMessageType.Type1 => PackType1(message, out packed, out refusal),
             WsprMessageType.Type2 => PackType2(message, out packed, out refusal),
             WsprMessageType.Type3 => PackType3(message, out packed, out refusal),
-            _ => Refuse("Unknown WSPR message type.", out refusal),
+            _ => Refuse(Loc.T("Unknown WSPR message type."), out refusal),
         };
     }
 
     private static bool PackType1(WsprMessage m, out WsprPacked packed, out string? refusal)
     {
         packed = default;
-        if (m.Grid is null || !IsGrid4(m.Grid)) return Refuse($"\"{m.Grid}\" is not a 4-character locator (two letters A to R, two digits).", out refusal);
+        if (m.Grid is null || !IsGrid4(m.Grid)) return Refuse(Loc.F("\"{0}\" is not a 4-character locator (two letters A to R, two digits).", m.Grid), out refusal);
         if (!TryPackCall(m.Callsign, out var n, out refusal)) return false;
         var g = m.Grid;
         var grid = (uint)((179 - 10 * (g[0] - 'A') - (g[2] - '0')) * 180 + 10 * (g[1] - 'A') + (g[3] - '0'));
@@ -65,12 +67,12 @@ public static class WsprPacker
     {
         packed = default;
         if (m.Grid is null || !IsGrid6(m.Grid))
-            return Refuse($"\"{m.Grid}\" is not a 6-character locator (two letters A to R, two digits, two letters A to X).", out refusal);
+            return Refuse(Loc.F("\"{0}\" is not a 6-character locator (two letters A to R, two digits, two letters A to X).", m.Grid), out refusal);
         if (m.Callsign.Length is < 3 or > 12 || !m.Callsign.All(c => IsUpperOrDigit(c) || c == '/') || !m.Callsign.Any(char.IsAsciiDigit))
-            return Refuse($"{m.Callsign} cannot be hashed: a callsign is 3 to 12 letters, digits or slashes with a digit in it.", out refusal);
+            return Refuse(Loc.F("{0} cannot be hashed: a callsign is 3 to 12 letters, digits or slashes with a digit in it.", m.Callsign), out refusal);
         // The callsign part carries the grid with its first letter moved to the end, packed as if it were a callsign.
         var rotated = m.Grid[1..] + m.Grid[0];
-        if (!TryPackCall(rotated, out var n, out _)) return Refuse($"The locator {m.Grid} cannot be packed.", out refusal);
+        if (!TryPackCall(rotated, out var n, out _)) return Refuse(Loc.F("The locator {0} cannot be packed.", m.Grid), out refusal);
         var ihash = (uint)WsprHash.Of(m.Callsign);
         // ntype = -(power + 1); m = 128 * hash + ntype + 64.
         packed = new WsprPacked(n, (uint)(128 * ihash - (uint)(m.Dbm + 1) + 64));
@@ -84,8 +86,8 @@ public static class WsprPacker
         var call = m.Callsign;
         var slash = call.IndexOf('/');
         if (slash < 0 || slash != call.LastIndexOf('/') || slash == 0 || slash == call.Length - 1)
-            return Refuse($"{call} needs exactly one slash with something on each side to be a prefix or suffix call.", out refusal);
-        if (!call.All(c => IsUpperOrDigit(c) || c == '/')) return Refuse($"{call} may hold only upper-case letters, digits and one slash.", out refusal);
+            return Refuse(Loc.F("{0} needs exactly one slash with something on each side to be a prefix or suffix call.", call), out refusal);
+        if (!call.All(c => IsUpperOrDigit(c) || c == '/')) return Refuse(Loc.F("{0} may hold only upper-case letters, digits and one slash.", call), out refusal);
         var before = call[..slash];
         var after = call[(slash + 1)..];
 
@@ -101,14 +103,14 @@ public static class WsprPacker
         {
             // CALL/NN: two digits, 10 to 99 (00 to 09 would read back as a letter).
             if (!char.IsAsciiDigit(after[0]) || !char.IsAsciiDigit(after[1]) || after[0] == '0')
-                return Refuse($"The suffix /{after} is not one letter or digit, or a number from 10 to 99.", out refusal);
+                return Refuse(Loc.F("The suffix /{0} is not one letter or digit, or a number from 10 to 99.", after), out refusal);
             if (!TryPackCall(before, out n, out refusal)) return false;
             nprefix = 60026 + 10 * (after[0] - '0') + (after[1] - '0');
         }
         else
         {
             // PFX/CALL: a prefix of one to three letters or digits.
-            if (before.Length > 3) return Refuse($"The prefix {before} is more than 3 characters.", out refusal);
+            if (before.Length > 3) return Refuse(Loc.F("The prefix {0} is more than 3 characters.", before), out refusal);
             if (!TryPackCall(after, out n, out refusal)) return false;
             // Left-padded with spaces (36) to three characters, base 37.
             nprefix = 0;
@@ -137,19 +139,19 @@ public static class WsprPacker
         n = 0;
         refusal = null;
         if (call.Length is < 3 or > 6 || !call.All(IsUpperOrDigit))
-            return Refuse($"{call} must be 3 to 6 upper-case letters and digits.", out refusal);
+            return Refuse(Loc.F("{0} must be 3 to 6 upper-case letters and digits.", call), out refusal);
         Span<char> c6 = stackalloc char[6];
         c6.Fill(' ');
         if (char.IsAsciiDigit(call[2])) call.CopyTo(c6);
         else if (char.IsAsciiDigit(call[1]) && call.Length <= 5) call.CopyTo(c6[1..]);
-        else return Refuse($"{call} has no digit in the third place (or second, for a call of 5 characters or fewer), which a WSPR callsign needs.", out refusal);
+        else return Refuse(Loc.F("{0} has no digit in the third place (or second, for a call of 5 characters or fewer), which a WSPR callsign needs.", call), out refusal);
         // Positions: 0 letter, digit or space; 1 letter or digit; 2 digit; 3 to 5 letter or space.
         if (c6[1] == ' ' || !char.IsAsciiDigit(c6[2]) || (c6[0] != ' ' && !IsUpperOrDigit(c6[0])))
-            return Refuse($"{call} does not fit the WSPR callsign layout.", out refusal);
+            return Refuse(Loc.F("{0} does not fit the WSPR callsign layout.", call), out refusal);
         for (var i = 3; i < 6; i++)
         {
             if (c6[i] != ' ' && !char.IsAsciiLetterUpper(c6[i]))
-                return Refuse($"{call} has a digit after the one WSPR expects; only letters may follow it.", out refusal);
+                return Refuse(Loc.F("{0} has a digit after the one WSPR expects; only letters may follow it.", call), out refusal);
         }
         uint v = (uint)Code(c6[0]);
         v = v * 36 + (uint)Code(c6[1]);

@@ -8,6 +8,7 @@
 
 using System.Globalization;
 using Ft8Client.Core.Transmit;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -30,7 +31,7 @@ public static class TxMeterText
     /// <summary>"ALC 12% · SWR 1.3", with "not reported" for a meter the radio does not give; "—" before any reading.</summary>
     public static string Summary(TxMeterResult? r) => r is null
         ? "—"
-        : $"ALC {(r.Alc is { } a ? Percent(a) : "not reported")} · SWR {(r.Swr is { } s ? s.ToString("0.0", CultureInfo.InvariantCulture) : "not reported")}";
+        : $"ALC {(r.Alc is { } a ? Percent(a) : Loc.T("not reported"))} · SWR {(r.Swr is { } s ? s.ToString("0.0", CultureInfo.InvariantCulture) : Loc.T("not reported"))}";
 
     /// <summary>
     /// The meter strip: the live reading while one is on the air, otherwise the last transmission's result. Null when
@@ -62,14 +63,14 @@ public static class TxMeterText
         var full = maxWatts is > 0 ? maxWatts.Value : 100;
         var tip = !isLive && held?.Warning is { } warning
             ? warning
-            : isLive ? "The radio's meters, live while transmitting." : "The radio's meters from the last transmission.";
+            : isLive ? Loc.T("The radio's meters, live while transmitting.") : Loc.T("The radio's meters from the last transmission.");
         return new TxMeterStrip(
             isLive,
-            isLive ? "TX" : "Last TX",
+            isLive ? "TX" : Loc.T("Last TX"),
             tip,
             watts is { } w ? WattsText(w, estimateWatts) : null,
             watts is { } w2 ? Math.Clamp(w2 / full, 0, 1) : 0,
-            alc is null ? null : alcHigh ? "High" : "OK",
+            alc is null ? null : alcHigh ? Loc.T("High") : Loc.T("OK"),
             alc ?? 0,
             alcHigh ? TextKind.Caution : TextKind.Normal,
             swr?.ToString("0.0", CultureInfo.InvariantCulture),

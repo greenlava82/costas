@@ -15,6 +15,7 @@ using Ft8Client.App.Engine;
 using Ft8Client.Core;
 using Ft8Client.Core.Contacts;
 using Ft8Client.Core.Keyboard;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -153,13 +154,13 @@ public sealed partial class KeyboardPanelViewModel : ObservableObject
     public bool ReadoutShown => OnAir || Typed.Length > 0;
 
     /// <summary>"Typed ahead" or "Sending", for the on-air panel.</summary>
-    public string ReadoutLabel => OnAir ? "Sending" : "Typed ahead";
+    public string ReadoutLabel => OnAir ? Loc.T("Sending") : Loc.T("Typed ahead");
 
     /// <summary>Characters ready or left.</summary>
     public string ReadoutCount => (OnAir ? WaitingPart.Length : Typed.Length).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>"characters left" or "characters ready".</summary>
-    public string ReadoutUnit => OnAir ? "characters left" : "characters ready";
+    public string ReadoutUnit => OnAir ? Loc.T("characters left") : Loc.T("characters ready");
 
     /// <summary>The share of this over sent so far.</summary>
     public double ReadoutProgress => OnAir && SentPart.Length + WaitingPart.Length > 0
@@ -187,13 +188,17 @@ public sealed partial class KeyboardPanelViewModel : ObservableObject
         if (OnAir)
         {
             KeyNote = _refusedOnAir.Count == 0 ? string.Empty
-                : $"Not sent: {ModeName} cannot send {KeyboardCharacters.Show(_refusedOnAir)}. {(_refusedOnAir.Count == 1 ? "That key was" : "Those keys were")} left out.";
+                : _refusedOnAir.Count == 1
+                    ? Loc.F("Not sent: {0} cannot send {1}. That key was left out.", ModeName, KeyboardCharacters.Show(_refusedOnAir))
+                    : Loc.F("Not sent: {0} cannot send {1}. Those keys were left out.", ModeName, KeyboardCharacters.Show(_refusedOnAir));
         }
         else
         {
             var bad = KeyboardCharacters.Unsendable(IsRtty, Typed);
             KeyNote = bad.Count == 0 ? string.Empty
-                : $"{ModeName} cannot send {KeyboardCharacters.Show(bad)}. Remove {(bad.Count == 1 ? "it" : "them")} before pressing Enter.";
+                : bad.Count == 1
+                    ? Loc.F("{0} cannot send {1}. Remove it before pressing Enter.", ModeName, KeyboardCharacters.Show(bad))
+                    : Loc.F("{0} cannot send {1}. Remove them before pressing Enter.", ModeName, KeyboardCharacters.Show(bad));
         }
         HasKeyNote = KeyNote.Length > 0;
     }
@@ -203,15 +208,15 @@ public sealed partial class KeyboardPanelViewModel : ObservableObject
     {
         if (s.Reading is { } r)
         {
-            BoxTitle = r.Call is null ? "Reading a signal" : $"Reading {r.Call}";
+            BoxTitle = r.Call is null ? Loc.T("Reading a signal") : Loc.F("Reading {0}", r.Call);
             var parts = new List<string> { $"{r.OffsetHz.ToString("N0", CultureInfo.InvariantCulture)} Hz", Db(r.Snr) };
             if (r.Country is { Length: > 0 } c) parts.Add(c);
             BoxDetail = string.Join(" · ", parts);
-            BoxHint = "Click another signal to switch";
+            BoxHint = Loc.T("Click another signal to switch");
         }
         else if (s.Contact is { DxCall.Length: > 0 } c)
         {
-            BoxTitle = $"Conversation with {c.DxCall}";
+            BoxTitle = Loc.F("Conversation with {0}", c.DxCall);
             BoxDetail = c.Outcome == ContactOutcome.InProgress
                 ? $"{s.TxOffsetHz.ToString("N0", CultureInfo.InvariantCulture)} Hz"
                 : string.Empty;
@@ -267,17 +272,17 @@ public sealed partial class KeyboardPanelViewModel : ObservableObject
         HasBlockedMacro = blocked.Count > 0;
         var next = s.Macros.FirstOrDefault(m => m.Key == s.NextMacro);
         var keys = KeysText(s.Macros.Select(m => m.Key));
-        var macroHint = keys.Length == 0 ? "No macros: add them in Settings > PSK and RTTY" : $"{keys} {(s.Macros.Count == 1 ? "sends its macro" : "send a macro")}";
+        var macroHint = keys.Length == 0 ? Loc.T("No macros: add them in Settings > PSK and RTTY") : s.Macros.Count == 1 ? Loc.F("{0} sends its macro", keys) : Loc.F("{0} send a macro", keys);
         // Reading a signal whose call is known: say plainly how to answer it.
         var answer = s.Reading is { Call: { } readCall } && s.Macros.Any(m => m.Key == Macro.AnswerKey)
-            ? $"F{Macro.AnswerKey} answers {readCall} · "
+            ? Loc.F("F{0} answers {1} · ", Macro.AnswerKey, readCall)
             : string.Empty;
-        var words = s.Reading is null ? "Click a word to use it" : "Click a call to answer it";
+        var words = s.Reading is null ? Loc.T("Click a word to use it") : Loc.T("Click a call to answer it");
         Hints = OnAir
-            ? "Typing goes out as you type · Backspace takes back what has not gone · Enter on an empty line returns to receive · Esc stops now"
+            ? Loc.T("Typing goes out as you type · Backspace takes back what has not gone · Enter on an empty line returns to receive · Esc stops now")
             : next is not null
-                ? $"{answer}Enter sends F{next.Key} {next.Label} (or what you typed) · {macroHint} · {words} · Esc stops"
-                : $"{answer}Type and press Enter to send · {macroHint} · {words} · Esc stops";
+                ? Loc.F("{0}Enter sends F{1} {2} (or what you typed) · {3} · {4} · Esc stops", answer, next.Key, next.Label, macroHint, words)
+                : Loc.F("{0}Type and press Enter to send · {1} · {2} · Esc stops", answer, macroHint, words);
         Readout();
     }
 
@@ -288,7 +293,7 @@ public sealed partial class KeyboardPanelViewModel : ObservableObject
         if (k.Count == 0) return string.Empty;
         if (k.Count == 1) return $"F{k[0]}";
         if (k.Count > 2 && k[^1] - k[0] == k.Count - 1) return $"F{k[0]} to F{k[^1]}";
-        return string.Join(", ", k.Take(k.Count - 1).Select(x => $"F{x}")) + $" and F{k[^1]}";
+        return string.Join(", ", k.Take(k.Count - 1).Select(x => $"F{x}")) + Loc.F(" and F{0}", k[^1]);
     }
 
     private void Readout()
@@ -402,6 +407,6 @@ public sealed partial class KeyboardPanelViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(word);
         var call = word.Trim().Trim(',', '.', ';', ':', '!', '?', '/').ToUpperInvariant();
         if (OverReader.IsCall(call)) _commands.Call(call);
-        else Capture(ExchangeField.Call, word); // refused there, with "... is not a callsign" in the bottom bar
+        else Capture(ExchangeField.Call, word); // refused there, with Loc.T("... is not a callsign") in the bottom bar
     }
 }

@@ -10,6 +10,7 @@ using System.Globalization;
 using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Data.Log;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -67,11 +68,11 @@ public sealed class LogRowViewModel(QsoRecord q)
     /// <summary>QRZ status.</summary>
     public string Qrz { get; } = q.UploadState switch
     {
-        UploadState.Uploaded => q.Source == QsoSource.Qrz ? "From QRZ" : "Uploaded",
-        _ when q.Source == QsoSource.Lotw => "From LoTW",
-        UploadState.Queued => "Waiting to upload",
-        UploadState.Failed => "Failed: " + q.UploadError,
-        _ => q.QrzLogid is null ? "Not uploaded" : "In QRZ",
+        UploadState.Uploaded => q.Source == QsoSource.Qrz ? Loc.T("From QRZ") : Loc.T("Uploaded"),
+        _ when q.Source == QsoSource.Lotw => Loc.T("From LoTW"),
+        UploadState.Queued => Loc.T("Waiting to upload"),
+        UploadState.Failed => Loc.F("Failed: {0}", q.UploadError),
+        _ => q.QrzLogid is null ? Loc.T("Not uploaded") : Loc.T("In QRZ"),
     };
 
     /// <summary>QRZ status colour.</summary>
@@ -83,17 +84,17 @@ public sealed class LogRowViewModel(QsoRecord q)
     };
 
     /// <summary>LoTW: "Confirmed", "Uploaded", or blank.</summary>
-    public string Lotw { get; } = q.LotwConfirmed ? "Confirmed" : q.LotwUploadState == UploadState.Uploaded ? "Uploaded" : string.Empty;
+    public string Lotw { get; } = q.LotwConfirmed ? Loc.T("Confirmed") : q.LotwUploadState == UploadState.Uploaded ? Loc.T("Uploaded") : string.Empty;
 
     /// <summary>LoTW colour: confirmed stands out.</summary>
     public TextKind LotwKind { get; } = q.LotwConfirmed ? TextKind.Normal : TextKind.Secondary;
 
     /// <summary>Wavelog/Cloudlog delivery, separate from QRZ and eQSL: from a download, uploaded, waiting or retrying.</summary>
-    public string Wavelog { get; } = q.Source == QsoSource.Wavelog ? "From Wavelog" : q.WavelogUploadState switch
+    public string Wavelog { get; } = q.Source == QsoSource.Wavelog ? Loc.T("From Wavelog") : q.WavelogUploadState switch
     {
-        UploadState.Uploaded => "In Wavelog",
-        UploadState.Queued => q.WavelogUploadError is null ? "Waiting to upload" : "Retrying: " + q.WavelogUploadError,
-        UploadState.Failed => "Failed: " + q.WavelogUploadError,
+        UploadState.Uploaded => Loc.T("In Wavelog"),
+        UploadState.Queued => q.WavelogUploadError is null ? Loc.T("Waiting to upload") : Loc.F("Retrying: {0}", q.WavelogUploadError),
+        UploadState.Failed => Loc.F("Failed: {0}", q.WavelogUploadError),
         _ => string.Empty,
     };
 
@@ -104,14 +105,14 @@ public sealed class LogRowViewModel(QsoRecord q)
     public TextKind WavelogKind { get; } = q.WavelogUploadState == UploadState.Failed ? TextKind.Critical : TextKind.Caution;
 
     /// <summary>eQSL delivery, separate from QRZ.</summary>
-    public string Eqsl { get; } = (q.EqslConfirmed ? (q.EqslUploadState == UploadState.None ? "Confirmed" : "Confirmed · ") : string.Empty) + (q.EqslUploadState switch
+    public string Eqsl { get; } = (q.EqslConfirmed ? (q.EqslUploadState == UploadState.None ? Loc.T("Confirmed") : Loc.T("Confirmed") + " · ") : string.Empty) + (q.EqslUploadState switch
     {
-        UploadState.Uploaded => "Uploaded",
-        UploadState.Queued => q.EqslUploadError is null ? "Waiting to upload" : "Retrying: " + q.EqslUploadError,
-        UploadState.Failed => "Failed: " + q.EqslUploadError,
+        UploadState.Uploaded => Loc.T("Uploaded"),
+        UploadState.Queued => q.EqslUploadError is null ? Loc.T("Waiting to upload") : Loc.F("Retrying: {0}", q.EqslUploadError),
+        UploadState.Failed => Loc.F("Failed: {0}", q.EqslUploadError),
         _ => string.Empty,
     });
 
     /// <summary>Confirmed.</summary>
-    public string Confirmed { get; } = q.Confirmed ? "Yes" : string.Empty;
+    public string Confirmed { get; } = q.Confirmed ? Loc.T("Yes") : string.Empty;
 }

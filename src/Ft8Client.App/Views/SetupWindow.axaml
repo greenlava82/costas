@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels"
         xmlns:v="using:Ft8Client.App.Views"
@@ -6,12 +7,12 @@
         x:Class="Ft8Client.App.Views.SetupWindow"
         Icon="/Assets/costas.ico"
         x:DataType="vm:SetupViewModel"
-        Title="Set up Costas" Width="860" Height="600" WindowStartupLocation="CenterOwner">
+        Title="{l:Tr 'Set up Costas'}" Width="860" Height="600" WindowStartupLocation="CenterOwner">
   <Grid ColumnDefinitions="200,*" RowDefinitions="*,Auto">
     <Border Grid.RowSpan="2" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
       <ListBox ItemsSource="{Binding Steps}" SelectedIndex="{Binding Step}" Background="Transparent" Margin="8,16" IsEnabled="False">
         <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="8,6" /></DataTemplate>
+          <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding Converter={x:Static l:TrConverter.Instance}}" Margin="8,6" /></DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
     </Border>
@@ -19,26 +20,26 @@
       <StackPanel Spacing="10">
         <!-- 1 Station -->
         <StackPanel Spacing="8" IsVisible="{Binding Step, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=0}">
-          <TextBlock Text="Your station" FontSize="20" FontWeight="SemiBold" />
-          <TextBlock Text="Callsign" /><TextBox Text="{Binding Callsign}" Width="200" HorizontalAlignment="Left" />
-          <TextBlock Text="Grid (4 or 6 characters)" /><TextBox Text="{Binding Grid}" Width="200" HorizontalAlignment="Left" />
-          <CheckBox Content="Show distances in kilometres (miles otherwise)" IsChecked="{Binding UnitsKm}" />
+          <TextBlock Text="{l:Tr 'Your station'}" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="{l:Tr 'Callsign'}" /><TextBox Text="{Binding Callsign}" Width="200" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr 'Grid (4 or 6 characters)'}" /><TextBox Text="{Binding Grid}" Width="200" HorizontalAlignment="Left" />
+          <CheckBox Content="{l:Tr 'Show distances in kilometres (miles otherwise)'}" IsChecked="{Binding UnitsKm}" />
         </StackPanel>
         <!-- 2 Radio -->
         <StackPanel Spacing="14" IsVisible="{Binding Step, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=1}">
-          <TextBlock Text="Your radio" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="{l:Tr 'Your radio'}" FontSize="20" FontWeight="SemiBold" />
           <TextBlock Classes="secondary" TextWrapping="Wrap"
-                     Text="Choose your radio so the app can set its frequency and key it for transmit. Not connected yet? Press Next and come back from ☰ › Station setup." />
+                     Text="{l:Tr 'Choose your radio so the app can set its frequency and key it for transmit. Not connected yet? Press Next and come back from ☰ › Station setup.'}" />
           <Border IsVisible="{Binding HasFoundRadios}" BorderBrush="{DynamicResource AccentTextBrush}" BorderThickness="1"
                   CornerRadius="6" Padding="12,10">
             <StackPanel Spacing="8">
-              <TextBlock Text="Found on your network" FontWeight="SemiBold" />
+              <TextBlock Text="{l:Tr 'Found on your network'}" FontWeight="SemiBold" />
               <ItemsControl ItemsSource="{Binding FoundRadios}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:FlexFoundRadio">
                     <Grid ColumnDefinitions="*,Auto" Margin="0,2">
                       <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                      <Button Grid.Column="1" Content="Use this radio" Classes="accent" Margin="12,0,0,0"
+                      <Button Grid.Column="1" Content="{l:Tr 'Use this radio'}" Classes="accent" Margin="12,0,0,0"
                               Command="{Binding $parent[Window].((vm:SetupViewModel)DataContext).UseFlexRadioCommand}"
                               CommandParameter="{Binding}" />
                     </Grid>
@@ -49,47 +50,47 @@
                          TextWrapping="Wrap" Classes="secondary" />
             </StackPanel>
           </Border>
-          <CheckBox Content="My radio has no CAT control: use audio and VOX only" IsChecked="{Binding AudioOnly}" />
+          <CheckBox Content="{l:Tr 'My radio has no CAT control: use audio and VOX only'}" IsChecked="{Binding AudioOnly}" />
           <TextBlock Text="{Binding ModelListProblem}" IsVisible="{Binding ModelListProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                      TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}" />
           <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10" IsEnabled="{Binding !AudioOnly}">
-            <TextBlock Grid.Row="0" Text="Manufacturer" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="0" Text="{l:Tr 'Manufacturer'}" VerticalAlignment="Center" />
             <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Manufacturers}" SelectedItem="{Binding Manufacturer}" Width="300"
-                      PlaceholderText="Choose…" MaxDropDownHeight="360" />
-            <TextBlock Grid.Row="1" Text="Model" VerticalAlignment="Center" IsVisible="{Binding ShowModel}" />
+                      PlaceholderText="{l:Tr 'Choose…'}" MaxDropDownHeight="360" />
+            <TextBlock Grid.Row="1" Text="{l:Tr 'Model'}" VerticalAlignment="Center" IsVisible="{Binding ShowModel}" />
             <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding ShowModel}" ItemsSource="{Binding Models}" SelectedItem="{Binding Model}" Width="300"
-                      PlaceholderText="Choose…" MaxDropDownHeight="360">
+                      PlaceholderText="{l:Tr 'Choose…'}" MaxDropDownHeight="360">
               <ComboBox.ItemTemplate><DataTemplate x:DataType="rig:HamlibModel"><TextBlock Text="{Binding Model}" /></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
-            <TextBlock Grid.Row="2" IsVisible="{Binding !IsNetwork}" Text="Port" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="2" Grid.Column="1" IsVisible="{Binding !IsNetwork}" ItemsSource="{Binding Ports}" SelectedItem="{Binding Port}" Width="300" PlaceholderText="Find automatically" />
+            <TextBlock Grid.Row="2" IsVisible="{Binding !IsNetwork}" Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" IsVisible="{Binding !IsNetwork}" ItemsSource="{Binding Ports}" SelectedItem="{Binding Port}" Width="300" PlaceholderText="{l:Tr 'Find automatically'}" />
             <TextBlock Grid.Row="2" Text="{Binding ServerLabel}" IsVisible="{Binding IsNetwork}" VerticalAlignment="Center" TextWrapping="Wrap" />
             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding NetworkAddress}" IsVisible="{Binding IsNetwork}" Width="300" HorizontalAlignment="Left" PlaceholderText="{Binding AddressPlaceholder}" />
-            <TextBlock Grid.Row="3" IsVisible="{Binding !IsNetwork}" Text="Speed (baud)" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding !IsNetwork}" ItemsSource="{Binding BaudChoices}" SelectedItem="{Binding BaudChoice}" Width="300" />
-            <TextBlock Grid.Row="4" Text="Transmit (PTT)" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="3" IsVisible="{Binding !IsNetwork}" Text="{l:Tr 'Speed (baud)'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding !IsNetwork}" Classes="tr" ItemsSource="{Binding BaudChoices}" SelectedItem="{Binding BaudChoice}" Width="300" />
+            <TextBlock Grid.Row="4" Text="{l:Tr 'Transmit (PTT)'}" VerticalAlignment="Center" />
             <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding PttChoices}" SelectedItem="{Binding PttChoice}" Width="300" />
-            <TextBlock Grid.Row="5" Text="PTT port" VerticalAlignment="Center" IsVisible="{Binding UsesPttLine}" />
+            <TextBlock Grid.Row="5" Text="{l:Tr 'PTT port'}" VerticalAlignment="Center" IsVisible="{Binding UsesPttLine}" />
             <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding PttPortChoices}" SelectedItem="{Binding PttPortChoice}" Width="300"
-                      IsVisible="{Binding UsesPttLine}" ToolTip.Tip="The serial port whose RTS or DTR line keys the radio, if it is not the CAT port." />
-            <TextBlock Grid.Row="6" Text="Hamlib settings" VerticalAlignment="Center" />
-            <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding HamlibConfig}" Width="300" HorizontalAlignment="Left" PlaceholderText="Optional, for example civaddr=0x94"
-                     ToolTip.Tip="Extra Hamlib settings as name=value pairs separated by commas. For an Icom radio whose CI-V address is not the default, enter civaddr= and the address set in the radio, for example civaddr=0x94." />
+                      IsVisible="{Binding UsesPttLine}" ToolTip.Tip="{l:Tr 'The serial port whose RTS or DTR line keys the radio, if it is not the CAT port.'}" />
+            <TextBlock Grid.Row="6" Text="{l:Tr 'Hamlib settings'}" VerticalAlignment="Center" />
+            <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding HamlibConfig}" Width="300" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'Optional, for example civaddr=0x94'}"
+                     ToolTip.Tip="{l:Tr 'Extra Hamlib settings as name=value pairs separated by commas. For an Icom radio whose CI-V address is not the default, enter civaddr= and the address set in the radio, for example civaddr=0x94.'}" />
           </Grid>
           <TextBlock Text="{Binding ModelNote}" IsVisible="{Binding ModelNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                      TextWrapping="Wrap" Margin="130,0,0,0" Foreground="{DynamicResource AccentTextBrush}" />
           <StackPanel Spacing="4" Margin="130,0,0,0" IsEnabled="{Binding !AudioOnly}" IsVisible="{Binding !IsNetwork}">
-            <CheckBox Content="Switch the radio on when Costas starts" IsChecked="{Binding PowerOnAtStart}" />
-            <CheckBox Content="Switch the radio off when Costas closes" IsChecked="{Binding PowerOffAtClose}" />
+            <CheckBox Content="{l:Tr 'Switch the radio on when Costas starts'}" IsChecked="{Binding PowerOnAtStart}" />
+            <CheckBox Content="{l:Tr 'Switch the radio off when Costas closes'}" IsChecked="{Binding PowerOffAtClose}" />
             <TextBlock Classes="secondary" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left"
-                       Text="Through Hamlib, for Icom, Yaesu and Kenwood radios. Switching on only works when the radio's CAT port still answers while the radio is off: many radios' USB ports go dark when switched off, so they can be switched off this way but not on. Switching on adds a few seconds to start-up. Closing Costas to update it never switches the radio off. Neither ever transmits." />
+                       Text="{l:Tr 'Through Hamlib, for Icom, Yaesu and Kenwood radios. Switching on only works when the radio\'s CAT port still answers while the radio is off: many radios\' USB ports go dark when switched off, so they can be switched off this way but not on. Switching on adds a few seconds to start-up. Closing Costas to update it never switches the radio off. Neither ever transmits.'}" />
           </StackPanel>
           <StackPanel Spacing="8" IsEnabled="{Binding !AudioOnly}" Margin="130,0,0,0">
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Find my radio" Command="{Binding FindRadioCommand}" IsEnabled="{Binding !Busy}"
-                      ToolTip.Tip="Asks every serial port which radio is there, then fills in the make, model, port, speed and CI-V address. It only asks; it never tunes or keys the radio." />
-              <Button Content="Test connection" Command="{Binding ScanCommand}" IsEnabled="{Binding !Busy}" />
-              <Button Content="Stop" Command="{Binding CancelScanCommand}" IsVisible="{Binding Busy}" />
+              <Button Content="{l:Tr 'Find my radio'}" Command="{Binding FindRadioCommand}" IsEnabled="{Binding !Busy}"
+                      ToolTip.Tip="{l:Tr 'Asks every serial port which radio is there, then fills in the make, model, port, speed and CI-V address. It only asks; it never tunes or keys the radio.'}" />
+              <Button Content="{l:Tr 'Test connection'}" Command="{Binding ScanCommand}" IsEnabled="{Binding !Busy}" />
+              <Button Content="{l:Tr 'Stop'}" Command="{Binding CancelScanCommand}" IsVisible="{Binding Busy}" />
             </StackPanel>
             <ItemsControl ItemsSource="{Binding RadioChecks}">
               <ItemsControl.ItemTemplate>
@@ -105,71 +106,71 @@
         </StackPanel>
         <!-- 3 Audio -->
         <StackPanel Spacing="8" IsVisible="{Binding Step, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=2}">
-          <TextBlock Text="Audio" FontSize="20" FontWeight="SemiBold" />
-          <TextBlock Text="Input (audio from the radio)" />
+          <TextBlock Text="{l:Tr 'Audio'}" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="{l:Tr 'Input (audio from the radio)'}" />
           <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding Input}" MinWidth="320" />
-          <TextBlock Text="Output (audio to the radio)" />
+          <TextBlock Text="{l:Tr 'Output (audio to the radio)'}" />
           <ComboBox ItemsSource="{Binding Outputs}" SelectedItem="{Binding Output}" MinWidth="320" />
           <TextBlock Text="{Binding AudioMissingText}" IsVisible="{Binding AudioMissingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource CautionBrush}" TextWrapping="Wrap" />
-          <TextBlock Text="Choose the radio's USB audio device, not the computer's speakers. The app never uses the default device by itself." Classes="secondary" TextWrapping="Wrap" />
-          <TextBlock Text="Input level" FontWeight="SemiBold" Margin="0,8,0,0" />
-          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Tune the radio to an FT8 frequency (for example 14.074 MHz) so there is band noise or signals to measure. Aim for the shaded band." />
+          <TextBlock Text="{l:Tr 'Choose the radio\'s USB audio device, not the computer\'s speakers. The app never uses the default device by itself.'}" Classes="secondary" TextWrapping="Wrap" />
+          <TextBlock Text="{l:Tr 'Input level'}" FontWeight="SemiBold" Margin="0,8,0,0" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{l:Tr 'Tune the radio to an FT8 frequency (for example 14.074 MHz) so there is band noise or signals to measure. Aim for the shaded band.'}" />
           <StackPanel Orientation="Horizontal" Spacing="10">
             <!-- -60 to 0 dBFS; the shaded band is the good range, -40 to -10 dBFS. -->
             <Grid Width="320" Height="16" ColumnDefinitions="20*,30*,10*">
               <ProgressBar Grid.ColumnSpan="3" Minimum="-60" Maximum="0" Value="{Binding LevelDb}" Height="16" MinWidth="0" />
               <Border Grid.Column="1" Background="{DynamicResource SuccessBrush}" Opacity="0.3" IsHitTestVisible="False" />
             </Grid>
-            <TextBlock Text="✓ Input passes" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding InputPassed}" />
+            <TextBlock Text="{l:Tr '✓ Input passes'}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding InputPassed}" />
           </StackPanel>
           <TextBlock Text="{Binding LevelText}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,0">
-            <Button Content="Check output" Command="{Binding CheckOutputCommand}" />
+            <Button Content="{l:Tr 'Check output'}" Command="{Binding CheckOutputCommand}" />
             <TextBlock Text="{Binding OutputResult}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" />
           </StackPanel>
-          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Check output plays a second of silence to the output device, so nothing is sent. The transmit test is where the radio keys." />
-          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Not ready? Press Next; audio can be chosen later from ☰ › Station setup." />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{l:Tr 'Check output plays a second of silence to the output device, so nothing is sent. The transmit test is where the radio keys.'}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{l:Tr 'Not ready? Press Next; audio can be chosen later from ☰ › Station setup.'}" />
         </StackPanel>
         <!-- 4 Transmit test -->
         <StackPanel Spacing="8" IsVisible="{Binding Step, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=3}">
-          <TextBlock Text="Transmit test" FontSize="20" FontWeight="SemiBold" />
-          <TextBlock TextWrapping="Wrap" Text="This sends a steady tone for 2 seconds so you can check that the radio keys and the power meter moves. Connect a dummy load or turn the power down first. Nothing is sent unless you press the button." />
+          <TextBlock Text="{l:Tr 'Transmit test'}" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock TextWrapping="Wrap" Text="{l:Tr 'This sends a steady tone for 2 seconds so you can check that the radio keys and the power meter moves. Connect a dummy load or turn the power down first. Nothing is sent unless you press the button.'}" />
           <TextBlock Text="{Binding TestRadio}" Classes="secondary" TextWrapping="Wrap" />
-          <Button Content="Send test tone" Command="{Binding SendTestToneCommand}" IsEnabled="{Binding !Busy}" HorizontalAlignment="Left" />
-          <CheckBox Content="The radio transmitted" IsChecked="{Binding ToneConfirmed}" />
+          <Button Content="{l:Tr 'Send test tone'}" Command="{Binding SendTestToneCommand}" IsEnabled="{Binding !Busy}" HorizontalAlignment="Left" />
+          <CheckBox Content="{l:Tr 'The radio transmitted'}" IsChecked="{Binding ToneConfirmed}" />
         </StackPanel>
         <!-- 5 Clock -->
         <StackPanel Spacing="8" IsVisible="{Binding Step, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=4}">
-          <TextBlock Text="Clock check" FontSize="20" FontWeight="SemiBold" />
-          <TextBlock Text="FT8 needs your clock within about a second. The app measures it against internet time; it never changes your clock." TextWrapping="Wrap" />
+          <TextBlock Text="{l:Tr 'Clock check'}" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="{l:Tr 'FT8 needs your clock within about a second. The app measures it against internet time; it never changes your clock.'}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding ClockResult}" FontWeight="SemiBold" TextWrapping="Wrap" />
         </StackPanel>
         <!-- 6 QRZ -->
         <StackPanel Spacing="8" IsVisible="{Binding Step, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=5}">
-          <TextBlock Text="QRZ and PSK Reporter" FontSize="20" FontWeight="SemiBold" />
-          <TextBlock Text="QRZ logbook API key (optional)" FontWeight="SemiBold" />
+          <TextBlock Text="{l:Tr 'QRZ and PSK Reporter'}" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="{l:Tr 'QRZ logbook API key (optional)'}" FontWeight="SemiBold" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBox Text="{Binding LogbookKey}" Width="260" PasswordChar="•" PlaceholderText="XXXX-XXXX-XXXX-XXXX" />
-            <Button Content="Test key" Command="{Binding TestKeyCommand}" />
+            <Button Content="{l:Tr 'Test key'}" Command="{Binding TestKeyCommand}" />
           </StackPanel>
-          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="With it, the app knows what you have worked and confirmed, and uploads new contacts. Find it in your QRZ Logbook: open the logbook's Settings and copy its API access key." />
-          <Button Classes="link" Command="{Binding OpenQrzCommand}" Padding="0"><TextBlock Text="Open the QRZ Logbook" /></Button>
-          <TextBlock Text="QRZ username and password for callsign lookups (optional)" FontWeight="SemiBold" Margin="0,8,0,0" />
-          <TextBox Text="{Binding QrzUser}" Width="260" HorizontalAlignment="Left" PlaceholderText="QRZ username" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{l:Tr 'With it, the app knows what you have worked and confirmed, and uploads new contacts. Find it in your QRZ Logbook: open the logbook\'s Settings and copy its API access key.'}" />
+          <Button Classes="link" Command="{Binding OpenQrzCommand}" Padding="0"><TextBlock Text="{l:Tr 'Open the QRZ Logbook'}" /></Button>
+          <TextBlock Text="{l:Tr 'QRZ username and password for callsign lookups (optional)'}" FontWeight="SemiBold" Margin="0,8,0,0" />
+          <TextBox Text="{Binding QrzUser}" Width="260" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'QRZ username'}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox Text="{Binding QrzPassword}" Width="260" PasswordChar="•" PlaceholderText="QRZ password" />
-            <Button Content="Test login" Command="{Binding TestLookupCommand}" />
+            <TextBox Text="{Binding QrzPassword}" Width="260" PasswordChar="•" PlaceholderText="{l:Tr 'QRZ password'}" />
+            <Button Content="{l:Tr 'Test login'}" Command="{Binding TestLookupCommand}" />
           </StackPanel>
-          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Shows the name, city and state of the stations you work. The API key above opens your logbook only; QRZ's callsign lookups need you to sign in with your username and password." />
-          <CheckBox Content="Upload the stations I hear to PSK Reporter" IsChecked="{Binding UploadSpots}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{l:Tr 'Shows the name, city and state of the stations you work. The API key above opens your logbook only; QRZ\'s callsign lookups need you to sign in with your username and password.'}" />
+          <CheckBox Content="{l:Tr 'Upload the stations I hear to PSK Reporter'}" IsChecked="{Binding UploadSpots}" />
           <TextBlock Text="{Binding SyncProgress}" Classes="secondary" />
         </StackPanel>
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}" />
       </StackPanel>
     </ScrollViewer>
     <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="24,12" IsEnabled="{Binding !Busy}">
-      <Button Content="Skip" Command="{Binding SkipCommand}" IsVisible="{Binding CanSkip}" />
-      <Button Content="Back" Command="{Binding BackCommand}" IsEnabled="{Binding CanBack}" />
+      <Button Content="{l:Tr 'Skip'}" Command="{Binding SkipCommand}" IsVisible="{Binding CanSkip}" />
+      <Button Content="{l:Tr 'Back'}" Command="{Binding BackCommand}" IsEnabled="{Binding CanBack}" />
       <Button Content="{Binding NextText}" Command="{Binding NextCommand}" Classes="accent" MinWidth="90" />
     </StackPanel>
   </Grid>

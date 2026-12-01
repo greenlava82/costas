@@ -12,6 +12,7 @@ using Avalonia.Input;
 using Ft8Client.App.Services;
 using Ft8Client.App.ViewModels;
 using Ft8Client.Core;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -90,13 +91,13 @@ public partial class AboutWindow : Window
     {
         if (_updates is null) return;
         CheckUpdates.IsEnabled = false;
-        UpdateStatus.Text = "Checking…";
+        UpdateStatus.Text = Loc.T("Checking…");
         _settings?.Update(s => s.Updates.SkippedTag = null);
         var r = await _updates.CheckAsync(CancellationToken.None, manual: true);
         UpdateStatus.Text = r is not null ? (_bar is not null ? UpdateBarViewModel.BarText(r, AppInfo.Version, UpdateBarViewModel.DownloadSize(r.InstallerSize))
-                                             : $"{AppInfo.ProductName} {r.Version} is available: see the bar at the top of the main window.")
-            : _updates.LastError is { } err ? $"Could not check: {err}"
-            : $"You have the latest build ({AppInfo.Version}).";
+                                             : Loc.F("{0} {1} is available: see the bar at the top of the main window.", AppInfo.ProductName, r.Version))
+            : _updates.LastError is { } err ? Loc.F("Could not check: {0}", err)
+            : Loc.F("You have the latest build ({0}).", AppInfo.Version);
         CheckUpdates.IsEnabled = true;
         // The bar learns of the release through a posted refresh; show Update now rather than wait for it.
         if (r is not null && _bar is not null) InstallUpdate.IsVisible = true;
@@ -105,9 +106,9 @@ public partial class AboutWindow : Window
 
     /// <summary>Which kind of build this is and which updates it takes, with where to change that.</summary>
     internal static string ChannelText(bool runningDevelopment, bool followsDevelopment) =>
-        (runningDevelopment ? "Development build. " : "Release. ")
-        + (followsDevelopment ? "Updates to each new development build" : "Updates to releases only")
-        + "; change this in Settings, Updates, Update channel.";
+        (runningDevelopment ? Loc.T("Development build. ") : "Release. ")
+        + (followsDevelopment ? Loc.T("Updates to each new development build") : Loc.T("Updates to releases only"))
+        + Loc.T("; change this in Settings, Updates, Update channel.");
 
     private void OnProductPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -119,14 +120,14 @@ public partial class AboutWindow : Window
         var on = _settings.Current.Developer.Enabled;
         if (left > 0)
         {
-            if (_taps >= 3) Show(on ? $"{left} more to leave developer mode." : $"{left} more to developer mode.");
+            if (_taps >= 3) Show(on ? Loc.F("{0} more to leave developer mode.", left) : Loc.F("{0} more to developer mode.", left));
             return;
         }
         _taps = 0;
         _settings.Update(s => s.Developer.Enabled = !on);
         Show(!on
-            ? "Developer mode is on. Its options are in Settings, under Developer; Setup now lists Hamlib's test radios."
-            : "Developer mode is off. Restart to leave any replay that is running.");
+            ? Loc.T("Developer mode is on. Its options are in Settings, under Developer; Setup now lists Hamlib's test radios.")
+            : Loc.T("Developer mode is off. Restart to leave any replay that is running."));
     }
 
     private void Show(string text)

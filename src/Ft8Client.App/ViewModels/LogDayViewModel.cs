@@ -8,6 +8,7 @@
 
 
 using System.Globalization;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -21,13 +22,13 @@ public sealed class LogDayViewModel
     public LogDayViewModel(DateTime dayUtc, IReadOnlyList<LogRowViewModel> rows, DateTime todayUtc)
     {
         var inv = CultureInfo.InvariantCulture;
-        var date = dayUtc.ToString(dayUtc.Year == todayUtc.Year ? "ddd d MMM" : "ddd d MMM yyyy", inv);
-        Heading = dayUtc.Date == todayUtc.Date ? $"Today · {date}" : dayUtc.Date == todayUtc.Date.AddDays(-1) ? $"Yesterday · {date}" : date;
-        var parts = new List<string> { rows.Count == 1 ? "1 contact" : $"{rows.Count} contacts" };
+        var date = Loc.Date(dayUtc, dayUtc.Year == todayUtc.Year ? "ddd d MMM" : "ddd d MMM yyyy");
+        Heading = dayUtc.Date == todayUtc.Date ? Loc.F("Today · {0}", date) : dayUtc.Date == todayUtc.Date.AddDays(-1) ? Loc.F("Yesterday · {0}", date) : date;
+        var parts = new List<string> { rows.Count == 1 ? Loc.T("1 contact") : Loc.F("{0} contacts", rows.Count) };
         var countries = rows.Select(r => r.Country).Where(c => c.Length > 0).Distinct(StringComparer.Ordinal).Count();
-        if (countries > 0) parts.Add(countries == 1 ? "1 country" : $"{countries} countries");
+        if (countries > 0) parts.Add(countries == 1 ? Loc.T("1 country") : Loc.F("{0} countries", countries));
         var confirmed = rows.Count(r => r.Record.Confirmed);
-        if (confirmed > 0) parts.Add($"{confirmed} confirmed");
+        if (confirmed > 0) parts.Add(Loc.F("{0} confirmed", confirmed));
         var bands = rows.Select(r => r.Band).Where(b => b.Length > 0).Distinct(StringComparer.Ordinal).ToList();
         if (bands.Count > 0) parts.Add(string.Join(" ", bands));
         Summary = string.Join("  ·  ", parts);

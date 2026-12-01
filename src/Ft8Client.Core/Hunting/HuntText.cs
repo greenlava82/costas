@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Geo;
@@ -23,16 +24,16 @@ public static class HuntText
     {
         var h = s.Heard;
         var who = s.Target.Kind == HuntTargetKind.Call ? h.Call : $"{Label(s, countries)}: {h.Call}";
-        return $"{who} is on {BandPlan.Display(h.Band)}{ModeNote(h)}, {HeardWhere(h, units)}.";
+        return Loc.F("{0} is on {1}{2}, {3}.", who, BandPlan.Display(h.Band), ModeNote(h), HeardWhere(h, units));
     }
 
     /// <summary>"heard here at -12 dB" or "heard 480 mi from you at -14 dB".</summary>
     public static string HeardWhere(HuntCandidate h, DistanceUnit units)
     {
         var db = h.Snr.ToString("+0;-0", CultureInfo.InvariantCulture);
-        return h.HeardHere ? $"heard here at {db} dB"
-            : h.ReceiverKm is { } km ? $"heard {StationText.Distance(km, units)} from you at {db} dB"
-            : $"heard near you at {db} dB";
+        return h.HeardHere ? Loc.F("heard here at {0} dB", db)
+            : h.ReceiverKm is { } km ? Loc.F("heard {0} from you at {1} dB", StationText.Distance(km, units), db)
+            : Loc.F("heard near you at {0} dB", db);
     }
 
     /// <summary>Short form for the band menu and mini mode: "KL7RA (Alaska)" or "VK9XA".</summary>
@@ -42,7 +43,7 @@ public static class HuntText
     /// <summary>What matched: the country, state or grid name; "new country: Mongolia" for an any-new-country entry.</summary>
     public static string Label(HuntSighting s, CountryFile? countries) => s.Target.Kind switch
     {
-        HuntTargetKind.NewCountry => "New country" + (countries?.FindByKey(s.Heard.EntityKey) is { } e ? $" {e.Name}" : string.Empty),
+        HuntTargetKind.NewCountry => Loc.T("New country") + (countries?.FindByKey(s.Heard.EntityKey) is { } e ? $" {e.Name}" : string.Empty),
         _ => s.Target.What(countries),
     };
 

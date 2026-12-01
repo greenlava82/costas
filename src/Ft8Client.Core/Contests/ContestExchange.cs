@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using Ft8Client.Core.Encoding;
 using Ft8Client.Core.Messages;
@@ -29,16 +30,16 @@ public static class ContestExchange
         switch (contest.Exchange)
         {
             case ContestExchangeKind.Grid:
-                return Grid.Grid4(myGrid) is null ? "Set your grid in Settings first: this contest sends it as the exchange." : null;
+                return Grid.Grid4(myGrid) is null ? Loc.T("Set your grid in Settings first: this contest sends it as the exchange.") : null;
             case ContestExchangeKind.Roundup:
-                if (m.Length == 0) return "Type your state or province, or DX to send serial numbers.";
+                if (m.Length == 0) return Loc.T("Type your state or province, or DX to send serial numbers.");
                 if (m == "DX" || ContestTables.RoundupMults.Contains(m)) return null;
-                return $"\"{m}\" is not a state or province abbreviation that FT8 can send. Type DX if you are outside the US and Canada.";
+                return Loc.F("\"{0}\" is not a state or province abbreviation that FT8 can send. Type DX if you are outside the US and Canada.", m);
             case ContestExchangeKind.FieldDay:
                 var parts = m.Split(' ');
-                if (parts.Length != 2) return "Type your class and section, such as 1D UT.";
-                if (!IsFieldDayClass(parts[0])) return $"\"{parts[0]}\" is not a Field Day class (1A to 32F).";
-                if (!ContestTables.Sections.Contains(parts[1])) return $"\"{parts[1]}\" is not an ARRL or RAC section (DX outside them).";
+                if (parts.Length != 2) return Loc.T("Type your class and section, such as 1D UT.");
+                if (!IsFieldDayClass(parts[0])) return Loc.F("\"{0}\" is not a Field Day class (1A to 32F).", parts[0]);
+                if (!ContestTables.Sections.Contains(parts[1])) return Loc.F("\"{0}\" is not an ARRL or RAC section (DX outside them).", parts[1]);
                 return null;
             default:
                 return null;

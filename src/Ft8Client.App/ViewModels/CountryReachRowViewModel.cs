@@ -7,6 +7,8 @@
 // see the GNU General Public License in LICENSE for details.
 
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.ViewModels;
 
 /// <summary>A row of By country: the stations in one country that heard me.</summary>
@@ -23,5 +25,5 @@ public sealed record CountryReachRowViewModel(string Country, int Stations, stri
     public string StationsText => Stations.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Hover text for the row.</summary>
-    public string Tip => $"Best {Best} from {BestCall}. Farthest {FarthestCall}, {Farthest}.";
+    public string Tip => Loc.F("Best {0} from {1}. Farthest {2}, {3}.", Best, BestCall, FarthestCall, Farthest);
 }

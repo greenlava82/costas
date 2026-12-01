@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels"
         xmlns:services="using:Ft8Client.App.Services"
@@ -6,7 +7,7 @@
         x:Class="Ft8Client.App.Views.SettingsWindow"
         Icon="/Assets/costas.ico"
         x:DataType="vm:SettingsViewModel"
-        Title="Settings" Width="900" Height="640" MinWidth="760" MinHeight="520" WindowStartupLocation="CenterOwner">
+        Title="{l:Tr 'Settings'}" Width="900" Height="640" MinWidth="760" MinHeight="520" WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <!-- One setting: label on the left, control and a short explanation on the right. -->
     <Style Selector="Grid.field">
@@ -82,7 +83,7 @@
   <Grid RowDefinitions="*,Auto" ColumnDefinitions="220,*">
     <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
       <DockPanel>
-        <TextBox x:Name="Search" DockPanel.Dock="Top" PlaceholderText="Search settings" Margin="10,12,10,4" />
+        <TextBox x:Name="Search" DockPanel.Dock="Top" PlaceholderText="{l:Tr 'Search settings'}" Margin="10,12,10,4" />
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel x:Name="Nav" Margin="8,0,8,12" />
         </ScrollViewer>
@@ -90,133 +91,133 @@
     </Border>
     <TabControl x:Name="Pages" Grid.Column="1" Classes="pages" TabStripPlacement="Left" SelectedIndex="{Binding SelectedPage}" Padding="24,16,24,0">
 
-      <TabItem Header="Station">
+      <TabItem Header="{l:Tr 'Station'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Station" />
-            <TextBlock Classes="intro" Text="Who you are and where you are. Used in every message you send and to work out distances." />
+            <TextBlock Classes="page" Text="{l:Tr 'Station'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Who you are and where you are. Used in every message you send and to work out distances.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Station profile" />
+              <TextBlock Classes="label" Text="{l:Tr 'Station profile'}" />
               <StackPanel Grid.Column="1" Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" MinWidth="160" AutomationProperties.Name="Station profile">
+                  <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" MinWidth="160" AutomationProperties.Name="{l:Tr 'Station profile'}">
                     <ComboBox.ItemTemplate>
                       <DataTemplate x:DataType="vm:ProfileDraft"><TextBlock Text="{Binding Name}" /></DataTemplate>
                     </ComboBox.ItemTemplate>
                   </ComboBox>
-                  <Button Content="New profile" Command="{Binding NewProfileCommand}"
-                          ToolTip.Tip="A copy of the profile shown, for a portable or park setup with a /P call or another grid" />
-                  <Button Content="New operator" Command="{Binding NewOperatorProfileCommand}"
-                          ToolTip.Tip="A profile for another licensed operator at this station: the same radio and audio, with no callsign, name or logbook accounts" />
-                  <Button Content="Delete" Command="{Binding DeleteProfileCommand}" />
+                  <Button Content="{l:Tr 'New profile'}" Command="{Binding NewProfileCommand}"
+                          ToolTip.Tip="{l:Tr 'A copy of the profile shown, for a portable or park setup with a /P call or another grid'}" />
+                  <Button Content="{l:Tr 'New operator'}" Command="{Binding NewOperatorProfileCommand}"
+                          ToolTip.Tip="{l:Tr 'A profile for another licensed operator at this station: the same radio and audio, with no callsign, name or logbook accounts'}" />
+                  <Button Content="{l:Tr 'Delete'}" Command="{Binding DeleteProfileCommand}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" DataContext="{Binding SelectedProfile}" x:DataType="vm:ProfileDraft">
-                  <TextBlock Text="Name" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding Name}" Width="160" AutomationProperties.Name="Profile name" />
+                  <TextBlock Text="{l:Tr 'Name'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding Name}" Width="160" AutomationProperties.Name="{l:Tr 'Profile name'}" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Each profile keeps its own callsign, grid, power, radio, audio devices, QRZ logbook key and LoTW, eQSL, Club Log and Wavelog accounts, for example a portable or park setup with a /P call or another grid. New profile starts as a copy of the one shown. New operator is for another licensed operator using this station: it keeps the radio, audio, power, grid and QTH, and starts with no callsign, name or logbook accounts, so they enter their own. The profile shown when you press Save or Apply is the one Costas uses; set its radio and audio in Station setup." />
+                <TextBlock Classes="help" Text="{l:Tr 'Each profile keeps its own callsign, grid, power, radio, audio devices, QRZ logbook key and LoTW, eQSL, Club Log and Wavelog accounts, for example a portable or park setup with a /P call or another grid. New profile starts as a copy of the one shown. New operator is for another licensed operator using this station: it keeps the radio, audio, power, grid and QTH, and starts with no callsign, name or logbook accounts, so they enter their own. The profile shown when you press Save or Apply is the one Costas uses; set its radio and audio in Station setup.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Callsign" />
+              <TextBlock Classes="label" Text="{l:Tr 'Callsign'}" />
               <StackPanel Grid.Column="1"><TextBox Text="{Binding Callsign}" Width="160" HorizontalAlignment="Left" /></StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="US licence class" />
+              <TextBlock Classes="label" Text="{l:Tr 'US licence class'}" />
               <StackPanel Grid.Column="1">
-                <ComboBox ItemsSource="{Binding LicenceChoices}" SelectedItem="{Binding LicenceChoice}" MinWidth="200" AutomationProperties.Name="US licence class" />
-                <TextBlock Classes="help" TextWrapping="Wrap" Text="Costas refuses to transmit outside the parts of each band where your class may send data such as FT8. General and Advanced lose the bottom 25 kHz of 80, 40, 20 and 15 m; a Technician may send data only on 28.000 to 28.300 MHz, 6 m and 2 m, so the other bands are receive only. Licensed in another country? Choose Not US: only the band limits apply." />
+                <ComboBox Classes="tr" ItemsSource="{Binding LicenceChoices}" SelectedItem="{Binding LicenceChoice}" MinWidth="200" AutomationProperties.Name="{l:Tr 'US licence class'}" />
+                <TextBlock Classes="help" TextWrapping="Wrap" Text="{l:Tr 'Costas refuses to transmit outside the parts of each band where your class may send data such as FT8. General and Advanced lose the bottom 25 kHz of 80, 40, 20 and 15 m; a Technician may send data only on 28.000 to 28.300 MHz, 6 m and 2 m, so the other bands are receive only. Licensed in another country? Choose Not US: only the band limits apply.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Grid square" />
+              <TextBlock Classes="label" Text="{l:Tr 'Grid square'}" />
               <StackPanel Grid.Column="1">
                 <TextBox Text="{Binding Grid}" Width="120" HorizontalAlignment="Left" />
-                <TextBlock Classes="help" Text="4 or 6 characters, for example DN40 or DN40dd." />
+                <TextBlock Classes="help" Text="{l:Tr '4 or 6 characters, for example DN40 or DN40dd.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Power (watts)" />
+              <TextBlock Classes="label" Text="{l:Tr 'Power (watts)'}" />
               <StackPanel Grid.Column="1">
                 <TextBox Text="{Binding Power}" Width="90" HorizontalAlignment="Left" />
-                <TextBlock Classes="help" Text="Recorded in the log when the radio cannot report its own power setting. It does not change the radio's power." />
+                <TextBlock Classes="help" Text="{l:Tr 'Recorded in the log when the radio cannot report its own power setting. It does not change the radio\'s power.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Radio's top power (watts)" />
+              <TextBlock Classes="label" Text="{l:Tr 'Radio\'s top power (watts)'}" />
               <StackPanel Grid.Column="1">
-                <TextBox Text="{Binding MaxPower}" Width="90" HorizontalAlignment="Left" PlaceholderText="Automatic" />
-                <TextBlock Classes="help" Text="Leave empty to use what Hamlib reports. Type your radio's most power, such as 100, when the power box at the top shows the wrong range (for example 1 to 200 W on a 100 W radio, so 100 W gives 50 W)." />
+                <TextBox Text="{Binding MaxPower}" Width="90" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'Automatic'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Leave empty to use what Hamlib reports. Type your radio\'s most power, such as 100, when the power box at the top shows the wrong range (for example 1 to 200 W on a 100 W radio, so 100 W gives 50 W).'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="FlexRadio amp and tuner" />
+              <TextBlock Classes="label" Text="{l:Tr 'FlexRadio amp and tuner'}" />
               <StackPanel Grid.Column="1">
                 <TextBox Text="{Binding FlexAddress}" Width="200" HorizontalAlignment="Left" PlaceholderText="{Binding FlexPlaceholder}"
-                         AutomationProperties.Name="FlexRadio address for the amplifier and tuner" />
+                         AutomationProperties.Name="{l:Tr 'FlexRadio address for the amplifier and tuner'}" />
                 <TextBlock Text="{Binding FlexStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
                            Foreground="{Binding FlexStatusKind, Converter={x:Static v:Converters.KindBrush}}"
                            IsVisible="{Binding FlexStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="help" Text="For a PowerGenius XL amplifier or TunerGenius XL tuner paired with a FlexRadio: type the radio's IP address (SmartSDR shows it under Settings › Radio Setup › Network; your router's device list has it too) and save. Operate, Standby and Bypass then appear in the bottom bar. It works however the radio is connected in Station setup. Leave empty if you have neither." />
+                <TextBlock Classes="help" Text="{l:Tr 'For a PowerGenius XL amplifier or TunerGenius XL tuner paired with a FlexRadio: type the radio\'s IP address (SmartSDR shows it under Settings › Radio Setup › Network; your router\'s device list has it too) and save. Operate, Standby and Bypass then appear in the bottom bar. It works however the radio is connected in Station setup. Leave empty if you have neither.'}" />
               </StackPanel>
             </Grid>
-            <TextBlock Classes="help" Text="Radio, audio devices and the transmit test are in Station setup (menu ☰)." />
+            <TextBlock Classes="help" Text="{l:Tr 'Radio, audio devices and the transmit test are in Station setup (menu ☰).'}" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>
 
 
-      <TabItem Header="Transmitting">
+      <TabItem Header="{l:Tr 'Transmitting'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Transmitting" />
-            <TextBlock Classes="intro" Text="Audio level and the safety limits that stop a transmission. Nothing is sent unless you click Call or Call CQ." />
+            <TextBlock Classes="page" Text="{l:Tr 'Transmitting'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Audio level and the safety limits that stop a transmission. Nothing is sent unless you click Call or Call CQ.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="{Binding TxGainLabel}" />
               <StackPanel Grid.Column="1">
                 <TextBox Text="{Binding TxGain}" Width="90" HorizontalAlignment="Left" />
-                <CheckBox IsChecked="{Binding AutoTxLevel}" Content="Adjust automatically from the radio's ALC" />
-                <TextBlock Classes="help" Text="Level of the transmit audio sent to the radio on this band, from -40 to 0. Automatic adjustment changes it between transmissions so the radio's ALC barely moves, and remembers it per band. It rises at most 6 dB above a level you type here. Turn it off to keep the level fixed." />
+                <CheckBox IsChecked="{Binding AutoTxLevel}" Content="{l:Tr 'Adjust automatically from the radio\'s ALC'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Level of the transmit audio sent to the radio on this band, from -40 to 0. Automatic adjustment changes it between transmissions so the radio\'s ALC barely moves, and remembers it per band. It rises at most 6 dB above a level you type here. Turn it off to keep the level fixed.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="High SWR" />
+              <TextBlock Classes="label" Text="{l:Tr 'High SWR'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox IsChecked="{Binding StopOnHighSwr}" Content="Stop transmitting when the SWR stays at 3.0 or above" />
-                <TextBlock Classes="help" Text="Costas reads the radio's SWR meter twice a second while it sends. Two readings in a row at 3.0 or above stop the transmission and say so in the bottom bar. Tune is never stopped, so the radio's tuner can do its work. Needs a radio that reports SWR over CAT." />
+                <CheckBox IsChecked="{Binding StopOnHighSwr}" Content="{l:Tr 'Stop transmitting when the SWR stays at 3.0 or above'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Costas reads the radio\'s SWR meter twice a second while it sends. Two readings in a row at 3.0 or above stop the transmission and say so in the bottom bar. Tune is never stopped, so the radio\'s tuner can do its work. Needs a radio that reports SWR over CAT.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Watchdog" />
+              <TextBlock Classes="label" Text="{l:Tr 'Watchdog'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBox Text="{Binding Watchdog}" Width="70" />
-                  <TextBlock Text="minutes" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'minutes'}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Transmitting stops if you have not touched the app for this long." />
+                <TextBlock Classes="help" Text="{l:Tr 'Transmitting stops if you have not touched the app for this long.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Where to transmit" />
+              <TextBlock Classes="label" Text="{l:Tr 'Where to transmit'}" />
               <StackPanel Grid.Column="1">
-                <TextBlock Classes="help" Text="Set by the US licence class on the Station page: Costas keeps to that class's data segments (for example 14.025 to 14.150 MHz on 20 m for a General), or only to the band limits for Not US." TextWrapping="Wrap" />
+                <TextBlock Classes="help" Text="{l:Tr 'Set by the US licence class on the Station page: Costas keeps to that class\'s data segments (for example 14.025 to 14.150 MHz on 20 m for a General), or only to the band limits for Not US.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Clock limit" />
+              <TextBlock Classes="label" Text="{l:Tr 'Clock limit'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBox Text="{Binding ClockBlock}" Width="70" />
-                  <TextBlock Text="seconds" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'seconds'}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Transmitting is blocked when the computer's clock is off by more than this. FT8 needs it within about a second." />
+                <TextBlock Classes="help" Text="{l:Tr 'Transmitting is blocked when the computer\'s clock is off by more than this. FT8 needs it within about a second.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Clock correction" />
+              <TextBlock Classes="label" Text="{l:Tr 'Clock correction'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Correct the clock inside Costas from internet time" IsChecked="{Binding CorrectClock}" />
-                <TextBlock Classes="help" Text="When the computer's clock is off, Costas times its slots from internet time instead, checked every 15 minutes. Your computer's clock is not changed. Offsets over a minute are not corrected: set the Windows clock and time zone instead." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Correct the clock inside Costas from internet time'}" IsChecked="{Binding CorrectClock}" />
+                <TextBlock Classes="help" Text="{l:Tr 'When the computer\'s clock is off, Costas times its slots from internet time instead, checked every 15 minutes. Your computer\'s clock is not changed. Offsets over a minute are not corrected: set the Windows clock and time zone instead.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -225,113 +226,113 @@
 
 
       <!-- Contacts: how a contact runs, split from Transmitting -->
-      <TabItem Header="Contacts">
+      <TabItem Header="{l:Tr 'Contacts'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Contacts" />
-            <TextBlock Classes="intro" Text="How contacts are run once you start one: what is sent, when Costas gives up, and logging." />
+            <TextBlock Classes="page" Text="{l:Tr 'Contacts'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'How contacts are run once you start one: what is sent, when Costas gives up, and logging.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="CQ" />
               <StackPanel Grid.Column="1">
-                <TextBox Text="{Binding CqModifier}" Width="90" MaxLength="4" PlaceholderText="modifier" HorizontalAlignment="Left" />
-                <TextBlock Classes="help" Text="Leave the modifier empty for a plain CQ, or use DX, POTA, NA, a number and so on." />
+                <TextBox Text="{Binding CqModifier}" Width="90" MaxLength="4" PlaceholderText="{l:Tr 'modifier'}" HorizontalAlignment="Left" />
+                <TextBlock Classes="help" Text="{l:Tr 'Leave the modifier empty for a plain CQ, or use DX, POTA, NA, a number and so on.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Answering a CQ" />
+              <TextBlock Classes="label" Text="{l:Tr 'Answering a CQ'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox IsChecked="{Binding GridInReply}" Content="Send my grid" />
-                <TextBlock Classes="help" Text="Without the grid the first message is just their call and yours." />
+                <CheckBox IsChecked="{Binding GridInReply}" Content="{l:Tr 'Send my grid'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Without the grid the first message is just their call and yours.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Sign-off on my CQ" />
+              <TextBlock Classes="label" Text="{l:Tr 'Sign-off on my CQ'}" />
               <StackPanel Grid.Column="1">
                 <ComboBox ItemsSource="{Binding Signoffs}" SelectedItem="{Binding Signoff}" MinWidth="110" />
-                <TextBlock Classes="help" Text="RR73 ends the contact in one message; RRR waits for the other station's 73." />
+                <TextBlock Classes="help" Text="{l:Tr 'RR73 ends the contact in one message; RRR waits for the other station\'s 73.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Last message when answering" />
+              <TextBlock Classes="label" Text="{l:Tr 'Last message when answering'}" />
               <StackPanel Grid.Column="1">
                 <ComboBox ItemsSource="{Binding AnswerSignoffs}" SelectedItem="{Binding AnswerSignoff}" MinWidth="110" />
-                <TextBlock Classes="help" Text="Sent once after their RR73. The contact is already logged by then." />
+                <TextBlock Classes="help" Text="{l:Tr 'Sent once after their RR73. The contact is already logged by then.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Then send free text" />
+              <TextBlock Classes="label" Text="{l:Tr 'Then send free text'}" />
               <StackPanel Grid.Column="1">
-                <TextBox Text="{Binding FreeTextAfter}" Width="160" HorizontalAlignment="Left" MaxLength="13" PlaceholderText="none" />
-                <TextBlock Classes="help" Text="Optional, up to 13 characters such as TNX 73 GL. Sent once in your next slot after the last message, unless you start another contact first." />
+                <TextBox Text="{Binding FreeTextAfter}" Width="160" HorizontalAlignment="Left" MaxLength="13" PlaceholderText="{l:Tr 'none'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Optional, up to 13 characters such as TNX 73 GL. Sent once in your next slot after the last message, unless you start another contact first.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="What you send" />
+              <TextBlock Classes="label" Text="{l:Tr 'What you send'}" />
               <StackPanel Grid.Column="1">
                 <TextBlock Text="{Binding MessagePreview}" FontFamily="Consolas,Menlo,monospace" />
                 <TextBlock Text="{Binding MessageProblem}" Foreground="{DynamicResource CriticalBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
                            IsVisible="{Binding MessageProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="help" Text="The order of the exchange and the reports are fixed by FT8, so only these parts can change." />
+                <TextBlock Classes="help" Text="{l:Tr 'The order of the exchange and the reports are fixed by FT8, so only these parts can change.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Call CQ in" />
+              <TextBlock Classes="label" Text="{l:Tr 'Call CQ in'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <ComboBox ItemsSource="{Binding Parities}" SelectedItem="{Binding CqParity}" MinWidth="110" />
-                  <TextBlock Text="slots" VerticalAlignment="Center" />
+                  <ComboBox Classes="tr" ItemsSource="{Binding Parities}" SelectedItem="{Binding CqParity}" MinWidth="110" />
+                  <TextBlock Text="{l:Tr 'slots'}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Even slots start at :00 and :30, odd slots at :15 and :45." />
+                <TextBlock Classes="help" Text="{l:Tr 'Even slots start at :00 and :30, odd slots at :15 and :45.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Give up after" />
+              <TextBlock Classes="label" Text="{l:Tr 'Give up after'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBox Text="{Binding RetryLimit}" Width="70" />
-                  <TextBlock Text="tries without an answer" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'tries without an answer'}" VerticalAlignment="Center" />
                 </StackPanel>
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Late start for a click" />
+              <TextBlock Classes="label" Text="{l:Tr 'Late start for a click'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBox Text="{Binding CommandStartLimit}" Width="70" AutomationProperties.Name="Late start for a click, in seconds" />
-                  <TextBlock Text="seconds into my slot, at most" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding CommandStartLimit}" Width="70" AutomationProperties.Name="{l:Tr 'Late start for a click, in seconds'}" />
+                  <TextBlock Text="{l:Tr 'seconds into my slot, at most'}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="When you click Call or CQ after your slot has started, it still goes out in this slot up to this late, leaving out the part of the message already past. Later, it waits for your next slot. 0 to 5 seconds, default 3; FT4 never more than 3, as its message is only 5 seconds long. In FT8, a message up to 3 seconds short still decodes down to about -18 dB; later than that, the other station is less likely to decode you." TextWrapping="Wrap" />
+                <TextBlock Classes="help" Text="{l:Tr 'When you click Call or CQ after your slot has started, it still goes out in this slot up to this late, leaving out the part of the message already past. Later, it waits for your next slot. 0 to 5 seconds, default 3; FT4 never more than 3, as its message is only 5 seconds long. In FT8, a message up to 3 seconds short still decodes down to about -18 dB; later than that, the other station is less likely to decode you.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Double-click" />
+              <TextBlock Classes="label" Text="{l:Tr 'Double-click'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Double-click a station during a contact to abandon it and call the new one" IsChecked="{Binding DoubleClickSwitches}" />
-                <TextBlock Classes="help" Text="FT8 and FT4, in Next in line and Repeats. The contact ends at once, as with Abandon (one already logged stays in the log), and the new station is called in this slot if there is still time, otherwise in your next slot. Off: during a contact a double-click does nothing; use Abandon first. Enter never switches." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Double-click a station during a contact to abandon it and call the new one'}" IsChecked="{Binding DoubleClickSwitches}" />
+                <TextBlock Classes="help" Text="{l:Tr 'FT8 and FT4, in Next in line and Repeats. The contact ends at once, as with Abandon (one already logged stays in the log), and the new station is called in this slot if there is still time, otherwise in your next slot. Off: during a contact a double-click does nothing; use Abandon first. Enter never switches.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Logging" />
+              <TextBlock Classes="label" Text="{l:Tr 'Logging'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="Log each contact automatically when it completes" IsChecked="{Binding AutoLog}" />
-                <CheckBox Content="Add the radio's power and SWR to the comment" IsChecked="{Binding MetersInComment}" Margin="0,6,0,0" />
-                <TextBlock Classes="help" Text="Adds what the radio reported during your last transmission of the contact, such as Pwr: 50W SWR: 1.2, to the end of the comment, so every logbook you send to shows it. A meter the radio does not report over CAT is left out." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Log each contact automatically when it completes'}" IsChecked="{Binding AutoLog}" />
+                <CheckBox Content="{l:Tr 'Add the radio\'s power and SWR to the comment'}" IsChecked="{Binding MetersInComment}" Margin="0,6,0,0" />
+                <TextBlock Classes="help" Text="{l:Tr 'Adds what the radio reported during your last transmission of the contact, such as Pwr: 50W SWR: 1.2, to the end of the comment, so every logbook you send to shows it. A meter the radio does not report over CAT is left out.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Station is busy" />
+              <TextBlock Classes="label" Text="{l:Tr 'Station is busy'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="Keep calling a station that is working someone else" IsChecked="{Binding KeepCallingWhenBusy}" />
-                <TextBlock Classes="help" Text="Off: when the station you call answers another caller, or is already in a contact when you click Call, Costas stops and says so. On: it keeps calling, as WSJT-X does, until the station answers you, the retry limit is reached, or you stop." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Keep calling a station that is working someone else'}" IsChecked="{Binding KeepCallingWhenBusy}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Off: when the station you call answers another caller, or is already in a contact when you click Call, Costas stops and says so. On: it keeps calling, as WSJT-X does, until the station answers you, the retry limit is reached, or you stop.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Calling you" />
+              <TextBlock Classes="label" Text="{l:Tr 'Calling you'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="Chime when a new station calls me" IsChecked="{Binding ChimeOnCaller}" />
-                <TextBlock Classes="help" Text="Plays on the computer's default speakers, never on the radio's audio device. If the default device is the radio's, the chime stays silent." />
-                <CheckBox Content="Answer all in turn" IsChecked="{Binding AnswerAllInTurn}" Margin="0,6,0,0" />
-                <TextBlock Classes="help" Text="After each logged contact, Costas answers the station that has waited longest in Waiting for you, without a click. Stations you marked Answer next still go first. Halt Tx stops it, and the Tx watchdog stops it if you don't touch Costas." />
+                <CheckBox Content="{l:Tr 'Chime when a new station calls me'}" IsChecked="{Binding ChimeOnCaller}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Plays on the computer\'s default speakers, never on the radio\'s audio device. If the default device is the radio\'s, the chime stays silent.'}" />
+                <CheckBox Content="{l:Tr 'Answer all in turn'}" IsChecked="{Binding AnswerAllInTurn}" Margin="0,6,0,0" />
+                <TextBlock Classes="help" Text="{l:Tr 'After each logged contact, Costas answers the station that has waited longest in Waiting for you, without a click. Stations you marked Answer next still go first. Halt Tx stops it, and the Tx watchdog stops it if you don\'t touch Costas.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -339,31 +340,31 @@
       </TabItem>
 
 
-      <TabItem Header="PSK and RTTY">
+      <TabItem Header="{l:Tr 'PSK and RTTY'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="PSK and RTTY" />
-            <TextBlock Classes="intro" Text="Your details for the macros, the macros themselves, and how RTTY is sent and read. Your name, QTH, radio and antenna belong to the station profile shown on the Station page." />
+            <TextBlock Classes="page" Text="{l:Tr 'PSK and RTTY'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Your details for the macros, the macros themselves, and how RTTY is sent and read. Your name, QTH, radio and antenna belong to the station profile shown on the Station page.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Your name" />
+              <TextBlock Classes="label" Text="{l:Tr 'Your name'}" />
               <StackPanel Grid.Column="1">
                 <TextBox Text="{Binding OperatorName}" MaxWidth="260" HorizontalAlignment="Left" MinWidth="200" />
-                <TextBlock Classes="help" Text="The first name you give on the air, sent as {MYNAME}." />
+                <TextBlock Classes="help" Text="{l:Tr 'The first name you give on the air, sent as {MYNAME}.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Your QTH" />
+              <TextBlock Classes="label" Text="{l:Tr 'Your QTH'}" />
               <StackPanel Grid.Column="1">
                 <TextBox Text="{Binding Qth}" MaxWidth="260" HorizontalAlignment="Left" MinWidth="200" />
-                <TextBlock Classes="help" Text="Where you are, in words, such as Boise ID. Sent as {MYQTH}." />
+                <TextBlock Classes="help" Text="{l:Tr 'Where you are, in words, such as Boise ID. Sent as {MYQTH}.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Your radio and antenna" />
+              <TextBlock Classes="label" Text="{l:Tr 'Your radio and antenna'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <TextBox Text="{Binding RigDescription}" PlaceholderText="Radio, such as FT-710 at 50 W" MaxWidth="320" HorizontalAlignment="Left" MinWidth="260" />
-                <TextBox Text="{Binding Antenna}" PlaceholderText="Antenna, such as EFHW at 30 ft" MaxWidth="320" HorizontalAlignment="Left" MinWidth="260" />
-                <TextBlock Classes="help" Text="Sent as {MYRIG} and {MYANT}." />
+                <TextBox Text="{Binding RigDescription}" PlaceholderText="{l:Tr 'Radio, such as FT-710 at 50 W'}" MaxWidth="320" HorizontalAlignment="Left" MinWidth="260" />
+                <TextBox Text="{Binding Antenna}" PlaceholderText="{l:Tr 'Antenna, such as EFHW at 30 ft'}" MaxWidth="320" HorizontalAlignment="Left" MinWidth="260" />
+                <TextBlock Classes="help" Text="{l:Tr 'Sent as {MYRIG} and {MYANT}.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
@@ -374,93 +375,93 @@
                     <DataTemplate x:DataType="vm:MacroEditViewModel">
                       <Grid ColumnDefinitions="36,130,*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
                         <TextBlock Text="{Binding KeyName}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" Text="{Binding Label}" PlaceholderText="Name" />
-                        <TextBox Grid.Column="2" Text="{Binding Text}" PlaceholderText="Text" FontFamily="{StaticResource MessageFont}" />
-                        <Button Grid.Column="3" Content="Remove" CommandParameter="{Binding}"
+                        <TextBox Grid.Column="1" Text="{Binding Label}" PlaceholderText="{l:Tr 'Name'}" />
+                        <TextBox Grid.Column="2" Text="{Binding Text}" PlaceholderText="{l:Tr 'Text'}" FontFamily="{StaticResource MessageFont}" />
+                        <Button Grid.Column="3" Content="{l:Tr 'Remove'}" CommandParameter="{Binding}"
                                 Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveMacroCommand}"
-                                AutomationProperties.Name="{Binding KeyName, StringFormat='Remove the {0} macro'}" />
+                                AutomationProperties.Name="{Binding KeyName, StringFormat={l:Tr 'Remove the {0} macro'}}" />
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="Add a key" Command="{Binding AddMacroCommand}" />
-                  <Button Content="Restore the defaults" Command="{Binding RestoreMacrosCommand}" />
+                  <Button Content="{l:Tr 'Add a key'}" Command="{Binding AddMacroCommand}" />
+                  <Button Content="{l:Tr 'Restore the defaults'}" Command="{Binding RestoreMacrosCommand}" />
                 </StackPanel>
                 <TextBlock Classes="help" TextWrapping="Wrap"
-                           Text="{Binding MacroFields, StringFormat='F1 calls CQ, F2 answers a CQ, F3 sends your exchange and F4 signs off: the contact strip moves on when they are sent. A macro can hold {0}. A macro with a field that has no value is not sent; Costas says which field is missing. Remove empties a key; with every key empty the defaults come back.'}" />
+                           Text="{Binding MacroFields, StringFormat={l:Tr 'F1 calls CQ, F2 answers a CQ, F3 sends your exchange and F4 signs off: the contact strip moves on when they are sent. A macro can hold {0}. A macro with a field that has no value is not sent; Costas says which field is missing. Remove empties a key; with every key empty the defaults come back.'}}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="RTTY macros" />
+              <TextBlock Classes="label" Text="{l:Tr 'RTTY macros'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Give RTTY its own macros" IsChecked="{Binding SeparateRttyMacros}" />
+                <CheckBox Content="{l:Tr 'Give RTTY its own macros'}" IsChecked="{Binding SeparateRttyMacros}" />
                 <TextBlock Classes="help" TextWrapping="Wrap"
-                           Text="Off: PSK and RTTY send the same macros. On: the list above is for PSK and this one for RTTY, so RTTY can use capitals and a RYRY lead-in while PSK keeps lower case. It starts as a copy of the PSK macros. Every key works the same way in both: F1 CQ, F2 answer, F3 exchange, F4 sign-off." />
+                           Text="{l:Tr 'Off: PSK and RTTY send the same macros. On: the list above is for PSK and this one for RTTY, so RTTY can use capitals and a RYRY lead-in while PSK keeps lower case. It starts as a copy of the PSK macros. Every key works the same way in both: F1 CQ, F2 answer, F3 exchange, F4 sign-off.'}" />
                 <StackPanel Spacing="6" IsVisible="{Binding SeparateRttyMacros}">
-                  <ItemsControl ItemsSource="{Binding RttyMacros}" AutomationProperties.Name="RTTY macros">
+                  <ItemsControl ItemsSource="{Binding RttyMacros}" AutomationProperties.Name="{l:Tr 'RTTY macros'}">
                     <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MacroEditViewModel">
                       <Grid ColumnDefinitions="36,130,*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
                         <TextBlock Text="{Binding KeyName}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" Text="{Binding Label}" PlaceholderText="Name" />
-                        <TextBox Grid.Column="2" Text="{Binding Text}" PlaceholderText="Text" FontFamily="{StaticResource MessageFont}" />
-                        <Button Grid.Column="3" Content="Remove" CommandParameter="{Binding}"
+                        <TextBox Grid.Column="1" Text="{Binding Label}" PlaceholderText="{l:Tr 'Name'}" />
+                        <TextBox Grid.Column="2" Text="{Binding Text}" PlaceholderText="{l:Tr 'Text'}" FontFamily="{StaticResource MessageFont}" />
+                        <Button Grid.Column="3" Content="{l:Tr 'Remove'}" CommandParameter="{Binding}"
                                 Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveMacroCommand}"
-                                AutomationProperties.Name="{Binding KeyName, StringFormat='Remove the RTTY {0} macro'}" />
+                                AutomationProperties.Name="{Binding KeyName, StringFormat={l:Tr 'Remove the RTTY {0} macro'}}" />
                       </Grid>
                     </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Add a key" Command="{Binding AddRttyMacroCommand}" AutomationProperties.Name="Add an RTTY key" />
-                    <Button Content="Restore the defaults" Command="{Binding RestoreRttyMacrosCommand}" AutomationProperties.Name="Restore the default RTTY macros" />
+                    <Button Content="{l:Tr 'Add a key'}" Command="{Binding AddRttyMacroCommand}" AutomationProperties.Name="{l:Tr 'Add an RTTY key'}" />
+                    <Button Content="{l:Tr 'Restore the defaults'}" Command="{Binding RestoreRttyMacrosCommand}" AutomationProperties.Name="{l:Tr 'Restore the default RTTY macros'}" />
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="RTTY power" />
+              <TextBlock Classes="label" Text="{l:Tr 'RTTY power'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBox Text="{Binding RttyPowerPercent}" Width="70" />
-                  <TextBlock Text="% of the power set on the radio" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr '% of the power set on the radio'}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" TextWrapping="Wrap" Text="RTTY keeps the transmitter at full output for the whole over, which heats it far more than FT8 or PSK. Costas turns the radio's power down to this share when you pick RTTY and puts it back when you leave RTTY or close Costas. 100 leaves the power alone." />
+                <TextBlock Classes="help" TextWrapping="Wrap" Text="{l:Tr 'RTTY keeps the transmitter at full output for the whole over, which heats it far more than FT8 or PSK. Costas turns the radio\'s power down to this share when you pick RTTY and puts it back when you leave RTTY or close Costas. 100 leaves the power alone.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="RTTY speed" />
+              <TextBlock Classes="label" Text="{l:Tr 'RTTY speed'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <ComboBox ItemsSource="{Binding RttySpeeds}" SelectedItem="{Binding RttySpeed}" MinWidth="110" />
-                  <TextBlock Text="baud" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'baud'}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Almost all amateur RTTY is 45.45 baud." />
+                <TextBlock Classes="help" Text="{l:Tr 'Almost all amateur RTTY is 45.45 baud.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="RTTY shift" />
+              <TextBlock Classes="label" Text="{l:Tr 'RTTY shift'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <ComboBox ItemsSource="{Binding RttyShifts}" SelectedItem="{Binding RttyShift}" MinWidth="110" />
                   <TextBlock Text="Hz" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="The distance between the two tones. Almost all amateur RTTY uses 170 Hz." />
+                <TextBlock Classes="help" Text="{l:Tr 'The distance between the two tones. Almost all amateur RTTY uses 170 Hz.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Reverse" />
+              <TextBlock Classes="label" Text="{l:Tr 'Reverse'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox IsChecked="{Binding RttyReverse}" Content="Swap mark and space" />
-                <TextBlock Classes="help" Text="Turn this on only for a station whose text reads as gibberish while its signal looks clean: it is sending with its tones the wrong way round." />
+                <CheckBox IsChecked="{Binding RttyReverse}" Content="{l:Tr 'Swap mark and space'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Turn this on only for a station whose text reads as gibberish while its signal looks clean: it is sending with its tones the wrong way round.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Unshift on space" />
+              <TextBlock Classes="label" Text="{l:Tr 'Unshift on space'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox IsChecked="{Binding RttyUnshiftOnSpace}" Content="Return to letters after a space" />
-                <TextBlock Classes="help" Text="On by default, as most stations expect. Turn it off if numbers in a station's text keep turning into letters." />
+                <CheckBox IsChecked="{Binding RttyUnshiftOnSpace}" Content="{l:Tr 'Return to letters after a space'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'On by default, as most stations expect. Turn it off if numbers in a station\'s text keep turning into letters.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -468,87 +469,87 @@
       </TabItem>
 
 
-      <TabItem Header="Who to call">
+      <TabItem Header="{l:Tr 'Who to call'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Who to call" />
-            <TextBlock Classes="intro" Text="How the Next in line list on the Operate screen is ordered. Stations you need most come first." />
+            <TextBlock Classes="page" Text="{l:Tr 'Who to call'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'How the Next in line list on the Operate screen is ordered. Stations you need most come first.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Priority" />
+              <TextBlock Classes="label" Text="{l:Tr 'Priority'}" />
               <StackPanel Grid.Column="1">
                 <ItemsControl ItemsSource="{Binding TierOrder}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:TierItem">
                       <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
-                        <Button Content="▲" Padding="8,2" ToolTip.Tip="Move up"
-                                Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).TierUpCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Move up" />
-                        <Button Content="▼" Padding="8,2" ToolTip.Tip="Move down"
-                                Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).TierDownCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Move down" />
+                        <Button Content="▲" Padding="8,2" ToolTip.Tip="{l:Tr 'Move up'}"
+                                Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).TierUpCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{l:Tr 'Move up'}" />
+                        <Button Content="▼" Padding="8,2" ToolTip.Tip="{l:Tr 'Move down'}"
+                                Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).TierDownCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{l:Tr 'Move down'}" />
                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                       </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Classes="help" Text="A station that is a new DXCC for you outranks one that is only a new band DXCC (in your log, but not on this band), and so on down the list." />
+                <TextBlock Classes="help" Text="{l:Tr 'A station that is a new DXCC for you outranks one that is only a new band DXCC (in your log, but not on this band), and so on down the list.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Options" />
+              <TextBlock Classes="label" Text="{l:Tr 'Options'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Rank stations that hear me higher (from PSK Reporter)" IsChecked="{Binding PreferHearsMe}" />
-                <CheckBox Content="Only list stations that are calling CQ" IsChecked="{Binding OnlyCallingCq}" />
-                <CheckBox Content="Show Repeats: stations I have already worked on this band" IsChecked="{Binding ShowRepeats}" />
-                <TextBlock Classes="help" Margin="24,0,0,0" TextWrapping="Wrap" Text="Stations already in your log on this band and mode are never in Next in line (except one at a park you have not worked). Repeats lists them under Next in line so you can work a friend or a regular again; calling one logs another contact. Off hides Repeats on the desk and the phone." />
-                <CheckBox Content="Leave out long shots (signals too weak to likely complete)" IsChecked="{Binding SkipLongShots}" />
-                <CheckBox Content="Count a country or state as worked only when confirmed" IsChecked="{Binding ConfirmedOnly}" />
-                <CheckBox Content="Count only LoTW confirmations (what DXCC and WAS credit)" IsChecked="{Binding ConfirmedByLotw}" Margin="24,0,0,0" />
-                <TextBlock Classes="help" Margin="24,0,0,0" Text="QRZ and eQSL confirmations do not count for DXCC. Turn this off to count QRZ, eQSL and card confirmations too. With only confirmed contacts counting, stations that upload to LoTW rank ahead of those that do not." />
+                <CheckBox Content="{l:Tr 'Rank stations that hear me higher (from PSK Reporter)'}" IsChecked="{Binding PreferHearsMe}" />
+                <CheckBox Content="{l:Tr 'Only list stations that are calling CQ'}" IsChecked="{Binding OnlyCallingCq}" />
+                <CheckBox Content="{l:Tr 'Show Repeats: stations I have already worked on this band'}" IsChecked="{Binding ShowRepeats}" />
+                <TextBlock Classes="help" Margin="24,0,0,0" TextWrapping="Wrap" Text="{l:Tr 'Stations already in your log on this band and mode are never in Next in line (except one at a park you have not worked). Repeats lists them under Next in line so you can work a friend or a regular again; calling one logs another contact. Off hides Repeats on the desk and the phone.'}" />
+                <CheckBox Content="{l:Tr 'Leave out long shots (signals too weak to likely complete)'}" IsChecked="{Binding SkipLongShots}" />
+                <CheckBox Content="{l:Tr 'Count a country or state as worked only when confirmed'}" IsChecked="{Binding ConfirmedOnly}" />
+                <CheckBox Content="{l:Tr 'Count only LoTW confirmations (what DXCC and WAS credit)'}" IsChecked="{Binding ConfirmedByLotw}" Margin="24,0,0,0" />
+                <TextBlock Classes="help" Margin="24,0,0,0" Text="{l:Tr 'QRZ and eQSL confirmations do not count for DXCC. Turn this off to count QRZ, eQSL and card confirmations too. With only confirmed contacts counting, stations that upload to LoTW rank ahead of those that do not.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Parks on the Air" />
+              <TextBlock Classes="label" Text="{l:Tr 'Parks on the Air'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Show which park a station is activating (POTA spots)" IsChecked="{Binding PotaSpots}" />
-                <CheckBox Content="Rank stations at a park I have not worked higher" IsChecked="{Binding PreferNewParks}" IsEnabled="{Binding PotaSpots}" Margin="24,0,0,0" />
-                <TextBlock Classes="help" Text="Reads the public spot list at pota.app every two minutes and shows New park or Park with the reference under Why. A station at a new park comes right after your first need (new countries by default), even if you have worked its call on this band before. A park you work is written to the log." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Show which park a station is activating (POTA spots)'}" IsChecked="{Binding PotaSpots}" />
+                <CheckBox Content="{l:Tr 'Rank stations at a park I have not worked higher'}" IsChecked="{Binding PreferNewParks}" IsEnabled="{Binding PotaSpots}" Margin="24,0,0,0" />
+                <TextBlock Classes="help" Text="{l:Tr 'Reads the public spot list at pota.app every two minutes and shows New park or Park with the reference under Why. A station at a new park comes right after your first need (new countries by default), even if you have worked its call on this band before. A park you work is written to the log.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="DXpeditions" />
+              <TextBlock Classes="label" Text="{l:Tr 'DXpeditions'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Show announced DXpeditions (NG3K)" IsChecked="{Binding DxpeditionList}" />
-                <TextBlock Classes="help" Text="Reads NG3K's list of announced DX operations twice a day. A station that is one of them shows DXpedition and the country under Why, and the Awards view lists the ones on the air now and starting soon. It never changes the order or who is called." TextWrapping="Wrap" />
-                <CheckBox Content="Check SuperFox signatures online (9dx.cc)" IsChecked="{Binding VerifySuperFox}" Margin="0,8,0,0" />
-                <TextBlock Classes="help" Text="A SuperFox signal carries a code that proves it is the real DXpedition. Costas checks it with the same service WSJT-X uses, sending only the DXpedition's call, the time and the code, and marks the station verified or not verified. It never changes who is called." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Show announced DXpeditions (NG3K)'}" IsChecked="{Binding DxpeditionList}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Reads NG3K\'s list of announced DX operations twice a day. A station that is one of them shows DXpedition and the country under Why, and the Awards view lists the ones on the air now and starting soon. It never changes the order or who is called.'}" TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Check SuperFox signatures online (9dx.cc)'}" IsChecked="{Binding VerifySuperFox}" Margin="0,8,0,0" />
+                <TextBlock Classes="help" Text="{l:Tr 'A SuperFox signal carries a code that proves it is the real DXpedition. Costas checks it with the same service WSJT-X uses, sending only the DXpedition\'s call, the time and the code, and marks the station verified or not verified. It never changes who is called.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="DX cluster" />
+              <TextBlock Classes="label" Text="{l:Tr 'DX cluster'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Show DX cluster spots of stations I need" IsChecked="{Binding ClusterEnabled}" />
+                <CheckBox Content="{l:Tr 'Show DX cluster spots of stations I need'}" IsChecked="{Binding ClusterEnabled}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding ClusterEnabled}">
-                  <TextBox Text="{Binding ClusterHost}" Width="240" PlaceholderText="Node, such as your club's" AutomationProperties.Name="DX cluster node" />
-                  <TextBox Text="{Binding ClusterPort}" Width="80" PlaceholderText="Port" AutomationProperties.Name="DX cluster port" />
+                  <TextBox Text="{Binding ClusterHost}" Width="240" PlaceholderText="{l:Tr 'Node, such as your club\'s'}" AutomationProperties.Name="{l:Tr 'DX cluster node'}" />
+                  <TextBox Text="{Binding ClusterPort}" Width="80" PlaceholderText="{l:Tr 'Port'}" AutomationProperties.Name="{l:Tr 'DX cluster port'}" />
                 </StackPanel>
-                <ComboBox ItemsSource="{Binding ClusterSuggestions}" SelectedItem="{Binding ClusterSuggestion}" PlaceholderText="Or pick a well-known node" MinWidth="240"
-                          IsEnabled="{Binding ClusterEnabled}" AutomationProperties.Name="Well-known DX cluster nodes" />
-                <TextBlock Classes="help" Text="Logs in to the node with your callsign and only reads its spots. Needed stations spotted in your mode are listed on the Awards view, and a heard station shows when it was last spotted. Spots never change the order, who is called or the radio's frequency; Go to on the Awards view changes band only when you click it. Use your club's node if it has one: the well-known nodes are run by volunteers and none is endorsed. Nodes that ask for a password are not supported." TextWrapping="Wrap" />
+                <ComboBox ItemsSource="{Binding ClusterSuggestions}" SelectedItem="{Binding ClusterSuggestion}" PlaceholderText="{l:Tr 'Or pick a well-known node'}" MinWidth="240"
+                          IsEnabled="{Binding ClusterEnabled}" AutomationProperties.Name="{l:Tr 'Well-known DX cluster nodes'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Logs in to the node with your callsign and only reads its spots. Needed stations spotted in your mode are listed on the Awards view, and a heard station shows when it was last spotted. Spots never change the order, who is called or the radio\'s frequency; Go to on the Awards view changes band only when you click it. Use your club\'s node if it has one: the well-known nodes are run by volunteers and none is endorsed. Nodes that ask for a password are not supported.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Keep CQ callers listed" />
+              <TextBlock Classes="label" Text="{l:Tr 'Keep CQ callers listed'}" />
               <StackPanel Grid.Column="1">
                 <ComboBox ItemsSource="{Binding KeepCqCallersChoices}" SelectedItem="{Binding KeepCqCallers}" MinWidth="200"
-                          AutomationProperties.Name="Keep CQ callers listed" />
-                <TextBlock Classes="help" Text="How long a station calling CQ stays in Next in line after it was last heard, so a missed slot does not drop it. It leaves the list as soon as it is heard working someone else." />
+                          AutomationProperties.Name="{l:Tr 'Keep CQ callers listed'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'How long a station calling CQ stays in Next in line after it was last heard, so a missed slot does not drop it. It leaves the list as soon as it is heard working someone else.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Worked stations count as new again" />
+              <TextBlock Classes="label" Text="{l:Tr 'Worked stations count as new again'}" />
               <StackPanel Grid.Column="1">
                 <ComboBox ItemsSource="{Binding NewAgainAfterChoices}" SelectedItem="{Binding NewAgainAfter}" MinWidth="200"
-                          AutomationProperties.Name="Worked stations count as new again" />
-                <TextBlock Classes="help" TextWrapping="Wrap" Text="A station you have worked on this band and mode is a repeat and is listed in Repeats. Pick a time to have it count as a new call again once your last contact with it on this band and mode is that old: it moves into Next in line (and Auto-call), tagged New call, with Last worked showing when. Never keeps every past contact a repeat." />
+                          AutomationProperties.Name="{l:Tr 'Worked stations count as new again'}" />
+                <TextBlock Classes="help" TextWrapping="Wrap" Text="{l:Tr 'A station you have worked on this band and mode is a repeat and is listed in Repeats. Pick a time to have it count as a new call again once your last contact with it on this band and mode is that old: it moves into Next in line (and Auto-call), tagged New call, with Last worked showing when. Never keeps every past contact a repeat.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -556,22 +557,22 @@
       </TabItem>
 
 
-      <TabItem Header="Hunt list">
+      <TabItem Header="{l:Tr 'Hunt list'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Hunt list" />
-            <TextBlock Classes="intro" Text="Countries, calls, states and grids you are looking for. When one is heard, a bar at the top of Costas says where, mini mode and the phone page show it, and the chime plays. Costas never changes band or calls anyone by itself: you decide. An entry stops alerting once it is in your log on its band (or on any band, for an any-band entry)." />
+            <TextBlock Classes="page" Text="{l:Tr 'Hunt list'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Countries, calls, states and grids you are looking for. When one is heard, a bar at the top of Costas says where, mini mode and the phone page show it, and the chime plays. Costas never changes band or calls anyone by itself: you decide. An entry stops alerting once it is in your log on its band (or on any band, for an any-band entry).'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Looking for" />
+              <TextBlock Classes="label" Text="{l:Tr 'Looking for'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <TextBlock Classes="help" Text="Nothing on the list yet. Add an entry below, or use Hunt this call in a station's details." IsVisible="{Binding HuntEmpty}" Margin="0,6,0,0" />
-                <ItemsControl ItemsSource="{Binding HuntRows}" AutomationProperties.Name="Hunt list">
+                <TextBlock Classes="help" Text="{l:Tr 'Nothing on the list yet. Add an entry below, or use Hunt this call in a station\'s details.'}" IsVisible="{Binding HuntEmpty}" Margin="0,6,0,0" />
+                <ItemsControl ItemsSource="{Binding HuntRows}" AutomationProperties.Name="{l:Tr 'Hunt list'}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:HuntRowViewModel">
                       <DockPanel Margin="0,2">
-                        <Button DockPanel.Dock="Right" Content="Remove" Padding="8,2" Margin="12,0,0,0" HorizontalAlignment="Right"
+                        <Button DockPanel.Dock="Right" Content="{l:Tr 'Remove'}" Padding="8,2" Margin="12,0,0,0" HorizontalAlignment="Right"
                                 Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveHuntCommand}" CommandParameter="{Binding}"
-                                AutomationProperties.Name="{Binding Text, StringFormat='Remove {0}'}" />
+                                AutomationProperties.Name="{Binding Text, StringFormat={l:Tr 'Remove {0}'}}" />
                         <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                       </DockPanel>
                     </DataTemplate>
@@ -580,37 +581,37 @@
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Add" />
+              <TextBlock Classes="label" Text="{l:Tr 'Add'}" />
               <StackPanel Grid.Column="1" Spacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <ComboBox ItemsSource="{Binding HuntKinds}" SelectedItem="{Binding HuntKind}" MinWidth="150" AutomationProperties.Name="Kind" />
-                  <TextBox Text="{Binding HuntValue}" Width="180" IsVisible="{Binding HuntNeedsValue}" PlaceholderText="KL7, Alaska, VK9XA, TX, FN31"
-                           AutomationProperties.Name="What to look for" />
-                  <ComboBox ItemsSource="{Binding HuntBands}" SelectedItem="{Binding HuntBand}" MinWidth="110" AutomationProperties.Name="Band" />
-                  <Button Content="Add" Command="{Binding AddHuntCommand}" />
+                  <ComboBox Classes="tr" ItemsSource="{Binding HuntKinds}" SelectedItem="{Binding HuntKind}" MinWidth="150" AutomationProperties.Name="{l:Tr 'Kind'}" />
+                  <TextBox Text="{Binding HuntValue}" Width="180" IsVisible="{Binding HuntNeedsValue}" PlaceholderText="{l:Tr 'KL7, Alaska, VK9XA, TX, FN31'}"
+                           AutomationProperties.Name="{l:Tr 'What to look for'}" />
+                  <ComboBox Classes="tr" ItemsSource="{Binding HuntBands}" SelectedItem="{Binding HuntBand}" MinWidth="110" AutomationProperties.Name="{l:Tr 'Band'}" />
+                  <Button Content="{l:Tr 'Add'}" Command="{Binding AddHuntCommand}" />
                 </StackPanel>
                 <TextBlock Classes="help" Text="{Binding HuntError}" Foreground="{DynamicResource CriticalBrush}"
                            IsVisible="{Binding HuntError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="help" Text="A country by prefix or name (KL7 or Alaska), a call, a US state (TX or Texas), a 4-character grid, or any country you have not worked." />
+                <TextBlock Classes="help" Text="{l:Tr 'A country by prefix or name (KL7 or Alaska), a call, a US state (TX or Texas), a 4-character grid, or any country you have not worked.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Every band" />
+              <TextBlock Classes="label" Text="{l:Tr 'Every band'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Also watch the bands I am not on, through PSK Reporter" IsChecked="{Binding HuntAllBands}" />
+                <CheckBox Content="{l:Tr 'Also watch the bands I am not on, through PSK Reporter'}" IsChecked="{Binding HuntAllBands}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0" IsEnabled="{Binding HuntAllBands}">
-                  <TextBlock Text="Count receivers within" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding HuntNearby}" Width="70" AutomationProperties.Name="Distance" />
-                  <TextBlock Text="{Binding HuntNearbyUnit}" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'Count receivers within'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding HuntNearby}" Width="70" AutomationProperties.Name="{l:Tr 'Distance'}" />
+                  <TextBlock Text="{Binding HuntNearbyUnit, Converter={x:Static l:TrConverter.Instance}}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Countries and calls on your list are followed on every band in PSK Reporter's live feed. An alert needs a receiver this close to you to have heard the station in the last 15 minutes, so the station is likely workable from here. States and grids are only matched in your own decodes. Needs PSK Reporter's live feed (PSK Reporter page)." />
+                <TextBlock Classes="help" Text="{l:Tr 'Countries and calls on your list are followed on every band in PSK Reporter\'s live feed. An alert needs a receiver this close to you to have heard the station in the last 15 minutes, so the station is likely workable from here. States and grids are only matched in your own decodes. Needs PSK Reporter\'s live feed (PSK Reporter page).'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Alert" />
+              <TextBlock Classes="label" Text="{l:Tr 'Alert'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Play the chime and flash Costas in the taskbar" IsChecked="{Binding HuntSound}" />
-                <TextBlock Classes="help" Text="Each entry alerts once per band, then stays quiet there for 30 minutes. The chime plays on the computer's default speakers, never on the radio's audio device. Desktop notifications for alerts are set on the Notifications page." />
+                <CheckBox Content="{l:Tr 'Play the chime and flash Costas in the taskbar'}" IsChecked="{Binding HuntSound}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Each entry alerts once per band, then stays quiet there for 30 minutes. The chime plays on the computer\'s default speakers, never on the radio\'s audio device. Desktop notifications for alerts are set on the Notifications page.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -618,57 +619,57 @@
       </TabItem>
 
       <!-- Logbooks: QRZ, LoTW, eQSL, Club Log and Wavelog / Cloudlog, one section each (owner pick 2026-11-17) -->
-      <TabItem Header="Logbooks">
+      <TabItem Header="{l:Tr 'Logbooks'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Logbooks" />
-            <TextBlock Classes="intro" Text="Online logbooks Costas can read confirmations from or send contacts to. Every one is optional; open a section to set it up. Backups, at the end, shows where Costas keeps copies of your log." />
+            <TextBlock Classes="page" Text="{l:Tr 'Logbooks'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Online logbooks Costas can read confirmations from or send contacts to. Every one is optional; open a section to set it up. Backups, at the end, shows where Costas keeps copies of your log.'}" />
             <TextBlock Classes="help" Text="{Binding SecretsNote}" Margin="0,-10,0,14" />
             <Expander Classes="logbook" HorizontalAlignment="Stretch">
               <Expander.Header>
                 <StackPanel>
                   <TextBlock Text="QRZ" FontWeight="SemiBold" FontSize="15" />
-                  <TextBlock Text="Logbook sync and callsign lookups" Classes="help" Margin="0" />
+                  <TextBlock Text="{l:Tr 'Logbook sync and callsign lookups'}" Classes="help" Margin="0" />
                 </StackPanel>
               </Expander.Header>
               <StackPanel>
-                <TextBlock Classes="intro service" Text="QRZ has two separate services, and each needs its own sign-in. The logbook API key opens your logbook only: what you have worked and confirmed, and uploading new contacts. Looking up other stations' names and locations goes through QRZ's XML callsign service, which does not accept the API key and needs your QRZ username and password. Both are optional." />
+                <TextBlock Classes="intro service" Text="{l:Tr 'QRZ has two separate services, and each needs its own sign-in. The logbook API key opens your logbook only: what you have worked and confirmed, and uploading new contacts. Looking up other stations\' names and locations goes through QRZ\'s XML callsign service, which does not accept the API key and needs your QRZ username and password. Both are optional.'}" />
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Logbook API key" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Logbook API key'}" />
                   <StackPanel Grid.Column="1">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <TextBox Text="{Binding LogbookKey}" Width="260" PasswordChar="•" PlaceholderText="XXXX-XXXX-XXXX-XXXX" />
-                      <Button Content="Test key" Command="{Binding TestKeyCommand}" />
+                      <Button Content="{l:Tr 'Test key'}" Command="{Binding TestKeyCommand}" />
                     </StackPanel>
                     <TextBlock Classes="help" Text="{Binding KeyStatus}" IsVisible="{Binding KeyStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Classes="help" Text="Find it in your QRZ Logbook: open the logbook's Settings and copy its API access key." />
+                    <TextBlock Classes="help" Text="{l:Tr 'Find it in your QRZ Logbook: open the logbook\'s Settings and copy its API access key.'}" />
                     <Button Classes="link" Command="{Binding OpenQrzCommand}" Padding="0" Margin="0,4,0,0">
-                      <TextBlock Text="Open the QRZ Logbook" />
+                      <TextBlock Text="{l:Tr 'Open the QRZ Logbook'}" />
                     </Button>
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Sync" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Sync'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <CheckBox Content="Read my logbook and upload new contacts" IsChecked="{Binding LogbookEnabled}" />
-                    <CheckBox Content="Upload each contact as soon as it is logged" IsChecked="{Binding UploadOnComplete}" IsEnabled="{Binding LogbookEnabled}" />
+                    <CheckBox Content="{l:Tr 'Read my logbook and upload new contacts'}" IsChecked="{Binding LogbookEnabled}" />
+                    <CheckBox Content="{l:Tr 'Upload each contact as soon as it is logged'}" IsChecked="{Binding UploadOnComplete}" IsEnabled="{Binding LogbookEnabled}" />
                     <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding LogbookEnabled}">
-                      <TextBlock Text="Check for changes every" VerticalAlignment="Center" />
+                      <TextBlock Text="{l:Tr 'Check for changes every'}" VerticalAlignment="Center" />
                       <TextBox Text="{Binding SyncMinutes}" Width="70" />
-                      <TextBlock Text="minutes" VerticalAlignment="Center" />
+                      <TextBlock Text="{l:Tr 'minutes'}" VerticalAlignment="Center" />
                     </StackPanel>
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Callsign lookups" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Callsign lookups'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <TextBox Text="{Binding QrzUser}" Width="260" HorizontalAlignment="Left" PlaceholderText="QRZ username" />
+                    <TextBox Text="{Binding QrzUser}" Width="260" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'QRZ username'}" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBox Text="{Binding QrzPassword}" Width="260" PasswordChar="•" PlaceholderText="QRZ password" />
-                      <Button Content="Test login" Command="{Binding TestLookupCommand}" />
+                      <TextBox Text="{Binding QrzPassword}" Width="260" PasswordChar="•" PlaceholderText="{l:Tr 'QRZ password'}" />
+                      <Button Content="{l:Tr 'Test login'}" Command="{Binding TestLookupCommand}" />
                     </StackPanel>
                     <TextBlock Classes="help" Text="{Binding LookupStatus}" IsVisible="{Binding LookupStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Classes="help" Text="Shows the name, city and state of the station you select or are working, and fills them in on logged contacts. The logbook API key cannot do this: QRZ only answers lookups for a signed-in user. Full details need a QRZ XML subscription; without one QRZ returns fewer fields. Leave both blank to turn lookups off." />
+                    <TextBlock Classes="help" Text="{l:Tr 'Shows the name, city and state of the station you select or are working, and fills them in on logged contacts. The logbook API key cannot do this: QRZ only answers lookups for a signed-in user. Full details need a QRZ XML subscription; without one QRZ returns fewer fields. Leave both blank to turn lookups off.'}" />
                   </StackPanel>
                 </Grid>
               </StackPanel>
@@ -677,36 +678,36 @@
               <Expander.Header>
                 <StackPanel>
                   <TextBlock Text="LoTW" FontWeight="SemiBold" FontSize="15" />
-                  <TextBlock Text="Confirmations and TQSL uploads" Classes="help" Margin="0" />
+                  <TextBlock Text="{l:Tr 'Confirmations and TQSL uploads'}" Classes="help" Margin="0" />
                 </StackPanel>
               </Expander.Header>
               <StackPanel>
-                <TextBlock Classes="intro service" Text="ARRL's Logbook of the World is where DXCC and WAS credit comes from. Costas downloads your LoTW confirmations with your LoTW website login, and uploads your contacts through TQSL, which signs them with your callsign certificate. Both are optional. The login, Station Location and automatic upload belong to the current station profile, so each operator uses their own; where TQSL is installed and the list of LoTW users are shared by all profiles." />
+                <TextBlock Classes="intro service" Text="{l:Tr 'ARRL\'s Logbook of the World is where DXCC and WAS credit comes from. Costas downloads your LoTW confirmations with your LoTW website login, and uploads your contacts through TQSL, which signs them with your callsign certificate. Both are optional. The login, Station Location and automatic upload belong to the current station profile, so each operator uses their own; where TQSL is installed and the list of LoTW users are shared by all profiles.'}" />
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Confirmations" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Confirmations'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <CheckBox Content="Download my LoTW confirmations" IsChecked="{Binding LotwEnabled}" />
-                    <TextBox Text="{Binding LotwUser}" Width="260" HorizontalAlignment="Left" PlaceholderText="LoTW login (usually your call)" IsEnabled="{Binding LotwEnabled}" />
-                    <TextBox Text="{Binding LotwPassword}" Width="260" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="LoTW website password" IsEnabled="{Binding LotwEnabled}" />
-                    <TextBlock Classes="help" Text="The website password, not the TQSL certificate password. Costas checks for new confirmations every 12 hours, and when you choose Download new confirmations in the Log view. A confirmation for a contact missing from your log adds it." />
+                    <CheckBox Content="{l:Tr 'Download my LoTW confirmations'}" IsChecked="{Binding LotwEnabled}" />
+                    <TextBox Text="{Binding LotwUser}" Width="260" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'LoTW login (usually your call)'}" IsEnabled="{Binding LotwEnabled}" />
+                    <TextBox Text="{Binding LotwPassword}" Width="260" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="{l:Tr 'LoTW website password'}" IsEnabled="{Binding LotwEnabled}" />
+                    <TextBlock Classes="help" Text="{l:Tr 'The website password, not the TQSL certificate password. Costas checks for new confirmations every 12 hours, and when you choose Download new confirmations in the Log view. A confirmation for a contact missing from your log adds it.'}" />
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Uploads (TQSL)" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Uploads (TQSL)'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <TextBox Text="{Binding TqslPath}" Width="420" HorizontalAlignment="Left" PlaceholderText="Leave blank to find TQSL in its usual folder" />
+                    <TextBox Text="{Binding TqslPath}" Width="420" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'Leave blank to find TQSL in its usual folder'}" />
                     <TextBlock Classes="help" Text="{Binding TqslFound}" />
-                    <TextBox Text="{Binding StationLocation}" Width="260" HorizontalAlignment="Left" PlaceholderText="TQSL Station Location" Margin="0,6,0,0" />
-                    <TextBlock Classes="help" Text="The Station Location name exactly as it is in TQSL, for this profile's callsign. Leave blank if TQSL has only one." />
-                    <CheckBox Content="Sign and upload each contact as soon as it is logged" IsChecked="{Binding LotwUploadOnComplete}" Margin="0,6,0,0" />
-                    <TextBlock Classes="help" Text="Otherwise use Upload new contacts with TQSL in the Log view. TQSL skips contacts LoTW already has. Your certificate must not have a password, or TQSL will ask for it." />
+                    <TextBox Text="{Binding StationLocation}" Width="260" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'TQSL Station Location'}" Margin="0,6,0,0" />
+                    <TextBlock Classes="help" Text="{l:Tr 'The Station Location name exactly as it is in TQSL, for this profile\'s callsign. Leave blank if TQSL has only one.'}" />
+                    <CheckBox Content="{l:Tr 'Sign and upload each contact as soon as it is logged'}" IsChecked="{Binding LotwUploadOnComplete}" Margin="0,6,0,0" />
+                    <TextBlock Classes="help" Text="{l:Tr 'Otherwise use Upload new contacts with TQSL in the Log view. TQSL skips contacts LoTW already has. Your certificate must not have a password, or TQSL will ask for it.'}" />
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Who uses LoTW" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Who uses LoTW'}" />
                   <StackPanel Grid.Column="1">
-                    <CheckBox Content="Download ARRL's list of LoTW users once a week" IsChecked="{Binding LotwUserList}" />
-                    <TextBlock Classes="help" Text="Shows Uses LoTW in station details and the Why tooltip, and ranks LoTW users ahead when only confirmed contacts count. About 6 MB; no login needed." />
+                    <CheckBox Content="{l:Tr 'Download ARRL\'s list of LoTW users once a week'}" IsChecked="{Binding LotwUserList}" />
+                    <TextBlock Classes="help" Text="{l:Tr 'Shows Uses LoTW in station details and the Why tooltip, and ranks LoTW users ahead when only confirmed contacts count. About 6 MB; no login needed.'}" />
                   </StackPanel>
                 </Grid>
               </StackPanel>
@@ -715,31 +716,31 @@
               <Expander.Header>
                 <StackPanel>
                   <TextBlock Text="eQSL" FontWeight="SemiBold" FontSize="15" />
-                  <TextBlock Text="Uploads and inbox confirmations" Classes="help" Margin="0" />
+                  <TextBlock Text="{l:Tr 'Uploads and inbox confirmations'}" Classes="help" Margin="0" />
                 </StackPanel>
               </Expander.Header>
               <StackPanel>
-                <TextBlock Classes="intro service" Text="Send newly logged contacts to eQSL.cc. Uploads are optional, run in the background and retry when eQSL is unavailable. These settings belong to the current station profile." />
+                <TextBlock Classes="intro service" Text="{l:Tr 'Send newly logged contacts to eQSL.cc. Uploads are optional, run in the background and retry when eQSL is unavailable. These settings belong to the current station profile.'}" />
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Account" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Account'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <TextBox Text="{Binding EqslUser}" Width="260" HorizontalAlignment="Left" PlaceholderText="eQSL username" />
-                    <TextBox Text="{Binding EqslPassword}" Width="260" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="eQSL password" />
+                    <TextBox Text="{Binding EqslUser}" Width="260" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'eQSL username'}" />
+                    <TextBox Text="{Binding EqslPassword}" Width="260" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="{l:Tr 'eQSL password'}" />
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="QTH nickname" />
+                  <TextBlock Classes="label" Text="{l:Tr 'QTH nickname'}" />
                   <StackPanel Grid.Column="1">
                     <TextBox Text="{Binding EqslQthNickname}" Width="260" HorizontalAlignment="Left" />
-                    <TextBlock Classes="help" Text="Copy the nickname from your eQSL account for this callsign and location. Leave blank only if your account has a single matching QTH." />
+                    <TextBlock Classes="help" Text="{l:Tr 'Copy the nickname from your eQSL account for this callsign and location. Leave blank only if your account has a single matching QTH.'}" />
                   </StackPanel>
                 </Grid>
-                <CheckBox Content="Upload each new contact to eQSL as soon as it is logged" IsChecked="{Binding EqslUploadOnComplete}" />
-                <CheckBox Content="Read my eQSL inbox and sync confirmations hourly" IsChecked="{Binding EqslSyncEnabled}" />
-                <Button Content="Sync inbox now / test login" Command="{Binding SyncEqslCommand}" HorizontalAlignment="Left" />
+                <CheckBox Content="{l:Tr 'Upload each new contact to eQSL as soon as it is logged'}" IsChecked="{Binding EqslUploadOnComplete}" />
+                <CheckBox Content="{l:Tr 'Read my eQSL inbox and sync confirmations hourly'}" IsChecked="{Binding EqslSyncEnabled}" />
+                <Button Content="{l:Tr 'Sync inbox now / test login'}" Command="{Binding SyncEqslCommand}" HorizontalAlignment="Left" />
                 <TextBlock Classes="help" Text="{Binding EqslSyncStatus}" />
-                <TextBlock Classes="help" Text="Save to apply automatic sync and uploads. Incoming cards confirm matching contacts in your local log. Unmatched cards stay in your inbox below. Simulation never contacts eQSL." />
-                <TextBlock Text="Recent inbox cards (up to 100)" FontWeight="SemiBold" Margin="0,12,0,4" />
+                <TextBlock Classes="help" Text="{l:Tr 'Save to apply automatic sync and uploads. Incoming cards confirm matching contacts in your local log. Unmatched cards stay in your inbox below. Simulation never contacts eQSL.'}" />
+                <TextBlock Text="{l:Tr 'Recent inbox cards (up to 100)'}" FontWeight="SemiBold" Margin="0,12,0,4" />
                 <ItemsControl ItemsSource="{Binding EqslInboxCards}" />
               </StackPanel>
             </Expander>
@@ -747,124 +748,124 @@
               <Expander.Header>
                 <StackPanel>
                   <TextBlock Text="Club Log" FontWeight="SemiBold" FontSize="15" />
-                  <TextBlock Text="Real-time uploads" Classes="help" Margin="0" />
+                  <TextBlock Text="{l:Tr 'Real-time uploads'}" Classes="help" Margin="0" />
                 </StackPanel>
               </Expander.Header>
               <StackPanel>
-                <TextBlock Classes="intro service" Text="Send each contact to Club Log as you make it, so DXpeditions and their online logs see it at once. Optional; uploads run in the background and retry. These settings belong to the current station profile, whose callsign must be on your Club Log account." />
+                <TextBlock Classes="intro service" Text="{l:Tr 'Send each contact to Club Log as you make it, so DXpeditions and their online logs see it at once. Optional; uploads run in the background and retry. These settings belong to the current station profile, whose callsign must be on your Club Log account.'}" />
                 <TextBlock Classes="help" Text="{Binding ClubLogBuildNote}" IsVisible="{Binding ClubLogBuildNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Account email" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Account email'}" />
                   <StackPanel Grid.Column="1">
-                    <TextBox Text="{Binding ClubLogEmail}" Width="360" HorizontalAlignment="Left" PlaceholderText="The email you sign in to Club Log with" />
+                    <TextBox Text="{Binding ClubLogEmail}" Width="360" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'The email you sign in to Club Log with'}" />
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Application Password" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Application Password'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <TextBox Text="{Binding ClubLogPassword}" Width="360" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="Not your Club Log password" />
-                    <TextBlock Classes="help" Text="Make one in Club Log under Settings › API › Application Passwords. It is shown once; paste it here." />
+                    <TextBox Text="{Binding ClubLogPassword}" Width="360" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="{l:Tr 'Not your Club Log password'}" />
+                    <TextBlock Classes="help" Text="{l:Tr 'Make one in Club Log under Settings › API › Application Passwords. It is shown once; paste it here.'}" />
                   </StackPanel>
                 </Grid>
-                <CheckBox Content="Upload each new contact as soon as it is logged" IsChecked="{Binding ClubLogUploadOnComplete}" />
+                <CheckBox Content="{l:Tr 'Upload each new contact as soon as it is logged'}" IsChecked="{Binding ClubLogUploadOnComplete}" />
                 <StackPanel Spacing="6" IsVisible="{Binding ClubLogStopText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <TextBlock Classes="help" Foreground="{DynamicResource CautionBrush}" Text="{Binding ClubLogStopText}" TextWrapping="Wrap" />
-                  <Button Content="Resume Club Log uploads" Command="{Binding ResumeClubLogCommand}" HorizontalAlignment="Left"
-                          ToolTip.Tip="Only once the login works on the Club Log site: Club Log blocks an address that keeps sending a refused login. Save to apply." />
+                  <Button Content="{l:Tr 'Resume Club Log uploads'}" Command="{Binding ResumeClubLogCommand}" HorizontalAlignment="Left"
+                          ToolTip.Tip="{l:Tr 'Only once the login works on the Club Log site: Club Log blocks an address that keeps sending a refused login. Save to apply.'}" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Save to apply. Club Log real-time upload is for new contacts only; to send an old log, upload an ADIF file on the Club Log site. If Club Log refuses the login, uploads stop, even across restarts, until you change the email or password here or resume them, as Club Log asks. Simulation never contacts Club Log." />
+                <TextBlock Classes="help" Text="{l:Tr 'Save to apply. Club Log real-time upload is for new contacts only; to send an old log, upload an ADIF file on the Club Log site. If Club Log refuses the login, uploads stop, even across restarts, until you change the email or password here or resume them, as Club Log asks. Simulation never contacts Club Log.'}" />
               </StackPanel>
             </Expander>
             <Expander Classes="logbook" HorizontalAlignment="Stretch">
               <Expander.Header>
                 <StackPanel>
                   <TextBlock Text="HRDLog.net" FontWeight="SemiBold" FontSize="15" />
-                  <TextBlock Text="Online log uploads" Classes="help" Margin="0" />
+                  <TextBlock Text="{l:Tr 'Online log uploads'}" Classes="help" Margin="0" />
                 </StackPanel>
               </Expander.Header>
               <StackPanel>
-                <TextBlock Classes="intro service" Text="Send each contact to your HRDLog.net online log as you make it. Optional; uploads run in the background and wait for the network. These settings belong to the current station profile, whose callsign must be your HRDLog.net account." />
+                <TextBlock Classes="intro service" Text="{l:Tr 'Send each contact to your HRDLog.net online log as you make it. Optional; uploads run in the background and wait for the network. These settings belong to the current station profile, whose callsign must be your HRDLog.net account.'}" />
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Upload code" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Upload code'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <TextBox Text="{Binding HrdLogCode}" Width="360" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="Not your HRDLog.net password" AutomationProperties.Name="HRDLog.net upload code" />
-                    <TextBlock Classes="help" Text="HRDLog.net shows the upload code for your callsign in your account settings once you are signed in; paste it here. Kept in this computer's credential store." />
+                    <TextBox Text="{Binding HrdLogCode}" Width="360" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="{l:Tr 'Not your HRDLog.net password'}" AutomationProperties.Name="{l:Tr 'HRDLog.net upload code'}" />
+                    <TextBlock Classes="help" Text="{l:Tr 'HRDLog.net shows the upload code for your callsign in your account settings once you are signed in; paste it here. Kept in this computer\'s credential store.'}" />
                   </StackPanel>
                 </Grid>
-                <CheckBox Content="Upload each new contact as soon as it is logged" IsChecked="{Binding HrdLogUploadOnComplete}" />
-                <TextBlock Classes="help" Text="Save to apply. Only new contacts are sent; to send an old log, upload an ADIF file on the HRDLog.net site. If HRDLog.net refuses the callsign or code, uploads wait until you change the code here. Simulation never contacts HRDLog.net." />
+                <CheckBox Content="{l:Tr 'Upload each new contact as soon as it is logged'}" IsChecked="{Binding HrdLogUploadOnComplete}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Save to apply. Only new contacts are sent; to send an old log, upload an ADIF file on the HRDLog.net site. If HRDLog.net refuses the callsign or code, uploads wait until you change the code here. Simulation never contacts HRDLog.net.'}" />
               </StackPanel>
             </Expander>
             <Expander Classes="logbook" HorizontalAlignment="Stretch">
               <Expander.Header>
                 <StackPanel>
-                  <TextBlock Text="Wavelog / Cloudlog" FontWeight="SemiBold" FontSize="15" />
-                  <TextBlock Text="Uploads to your own logbook" Classes="help" Margin="0" />
+                  <TextBlock Text="{l:Tr 'Wavelog / Cloudlog'}" FontWeight="SemiBold" FontSize="15" />
+                  <TextBlock Text="{l:Tr 'Uploads to your own logbook'}" Classes="help" Margin="0" />
                 </StackPanel>
               </Expander.Header>
               <StackPanel>
-                <TextBlock Classes="intro service" Text="Send newly logged contacts to your own Wavelog or Cloudlog logbook. Uploads are optional, run in the background and retry when the site is unavailable. These settings belong to the current station profile." />
+                <TextBlock Classes="intro service" Text="{l:Tr 'Send newly logged contacts to your own Wavelog or Cloudlog logbook. Uploads are optional, run in the background and retry when the site is unavailable. These settings belong to the current station profile.'}" />
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Logbook address" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Logbook address'}" />
                   <StackPanel Grid.Column="1">
                     <TextBox Text="{Binding CloudlogUrl}" Width="360" HorizontalAlignment="Left" PlaceholderText="https://log.example.com" />
-                    <TextBlock Classes="help" Text="The address you open your logbook at. Use https: the API key travels with every upload." />
+                    <TextBlock Classes="help" Text="{l:Tr 'The address you open your logbook at. Use https: the API key travels with every upload.'}" />
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="API key" />
+                  <TextBlock Classes="label" Text="{l:Tr 'API key'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <TextBox Text="{Binding CloudlogKey}" Width="360" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="API key, or a wl2_ token (Wavelog 3.1+)" />
-                    <TextBlock Classes="help" Text="Make one in your logbook under your account's API keys, with read and write access. On Wavelog 3.1 or later you can use a v2 token (it starts wl2_) instead: give it the qso:write scope to upload, and station:read so Test can list your station locations." />
+                    <TextBox Text="{Binding CloudlogKey}" Width="360" HorizontalAlignment="Left" PasswordChar="•" PlaceholderText="{l:Tr 'API key, or a wl2_ token (Wavelog 3.1+)'}" />
+                    <TextBlock Classes="help" Text="{l:Tr 'Make one in your logbook under your account\'s API keys, with read and write access. On Wavelog 3.1 or later you can use a v2 token (it starts wl2_) instead: give it the qso:write scope to upload, and station:read so Test can list your station locations.'}" />
                     <TextBlock Classes="help" Text="{Binding CloudlogApiText}" IsVisible="{Binding CloudlogApiText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Station location" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Station location'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
-                    <Button Content="Test and list station locations" Command="{Binding TestCloudlogCommand}" HorizontalAlignment="Left" />
+                    <Button Content="{l:Tr 'Test and list station locations'}" Command="{Binding TestCloudlogCommand}" HorizontalAlignment="Left" />
                     <TextBlock Classes="help" Text="{Binding CloudlogStatus}" />
-                    <ComboBox ItemsSource="{Binding CloudlogStations}" SelectedItem="{Binding CloudlogStation}" MinWidth="360" PlaceholderText="Pick after Test" />
-                    <TextBox Text="{Binding CloudlogStationId}" Width="90" HorizontalAlignment="Left" PlaceholderText="Id" />
-                    <TextBlock Classes="help" Text="The logbook only takes contacts for a location whose callsign matches this profile's callsign." />
+                    <ComboBox ItemsSource="{Binding CloudlogStations}" SelectedItem="{Binding CloudlogStation}" MinWidth="360" PlaceholderText="{l:Tr 'Pick after Test'}" />
+                    <TextBox Text="{Binding CloudlogStationId}" Width="90" HorizontalAlignment="Left" PlaceholderText="{l:Tr 'Id'}" />
+                    <TextBlock Classes="help" Text="{l:Tr 'The logbook only takes contacts for a location whose callsign matches this profile\'s callsign.'}" />
                   </StackPanel>
                 </Grid>
-                <CheckBox Content="Upload each new contact as soon as it is logged" IsChecked="{Binding CloudlogUploadOnComplete}" />
-                <CheckBox Content="Download my Wavelog log for worked-before" IsChecked="{Binding CloudlogDownloadForWorked}" IsEnabled="{Binding CloudlogCanDownload}" />
-                <TextBlock Classes="help" Text="Brings this station location's Wavelog contacts into Costas, so callers you have worked show as Worked. It needs a Wavelog v2 token (it starts wl2_) with the qso:read scope; read-only is enough. Costas checks for new contacts every 15 minutes, and never sends a downloaded contact back." />
-                <TextBlock Classes="help" Text="Save to apply. A contact already in that logbook is left as it is. Simulation never contacts the site." />
+                <CheckBox Content="{l:Tr 'Upload each new contact as soon as it is logged'}" IsChecked="{Binding CloudlogUploadOnComplete}" />
+                <CheckBox Content="{l:Tr 'Download my Wavelog log for worked-before'}" IsChecked="{Binding CloudlogDownloadForWorked}" IsEnabled="{Binding CloudlogCanDownload}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Brings this station location\'s Wavelog contacts into Costas, so callers you have worked show as Worked. It needs a Wavelog v2 token (it starts wl2_) with the qso:read scope; read-only is enough. Costas checks for new contacts every 15 minutes, and never sends a downloaded contact back.'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Save to apply. A contact already in that logbook is left as it is. Simulation never contacts the site.'}" />
               </StackPanel>
             </Expander>
             <!-- Backups: the daily database copies and the ADIF log copy, both in the backups folder (C8). -->
             <Expander Classes="logbook" HorizontalAlignment="Stretch">
               <Expander.Header>
                 <StackPanel>
-                  <TextBlock Text="Backups" FontWeight="SemiBold" FontSize="15" />
-                  <TextBlock Text="Daily copies and a plain ADIF copy of the log" Classes="help" Margin="0" />
+                  <TextBlock Text="{l:Tr 'Backups'}" FontWeight="SemiBold" FontSize="15" />
+                  <TextBlock Text="{l:Tr 'Daily copies and a plain ADIF copy of the log'}" Classes="help" Margin="0" />
                 </StackPanel>
               </Expander.Header>
               <StackPanel>
-                <TextBlock Classes="intro service" Text="Costas keeps your log safe on this computer without any setting. Once a day it copies the log database and your settings, keeping 14 days. It also keeps an ADIF copy of the whole log, with confirmations and uploads, that any logger can import: one file per station callsign, rewritten a few seconds after a contact is logged, edited, deleted or imported." />
+                <TextBlock Classes="intro service" Text="{l:Tr 'Costas keeps your log safe on this computer without any setting. Once a day it copies the log database and your settings, keeping 14 days. It also keeps an ADIF copy of the whole log, with confirmations and uploads, that any logger can import: one file per station callsign, rewritten a few seconds after a contact is logged, edited, deleted or imported.'}" />
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Backups folder" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Backups folder'}" />
                   <StackPanel Grid.Column="1" Spacing="6">
                     <SelectableTextBlock Text="{Binding BackupsFolder}" TextWrapping="Wrap" />
-                    <Button Content="Open folder" Command="{Binding OpenBackupsFolderCommand}" HorizontalAlignment="Left" />
+                    <Button Content="{l:Tr 'Open folder'}" Command="{Binding OpenBackupsFolderCommand}" HorizontalAlignment="Left" />
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="ADIF log copy" />
+                  <TextBlock Classes="label" Text="{l:Tr 'ADIF log copy'}" />
                   <StackPanel Grid.Column="1">
                     <SelectableTextBlock Text="{Binding LogCopyFiles}" TextWrapping="Wrap" />
                     <TextBlock Classes="help" Classes.problem="{Binding LogCopyFailed}" Text="{Binding LogCopyWritten}" />
-                    <TextBlock Classes="help" Text="Plain UTF-8 ADIF, oldest contact first. Each file is written whole and then swapped in, so it is never half written. To restore, import it in the Log view." />
+                    <TextBlock Classes="help" Text="{l:Tr 'Plain UTF-8 ADIF, oldest contact first. Each file is written whole and then swapped in, so it is never half written. To restore, import it in the Log view.'}" />
                   </StackPanel>
                 </Grid>
                 <Grid Classes="field" ColumnDefinitions="210,*">
-                  <TextBlock Classes="label" Text="Daily copies" />
+                  <TextBlock Classes="label" Text="{l:Tr 'Daily copies'}" />
                   <StackPanel Grid.Column="1">
                     <TextBlock Text="{Binding DailyBackup}" TextWrapping="Wrap" />
-                    <TextBlock Classes="help" Text="costas-YYYY-MM-DD.db and settings-YYYY-MM-DD.json. To go back to one, see Backups in the manual's Log chapter." />
+                    <TextBlock Classes="help" Text="{l:Tr 'costas-YYYY-MM-DD.db and settings-YYYY-MM-DD.json. To go back to one, see Backups in the manual\'s Log chapter.'}" />
                   </StackPanel>
                 </Grid>
               </StackPanel>
@@ -874,40 +875,40 @@
       </TabItem>
 
 
-      <TabItem Header="PSK Reporter and RBN">
+      <TabItem Header="{l:Tr 'PSK Reporter and RBN'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="PSK Reporter and RBN" />
-            <TextBlock Classes="intro" Text="PSK Reporter and the Reverse Beacon Network collect reports of who hears whom. They power the Reach view and the Hears you column." TextWrapping="Wrap" />
+            <TextBlock Classes="page" Text="{l:Tr 'PSK Reporter and RBN'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'PSK Reporter and the Reverse Beacon Network collect reports of who hears whom. They power the Reach view and the Hears you column.'}" TextWrapping="Wrap" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Who hears me" />
+              <TextBlock Classes="label" Text="{l:Tr 'Who hears me'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Receive live reports of stations hearing my signal" IsChecked="{Binding FeedEnabled}" />
-                <CheckBox Content="Compare my signal with stations near me" IsChecked="{Binding CompareNeighbours}" IsEnabled="{Binding FeedEnabled}" />
-                <TextBlock Classes="help" Text="Also receives reports of stations within 300 miles on your band, so the Reach view can show where you are stronger or weaker than them." TextWrapping="Wrap" />
-                <CheckBox Content="Show band activity near me in Reach and the band menu" IsChecked="{Binding BandActivity}" IsEnabled="{Binding FeedEnabled}" Margin="0,8,0,0" />
-                <TextBlock Classes="help" Text="Receives reports of stations within 300 miles of the grid square in Station on every band, so Reach and the band menu show which bands are open from your area and where they are heard. Changing your grid switches the area." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Receive live reports of stations hearing my signal'}" IsChecked="{Binding FeedEnabled}" />
+                <CheckBox Content="{l:Tr 'Compare my signal with stations near me'}" IsChecked="{Binding CompareNeighbours}" IsEnabled="{Binding FeedEnabled}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Also receives reports of stations within 300 miles on your band, so the Reach view can show where you are stronger or weaker than them.'}" TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Show band activity near me in Reach and the band menu'}" IsChecked="{Binding BandActivity}" IsEnabled="{Binding FeedEnabled}" Margin="0,8,0,0" />
+                <TextBlock Classes="help" Text="{l:Tr 'Receives reports of stations within 300 miles of the grid square in Station on every band, so Reach and the band menu show which bands are open from your area and where they are heard. Changing your grid switches the area.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Share what I hear" />
+              <TextBlock Classes="label" Text="{l:Tr 'Share what I hear'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Send the stations I decode to PSK Reporter" IsChecked="{Binding UploadSpots}" />
-                <TextBlock Classes="help" Text="Helps other operators see where their signals reach. Sent every few minutes; never in simulation." />
+                <CheckBox Content="{l:Tr 'Send the stations I decode to PSK Reporter'}" IsChecked="{Binding UploadSpots}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Helps other operators see where their signals reach. Sent every few minutes; never in simulation.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="WSPRnet" />
+              <TextBlock Classes="label" Text="{l:Tr 'WSPRnet'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Report the WSPR signals I hear to WSPRnet" IsChecked="{Binding SelectedProfile.WsprUpload}" />
-                <TextBlock Classes="help" Text="Sent to wsprnet.org under the callsign and grid of the profile shown on the Station page, a few at a time after each 2-minute slot. Off until you turn it on, and never in simulation. The beacon's own settings are on the WSPR screen." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Report the WSPR signals I hear to WSPRnet'}" IsChecked="{Binding SelectedProfile.WsprUpload}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Sent to wsprnet.org under the callsign and grid of the profile shown on the Station page, a few at a time after each 2-minute slot. Off until you turn it on, and never in simulation. The beacon\'s own settings are on the WSPR screen.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Reverse Beacon Network" />
+              <TextBlock Classes="label" Text="{l:Tr 'Reverse Beacon Network'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Also show skimmers that spot my signal" IsChecked="{Binding RbnEnabled}" />
-                <TextBlock Classes="help" Text="RBN skimmers spot FT8, FT4 and RTTY around the clock, and cover RTTY far better than PSK Reporter. Costas logs in to the RBN feeds with your callsign and keeps only spots of you. A skimmer heard by both networks counts once." TextWrapping="Wrap" />
+                <CheckBox Content="{l:Tr 'Also show skimmers that spot my signal'}" IsChecked="{Binding RbnEnabled}" />
+                <TextBlock Classes="help" Text="{l:Tr 'RBN skimmers spot FT8, FT4 and RTTY around the clock, and cover RTTY far better than PSK Reporter. Costas logs in to the RBN feeds with your callsign and keeps only spots of you. A skimmer heard by both networks counts once.'}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -916,23 +917,23 @@
 
 
       <!-- Mobile connection -->
-      <TabItem Header="Mobile connection">
+      <TabItem Header="{l:Tr 'Mobile connection'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Mobile connection" />
-            <TextBlock Classes="intro" Text="Operate from a phone on your home network: see the contact, who is calling you and Next in line, call stations, call CQ, change band and the radio's power, and halt transmit. The phone opens a page in its browser; nothing to install." />
+            <TextBlock Classes="page" Text="{l:Tr 'Mobile connection'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Operate from a phone on your home network: see the contact, who is calling you and Next in line, call stations, call CQ, change band and the radio\'s power, and halt transmit. The phone opens a page in its browser; nothing to install.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Mobile connection" />
+              <TextBlock Classes="label" Text="{l:Tr 'Mobile connection'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Let a phone on this network operate the station" IsChecked="{Binding RemoteEnabled}" />
+                <CheckBox Content="{l:Tr 'Let a phone on this network operate the station'}" IsChecked="{Binding RemoteEnabled}" />
                 <TextBlock Classes="help" Text="{Binding RemoteStatus}" />
                 <Border IsVisible="{Binding RemoteLoopbackWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                         BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" CornerRadius="6" Padding="10,8">
                   <TextBlock Text="{Binding RemoteLoopbackWarning}" TextWrapping="Wrap" FontWeight="SemiBold" />
                 </Border>
                 <TextBlock Classes="help" IsVisible="{Binding RemoteEnabled}"
-                           Text="If Windows asks whether Costas may use the network, choose Allow for private networks. Phones cannot connect until you do. Addresses outside your home network are always refused." />
-                <Button Content="Check why a phone can't connect" Command="{Binding CheckPhoneCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+                           Text="{l:Tr 'If Windows asks whether Costas may use the network, choose Allow for private networks. Phones cannot connect until you do. Addresses outside your home network are always refused.'}" />
+                <Button Content="{l:Tr 'Check why a phone can\'t connect'}" Command="{Binding CheckPhoneCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" />
                 <SelectableTextBlock Text="{Binding PhoneCheck}" TextWrapping="Wrap"
                                      IsVisible="{Binding PhoneCheck, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
@@ -942,49 +943,49 @@
             <Border IsVisible="{Binding RemoteRunning}" Margin="0,4,0,16" Padding="20,16" CornerRadius="8" BorderThickness="2"
                     BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource CardBackgroundBrush}">
               <StackPanel Spacing="4">
-                <TextBlock Text="On the phone, open" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="{l:Tr 'On the phone, open'}" FontSize="18" FontWeight="SemiBold" />
                 <SelectableTextBlock Text="{Binding PhoneUrl}" FontSize="22" FontWeight="SemiBold" />
                 <TextBlock Classes="help" Text="{Binding PhoneOtherUrls}" IsVisible="{Binding PhoneOtherUrls, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="help" IsVisible="{Binding !RemoteSignIn}" Text="No code to type: any phone or tablet on your home network can open it and operate the station." />
-                <TextBlock Classes="help" IsVisible="{Binding RemoteSignIn}" Text="Each phone or tablet signs in once with a username and password from the list below." />
+                <TextBlock Classes="help" IsVisible="{Binding !RemoteSignIn}" Text="{l:Tr 'No code to type: any phone or tablet on your home network can open it and operate the station.'}" />
+                <TextBlock Classes="help" IsVisible="{Binding RemoteSignIn}" Text="{l:Tr 'Each phone or tablet signs in once with a username and password from the list below.'}" />
               </StackPanel>
             </Border>
 
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Away from home" />
+              <TextBlock Classes="label" Text="{l:Tr 'Away from home'}" />
               <StackPanel Grid.Column="1" Spacing="6">
                 <StackPanel Spacing="4" IsVisible="{Binding AwayUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <TextBlock Classes="help" Text="Tailscale is on. On a phone signed in to the same Tailscale account, open" />
+                  <TextBlock Classes="help" Text="{l:Tr 'Tailscale is on. On a phone signed in to the same Tailscale account, open'}" />
                   <SelectableTextBlock Text="{Binding AwayUrl}" FontSize="16" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Spacing="4" IsVisible="{Binding OneIconCommand, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <TextBlock Classes="help" Text="One icon for home and away: in a Command Prompt on this computer, run the command below once, then approve the route in the Tailscale admin console (Machines, this computer, Edit route settings). The home address above then works away from home too, so keep the home-screen icon you added at home. At home it works with Tailscale off." />
+                  <TextBlock Classes="help" Text="{l:Tr 'One icon for home and away: in a Command Prompt on this computer, run the command below once, then approve the route in the Tailscale admin console (Machines, this computer, Edit route settings). The home address above then works away from home too, so keep the home-screen icon you added at home. At home it works with Tailscale off.'}" />
                   <SelectableTextBlock Text="{Binding OneIconCommand}" FontFamily="Consolas,Menlo,monospace" />
                 </StackPanel>
                 <TextBlock Classes="help" IsVisible="{Binding AwayUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}"
-                           Text="To operate from anywhere, install Tailscale (free, tailscale.com) on this computer and on your phone and sign both in to the same account. Its address then appears here. Do not forward the port on your router: Costas refuses addresses from the open internet. To use a reverse proxy such as nginx instead, turn on sign-in below." />
-                <TextBlock Classes="help" Text="Leave this computer on with sleep turned off and Costas running. Every safety rule below applies away from home too." />
+                           Text="{l:Tr 'To operate from anywhere, install Tailscale (free, tailscale.com) on this computer and on your phone and sign both in to the same account. Its address then appears here. Do not forward the port on your router: Costas refuses addresses from the open internet. To use a reverse proxy such as nginx instead, turn on sign-in below.'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Leave this computer on with sleep turned off and Costas running. Every safety rule below applies away from home too.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Port" />
+              <TextBlock Classes="label" Text="{l:Tr 'Port'}" />
               <StackPanel Grid.Column="1" Spacing="6">
                 <TextBox Text="{Binding RemotePort}" Width="80" HorizontalAlignment="Left" />
-                <TextBlock Classes="help" Text="Change it only if another program uses 8073. A new port takes effect when you save." />
+                <TextBlock Classes="help" Text="{l:Tr 'Change it only if another program uses 8073. A new port takes effect when you save.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Sign-in" />
+              <TextBlock Classes="label" Text="{l:Tr 'Sign-in'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Require a username and password" IsChecked="{Binding RemoteSignIn}" />
+                <CheckBox Content="{l:Tr 'Require a username and password'}" IsChecked="{Binding RemoteSignIn}" />
                 <TextBlock Classes="help" TextWrapping="Wrap"
-                           Text="Turn this on before putting Costas behind a reverse proxy such as nginx; Costas refuses the proxy while it is off. Leave it off if phones connect only on your home network or through Tailscale. With it on, every device must sign in, and a password is accepted only where it travels encrypted: through Tailscale, or through the proxy over https. A phone on plain home Wi-Fi cannot sign in. A sign-in lasts 30 days from its last use. Takes effect when you save; phones already connected must then sign in." />
+                           Text="{l:Tr 'Turn this on before putting Costas behind a reverse proxy such as nginx; Costas refuses the proxy while it is off. Leave it off if phones connect only on your home network or through Tailscale. With it on, every device must sign in, and a password is accepted only where it travels encrypted: through Tailscale, or through the proxy over https. A phone on plain home Wi-Fi cannot sign in. A sign-in lasts 30 days from its last use. Takes effect when you save; phones already connected must then sign in.'}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-                  <TextBlock Text="Proxy address" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding RemoteProxyAddress}" Width="160" PlaceholderText="this computer" AutomationProperties.Name="Proxy address" />
+                  <TextBlock Text="{l:Tr 'Proxy address'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding RemoteProxyAddress}" Width="160" PlaceholderText="{l:Tr 'this computer'}" AutomationProperties.Name="{l:Tr 'Proxy address'}" />
                 </StackPanel>
                 <TextBlock Classes="help" TextWrapping="Wrap"
-                           Text="Leave empty when the proxy runs on this computer. If it runs on another computer on your network, enter that computer's address: Costas believes the proxy's headers (which address and scheme the browser used) only from there." />
+                           Text="{l:Tr 'Leave empty when the proxy runs on this computer. If it runs on another computer on your network, enter that computer\'s address: Costas believes the proxy\'s headers (which address and scheme the browser used) only from there.'}" />
                 <ItemsControl ItemsSource="{Binding RemoteUsers}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:RemoteUserEditViewModel">
@@ -992,18 +993,18 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Content="Add a user" Command="{Binding AddRemoteUserCommand}" HorizontalAlignment="Left" />
+                <Button Content="{l:Tr 'Add a user'}" Command="{Binding AddRemoteUserCommand}" HorizontalAlignment="Left" />
                 <!-- With sign-in off Costas cannot tell who holds a phone, so the links do nothing (D25). -->
                 <TextBlock Classes="help" TextWrapping="Wrap" IsVisible="{Binding !RemoteSignIn}"
-                           Text="Operates as applies only while Require a username and password is on. With it off, every phone operates as the profile in use." />
+                           Text="{l:Tr 'Operates as applies only while Require a username and password is on. With it off, every phone operates as the profile in use.'}" />
                 <TextBlock Classes="help" TextWrapping="Wrap"
-                           Text="Use a password of 10 characters or more that you use nowhere else. Changing a password signs that user out on every device. Edit opens a user. Untick Allowed to keep a user but let no device of theirs in; Delete takes them off the list. Both take effect when you save." />
+                           Text="{l:Tr 'Use a password of 10 characters or more that you use nowhere else. Changing a password signs that user out on every device. Edit opens a user. Untick Allowed to keep a user but let no device of theirs in; Delete takes them off the list. Both take effect when you save.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Safety" />
+              <TextBlock Classes="label" Text="{l:Tr 'Safety'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <TextBlock Classes="help" Text="A phone takes control when it sends a command; a click or key press here takes it back. While a phone has control, transmit stops if the phone loses touch for 15 seconds (screen locked, browser closed, Wi-Fi lost), and the Tx watchdog is at most 3 minutes. Keep the page open on screen while you operate." />
+                <TextBlock Classes="help" Text="{l:Tr 'A phone takes control when it sends a command; a click or key press here takes it back. While a phone has control, transmit stops if the phone loses touch for 15 seconds (screen locked, browser closed, Wi-Fi lost), and the Tx watchdog is at most 3 minutes. Keep the page open on screen while you operate.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -1011,94 +1012,94 @@
       </TabItem>
 
 
-      <TabItem Header="Other programs">
+      <TabItem Header="{l:Tr 'Other programs'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Other programs" />
-            <TextBlock Classes="intro" Text="Share decodes and logged contacts with GridTracker, JTAlert, N1MM+, HRD Logbook, N3FJP and other loggers." />
+            <TextBlock Classes="page" Text="{l:Tr 'Other programs'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Share decodes and logged contacts with GridTracker, JTAlert, N1MM+, HRD Logbook, N3FJP and other loggers.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="WSJT-X UDP" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Send decodes, status and logged contacts" IsChecked="{Binding UdpEnabled}" />
+                <CheckBox Content="{l:Tr 'Send decodes, status and logged contacts'}" IsChecked="{Binding UdpEnabled}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding UdpEnabled}">
-                  <TextBlock Text="Address" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'Address'}" VerticalAlignment="Center" />
                   <TextBox Text="{Binding UdpAddress}" Width="150" />
-                  <TextBlock Text="Port" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
                   <TextBox Text="{Binding UdpPort}" Width="80" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="The defaults (127.0.0.1, port 2237) work with GridTracker and JTAlert on this computer." />
-                <CheckBox Content="Also send to a second program" IsChecked="{Binding UdpSecondEnabled}" IsEnabled="{Binding UdpEnabled}" Margin="0,6,0,0" />
+                <TextBlock Classes="help" Text="{l:Tr 'The defaults (127.0.0.1, port 2237) work with GridTracker and JTAlert on this computer.'}" />
+                <CheckBox Content="{l:Tr 'Also send to a second program'}" IsChecked="{Binding UdpSecondEnabled}" IsEnabled="{Binding UdpEnabled}" Margin="0,6,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding UdpSecondEnabled}" IsVisible="{Binding UdpEnabled}">
-                  <TextBlock Text="Address" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding UdpSecondAddress}" Width="150" AutomationProperties.Name="Second program address" />
-                  <TextBlock Text="Port" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding UdpSecondPort}" Width="80" AutomationProperties.Name="Second program port" />
+                  <TextBlock Text="{l:Tr 'Address'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding UdpSecondAddress}" Width="150" AutomationProperties.Name="{l:Tr 'Second program address'}" />
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding UdpSecondPort}" Width="80" AutomationProperties.Name="{l:Tr 'Second program port'}" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Two programs cannot listen on the same port. To use DXLab SpotCollector and JTAlert or GridTracker together, give each its own port here and in that program, for example 2237 and 2238. Both get the same decodes, status and logged contacts." />
+                <TextBlock Classes="help" Text="{l:Tr 'Two programs cannot listen on the same port. To use DXLab SpotCollector and JTAlert or GridTracker together, give each its own port here and in that program, for example 2237 and 2238. Both get the same decodes, status and logged contacts.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="ADIF over UDP" />
+              <TextBlock Classes="label" Text="{l:Tr 'ADIF over UDP'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Send each logged contact as ADIF" IsChecked="{Binding AdifUdpEnabled}" />
+                <CheckBox Content="{l:Tr 'Send each logged contact as ADIF'}" IsChecked="{Binding AdifUdpEnabled}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding AdifUdpEnabled}">
-                  <TextBlock Text="Address" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding AdifUdpAddress}" Width="150" AutomationProperties.Name="ADIF over UDP address" />
-                  <TextBlock Text="Port" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding AdifUdpPort}" Width="80" AutomationProperties.Name="ADIF over UDP port" />
+                  <TextBlock Text="{l:Tr 'Address'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding AdifUdpAddress}" Width="150" AutomationProperties.Name="{l:Tr 'ADIF over UDP address'}" />
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding AdifUdpPort}" Width="80" AutomationProperties.Name="{l:Tr 'ADIF over UDP port'}" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="For loggers that take plain ADIF over UDP instead of WSJT-X messages: HRD Logbook (QSO Forwarding, port 2333), N1MM Logger+ and Log4OM. The same as WSJT-X's secondary UDP server. Only logged contacts are sent. Do not also forward from JTAlert to the same logger, or contacts are logged twice." />
+                <TextBlock Classes="help" Text="{l:Tr 'For loggers that take plain ADIF over UDP instead of WSJT-X messages: HRD Logbook (QSO Forwarding, port 2333), N1MM Logger+ and Log4OM. The same as WSJT-X\'s secondary UDP server. Only logged contacts are sent. Do not also forward from JTAlert to the same logger, or contacts are logged twice.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="N3FJP" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Add each logged contact to N3FJP" IsChecked="{Binding N3fjpEnabled}" />
+                <CheckBox Content="{l:Tr 'Add each logged contact to N3FJP'}" IsChecked="{Binding N3fjpEnabled}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding N3fjpEnabled}">
-                  <TextBlock Text="Computer" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding N3fjpHost}" Width="150" AutomationProperties.Name="N3FJP computer" />
-                  <TextBlock Text="Port" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding N3fjpPort}" Width="80" AutomationProperties.Name="N3FJP port" />
+                  <TextBlock Text="{l:Tr 'Computer'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding N3fjpHost}" Width="150" AutomationProperties.Name="{l:Tr 'N3FJP computer'}" />
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding N3fjpPort}" Width="80" AutomationProperties.Name="{l:Tr 'N3FJP port'}" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="In N3FJP (AC Log or a contest log), open Settings › Application Program Interface and tick TCP API Enabled. The default port is 1100. If N3FJP is not running when you log, the bottom bar says so; send the contact again from the Log view." />
+                <TextBlock Classes="help" Text="{l:Tr 'In N3FJP (AC Log or a contest log), open Settings › Application Program Interface and tick TCP API Enabled. The default port is 1100. If N3FJP is not running when you log, the bottom bar says so; send the contact again from the Log view.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="ALL.TXT" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Write every decode and transmission to ALL.TXT, one folder per month" IsChecked="{Binding AllTxt}" />
+                <CheckBox Content="{l:Tr 'Write every decode and transmission to ALL.TXT, one folder per month'}" IsChecked="{Binding AllTxt}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding AllTxt}">
-                  <TextBlock Text="Folder" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding AllTxtFolder}" Width="300" PlaceholderText="{Binding DefaultAllTxtFolder}" AutomationProperties.Name="ALL.TXT folder" />
-                  <Button Content="Open folder" Command="{Binding OpenAllTxtFolderCommand}" />
+                  <TextBlock Text="{l:Tr 'Folder'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding AllTxtFolder}" Width="300" PlaceholderText="{Binding DefaultAllTxtFolder}" AutomationProperties.Name="{l:Tr 'ALL.TXT folder'}" />
+                  <Button Content="{l:Tr 'Open folder'}" Command="{Binding OpenAllTxtFolderCommand}" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="The same line layout as WSJT-X's ALL.TXT, in a folder for each month (for example 2026-11\ALL.TXT), for programs and scripts that read it. Leave the folder blank for Documents\Costas. Costas keeps its own decode journal either way." />
+                <TextBlock Classes="help" Text="{l:Tr 'The same line layout as WSJT-X\'s ALL.TXT, in a folder for each month (for example 2026-11\\ALL.TXT), for programs and scripts that read it. Leave the folder blank for Documents\\Costas. Costas keeps its own decode journal either way.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Save received audio" />
+              <TextBlock Classes="label" Text="{l:Tr 'Save received audio'}" />
               <StackPanel Grid.Column="1">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <ComboBox ItemsSource="{Binding WavChoices}" SelectedItem="{Binding SaveWav}" MinWidth="110" />
-                  <TextBlock Text="keep for" VerticalAlignment="Center" />
+                  <ComboBox Classes="tr" ItemsSource="{Binding WavChoices}" SelectedItem="{Binding SaveWav}" MinWidth="110" />
+                  <TextBlock Text="{l:Tr 'keep for'}" VerticalAlignment="Center" />
                   <TextBox Text="{Binding Retention}" Width="70" />
-                  <TextBlock Text="days" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'days'}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Saves each 15-second slot as a WAV file: none, only slots with decodes, or all. Useful for checking reception later." />
+                <TextBlock Classes="help" Text="{l:Tr 'Saves each 15-second slot as a WAV file: none, only slots with decodes, or all. Useful for checking reception later.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Share the radio" />
+              <TextBlock Classes="label" Text="{l:Tr 'Share the radio'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Let other programs read the radio (frequency, mode, PTT, meters)" IsChecked="{Binding CatShareEnabled}" />
+                <CheckBox Content="{l:Tr 'Let other programs read the radio (frequency, mode, PTT, meters)'}" IsChecked="{Binding CatShareEnabled}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding CatShareEnabled}">
-                  <TextBlock Text="Port" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding CatSharePort}" Width="80" AutomationProperties.Name="Shared radio port" />
-                  <CheckBox Content="Also from other computers on my network" IsChecked="{Binding CatShareLan}" />
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding CatSharePort}" Width="80" AutomationProperties.Name="{l:Tr 'Shared radio port'}" />
+                  <CheckBox Content="{l:Tr 'Also from other computers on my network'}" IsChecked="{Binding CatShareLan}" />
                 </StackPanel>
                 <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding CatShareStatus}" />
                 <TextBlock Classes="help" TextWrapping="Wrap"
-                           Text="While Costas has the radio, a logger, rotator or band-switching program can follow it here. In that program choose Hamlib NET rigctl (model 2), address 127.0.0.1 and this port. It is read only: the other program cannot transmit, key PTT, or change the frequency, mode or any setting. Only Costas transmits. Works when Costas controls the radio through Hamlib." />
+                           Text="{l:Tr 'While Costas has the radio, a logger, rotator or band-switching program can follow it here. In that program choose Hamlib NET rigctl (model 2), address 127.0.0.1 and this port. It is read only: the other program cannot transmit, key PTT, or change the frequency, mode or any setting. Only Costas transmits. Works when Costas controls the radio through Hamlib.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -1106,15 +1107,15 @@
       </TabItem>
 
 
-      <TabItem Header="Appearance">
+      <TabItem Header="{l:Tr 'Appearance'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Appearance" />
-            <TextBlock Classes="intro" Text="How the app looks." />
+            <TextBlock Classes="page" Text="{l:Tr 'Appearance'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'How the app looks.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Skin" />
+              <TextBlock Classes="label" Text="{l:Tr 'Skin'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <ComboBox ItemsSource="{Binding Skins}" SelectedItem="{Binding Skin}" MinWidth="160" AutomationProperties.Name="Skin">
+                <ComboBox ItemsSource="{Binding Skins}" SelectedItem="{Binding Skin}" MinWidth="160" AutomationProperties.Name="{l:Tr 'Skin'}">
                   <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="services:AppSkin"><TextBlock Text="{Binding Name}" /></DataTemplate>
                   </ComboBox.ItemTemplate>
@@ -1123,12 +1124,12 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,4,0,0">
                   <Border Background="{Binding Skin.Light.WindowBrush}" Padding="10" CornerRadius="6" BorderThickness="1" BorderBrush="{Binding Skin.Light.SecondaryBrush}">
                     <StackPanel Spacing="8">
-                      <TextBlock Text="Light" Foreground="{Binding Skin.Light.SecondaryBrush}" FontSize="12" />
+                      <TextBlock Text="{l:Tr 'Light'}" Foreground="{Binding Skin.Light.SecondaryBrush}" FontSize="12" />
                       <Border Background="{Binding Skin.Light.CardBrush}" Padding="8" CornerRadius="{Binding Skin.PreviewCornerRadius}">
                         <StackPanel Spacing="6">
                           <TextBlock Text="{Binding Skin.PreviewTitle}" FontFamily="{Binding Skin.PreviewFont}" Foreground="{Binding Skin.Light.TextBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsVisible="{Binding Skin.HasPlainPreview}" />
                           <Border Background="#111A0B" Padding="4" IsVisible="{Binding Skin.HasSegmentedDisplay}">
-                            <v:SegmentedDisplay Text="14.074.000" DigitHeight="22" AutomationProperties.Name="Example frequency 14.074 MHz" />
+                            <v:SegmentedDisplay Text="14.074.000" DigitHeight="22" AutomationProperties.Name="{l:Tr 'Example frequency 14.074 MHz'}" />
                           </Border>
                           <Border Background="{Binding Skin.Light.SelectionBrush}" Height="12" CornerRadius="2" />
                           <Border Background="{Binding Skin.Light.AccentBrush}" Height="6" Width="40" HorizontalAlignment="Left" CornerRadius="2" />
@@ -1138,12 +1139,12 @@
                   </Border>
                   <Border Grid.Column="1" Background="{Binding Skin.Dark.WindowBrush}" Padding="10" CornerRadius="6" BorderThickness="1" BorderBrush="{Binding Skin.Dark.SecondaryBrush}">
                     <StackPanel Spacing="8">
-                      <TextBlock Text="Dark" Foreground="{Binding Skin.Dark.SecondaryBrush}" FontSize="12" />
+                      <TextBlock Text="{l:Tr 'Dark'}" Foreground="{Binding Skin.Dark.SecondaryBrush}" FontSize="12" />
                       <Border Background="{Binding Skin.Dark.CardBrush}" Padding="8" CornerRadius="{Binding Skin.PreviewCornerRadius}">
                         <StackPanel Spacing="6">
                           <TextBlock Text="{Binding Skin.PreviewTitle}" FontFamily="{Binding Skin.PreviewFont}" Foreground="{Binding Skin.Dark.TextBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsVisible="{Binding Skin.HasPlainPreview}" />
                           <Border Background="#111A0B" Padding="4" IsVisible="{Binding Skin.HasSegmentedDisplay}">
-                            <v:SegmentedDisplay Text="14.074.000" DigitHeight="22" AutomationProperties.Name="Example frequency 14.074 MHz" />
+                            <v:SegmentedDisplay Text="14.074.000" DigitHeight="22" AutomationProperties.Name="{l:Tr 'Example frequency 14.074 MHz'}" />
                           </Border>
                           <Border Background="{Binding Skin.Dark.SelectionBrush}" Height="12" CornerRadius="2" />
                           <Border Background="{Binding Skin.Dark.AccentBrush}" Height="6" Width="40" HorizontalAlignment="Left" CornerRadius="2" />
@@ -1152,32 +1153,44 @@
                     </StackPanel>
                   </Border>
                 </Grid>
-                <TextBlock Classes="help" Text="Save applies the skin to all desktop windows. Transmit and warning colors stay the same." />
+                <TextBlock Classes="help" Text="{l:Tr 'Save applies the skin to all desktop windows. Transmit and warning colors stay the same.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Theme" />
+              <TextBlock Classes="label" Text="{l:Tr 'Language'}" />
               <StackPanel Grid.Column="1">
-                <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="120" />
-                <TextBlock Classes="help" Text="System follows your device's light or dark setting. Every skin supports both." />
+                <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="200" AutomationProperties.Name="{l:Tr 'Language'}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="l:LanguageChoice"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="help" Text="{l:Tr 'The language of Costas\'s own screens. Messages on the air, logbooks and files stay as they are.'}" />
+                <TextBlock Classes="help" Text="{Binding LanguageNote}" IsVisible="{Binding LanguageNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Distances in" />
-              <ComboBox Grid.Column="1" ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding Units}" MinWidth="120" />
-            </Grid>
-            <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Operate layout" />
+              <TextBlock Classes="label" Text="{l:Tr 'Theme'}" />
               <StackPanel Grid.Column="1">
-                <ComboBox ItemsSource="{Binding Layouts}" SelectedItem="{Binding Layout}" MinWidth="120" AutomationProperties.Name="Operate layout" />
-                <TextBlock Classes="help" Text="Automatic uses the compact layout on a small window (narrower than 1280 or shorter than 900) and the roomy one on a big window. Roomy always shows the full idle card, the band summary and the side column's cards stacked. Compact always folds the idle card to two lines and puts the side column in tabs." />
+                <ComboBox Classes="tr" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="120" />
+                <TextBlock Classes="help" Text="{l:Tr 'System follows your device\'s light or dark setting. Every skin supports both.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Zoom" />
+              <TextBlock Classes="label" Text="{l:Tr 'Distances in'}" />
+              <ComboBox Classes="tr" Grid.Column="1" ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding Units}" MinWidth="120" />
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="{l:Tr 'Operate layout'}" />
               <StackPanel Grid.Column="1">
-                <ComboBox ItemsSource="{Binding ZoomChoices}" SelectedItem="{Binding Zoom}" MinWidth="120" AutomationProperties.Name="Zoom" />
-                <TextBlock Classes="help" Text="Makes text, buttons and lists bigger or smaller in every Costas window. Ctrl+Plus and Ctrl+Minus change it from any window, and Ctrl+0 goes back to 100 %. Zoomed in, the main window holds less, so the compact Operate layout may be used." />
+                <ComboBox Classes="tr" ItemsSource="{Binding Layouts}" SelectedItem="{Binding Layout}" MinWidth="120" AutomationProperties.Name="{l:Tr 'Operate layout'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Automatic uses the compact layout on a small window (narrower than 1280 or shorter than 900) and the roomy one on a big window. Roomy always shows the full idle card, the band summary and the side column\'s cards stacked. Compact always folds the idle card to two lines and puts the side column in tabs.'}" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="{l:Tr 'Zoom'}" />
+              <StackPanel Grid.Column="1">
+                <ComboBox ItemsSource="{Binding ZoomChoices}" SelectedItem="{Binding Zoom}" MinWidth="120" AutomationProperties.Name="{l:Tr 'Zoom'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Makes text, buttons and lists bigger or smaller in every Costas window. Ctrl+Plus and Ctrl+Minus change it from any window, and Ctrl+0 goes back to 100 %. Zoomed in, the main window holds less, so the compact Operate layout may be used.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -1185,29 +1198,29 @@
       </TabItem>
 
 
-      <TabItem Header="Updates">
+      <TabItem Header="{l:Tr 'Updates'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Updates" />
-            <TextBlock Classes="intro" Text="New builds are published on GitHub. When one is available, a bar at the top of the main window offers to install it." />
+            <TextBlock Classes="page" Text="{l:Tr 'Updates'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'New builds are published on GitHub. When one is available, a bar at the top of the main window offers to install it.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Automatic check" />
-              <CheckBox Grid.Column="1" Content="Check for a new build once a day" IsChecked="{Binding CheckUpdates}" />
+              <TextBlock Classes="label" Text="{l:Tr 'Automatic check'}" />
+              <CheckBox Grid.Column="1" Content="{l:Tr 'Check for a new build once a day'}" IsChecked="{Binding CheckUpdates}" />
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Update channel" />
+              <TextBlock Classes="label" Text="{l:Tr 'Update channel'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <RadioButton GroupName="UpdateChannel" Content="Releases (recommended)" IsChecked="{Binding ReleasesOnly}" />
-                <TextBlock Classes="help" Margin="28,0,0,4" Text="The builds everyone gets, published when they have had some time on air." />
-                <RadioButton GroupName="UpdateChannel" Content="Development builds" IsChecked="{Binding DevelopmentBuilds}" />
-                <TextBlock Classes="help" Margin="28,0,0,4" Text="Every new build as soon as it passes the automatic tests, usually several a day. New features arrive first, but a build can have bugs that a release would not, including on air." />
+                <RadioButton GroupName="UpdateChannel" Content="{l:Tr 'Releases (recommended)'}" IsChecked="{Binding ReleasesOnly}" />
+                <TextBlock Classes="help" Margin="28,0,0,4" Text="{l:Tr 'The builds everyone gets, published when they have had some time on air.'}" />
+                <RadioButton GroupName="UpdateChannel" Content="{l:Tr 'Development builds'}" IsChecked="{Binding DevelopmentBuilds}" />
+                <TextBlock Classes="help" Margin="28,0,0,4" Text="{l:Tr 'Every new build as soon as it passes the automatic tests, usually several a day. New features arrive first, but a build can have bugs that a release would not, including on air.'}" />
                 <TextBlock Classes="help" Text="{Binding UpdateChannelNote}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Check now" />
+              <TextBlock Classes="label" Text="{l:Tr 'Check now'}" />
               <StackPanel Grid.Column="1">
-                <Button Content="Check now" Command="{Binding CheckNowCommand}" />
+                <Button Content="{l:Tr 'Check now'}" Command="{Binding CheckNowCommand}" />
                 <TextBlock Classes="help" Text="{Binding UpdateStatus}" />
               </StackPanel>
             </Grid>
@@ -1217,25 +1230,25 @@
 
 
       <!-- Privacy: anonymous usage statistics (opt-out) -->
-      <TabItem Header="Privacy">
+      <TabItem Header="{l:Tr 'Privacy'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Privacy" />
-            <TextBlock Classes="intro" Text="Costas can send anonymous usage counts to Aptabase so its developer can see how many people use it and which features matter, and anonymous crash reports to Sentry so bugs get fixed. Nothing is sent while your computer is offline." />
+            <TextBlock Classes="page" Text="{l:Tr 'Privacy'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Costas can send anonymous usage counts to Aptabase so its developer can see how many people use it and which features matter, and anonymous crash reports to Sentry so bugs get fixed. Nothing is sent while your computer is offline.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Usage and crashes" />
+              <TextBlock Classes="label" Text="{l:Tr 'Usage and crashes'}" />
               <StackPanel Grid.Column="1">
-                <CheckBox Content="Send anonymous usage statistics and crash reports" IsChecked="{Binding UsageEnabled}" />
-                <TextBlock Classes="help" Text="Sent: the Costas version, Windows or Linux, how it was installed, band and mode, the kind of radio connection and Hamlib model number, which views and features you use, when a contact is logged, how Station setup, the radio connection, updates and online services go, decode counts and times, and rounded figures such as how long a run lasted. Never sent: your callsign, grid, name, frequencies, the stations you work, or anything from your log. No account or tracking id; each run of Costas is a separate anonymous session. The full list is in the manual." />
-                <TextBlock Classes="help" Text="Crash reports: when Costas hits an error it did not expect, the kind of error, where in Costas it happened, the Costas version and Windows or Linux, and the warnings and errors Costas writes to its own log. The same usage counts also go to Sentry. Callsigns, grids, frequencies, names, ports, addresses and your user name are taken out of all text before it is sent; nothing from your logbook is included. Switching off stops them at once; switching back on starts them the next time Costas opens." />
+                <CheckBox Content="{l:Tr 'Send anonymous usage statistics and crash reports'}" IsChecked="{Binding UsageEnabled}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Sent: the Costas version, Windows or Linux, how it was installed, band and mode, the kind of radio connection and Hamlib model number, which views and features you use, when a contact is logged, how Station setup, the radio connection, updates and online services go, decode counts and times, and rounded figures such as how long a run lasted. Never sent: your callsign, grid, name, frequencies, the stations you work, or anything from your log. No account or tracking id; each run of Costas is a separate anonymous session. The full list is in the manual.'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Crash reports: when Costas hits an error it did not expect, the kind of error, where in Costas it happened, the Costas version and Windows or Linux, and the warnings and errors Costas writes to its own log. The same usage counts also go to Sentry. Callsigns, grids, frequencies, names, ports, addresses and your user name are taken out of all text before it is sent; nothing from your logbook is included. Switching off stops them at once; switching back on starts them the next time Costas opens.'}" />
                 <TextBlock Classes="help" Text="{Binding UsageBuildNote}" IsVisible="{Binding UsageBuildNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Check crash reports" />
+              <TextBlock Classes="label" Text="{l:Tr 'Check crash reports'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <Button Content="Send a test report" Command="{Binding SendTestReportCommand}" HorizontalAlignment="Left"
-                        ToolTip.Tip="Sends a made-up error to Sentry so you can see crash reports get through. It carries nothing about you or your station." />
+                <Button Content="{l:Tr 'Send a test report'}" Command="{Binding SendTestReportCommand}" HorizontalAlignment="Left"
+                        ToolTip.Tip="{l:Tr 'Sends a made-up error to Sentry so you can see crash reports get through. It carries nothing about you or your station.'}" />
                 <TextBlock Classes="help" Text="{Binding TestReportStatus}" IsVisible="{Binding TestReportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Grid>
@@ -1244,23 +1257,23 @@
       </TabItem>
 
 
-      <TabItem Header="Advanced">
+      <TabItem Header="{l:Tr 'Advanced'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Advanced" />
-            <TextBlock Classes="intro" Text="The app finds its decoder and radio control programs by itself. Set these only to use a different copy." />
+            <TextBlock Classes="page" Text="{l:Tr 'Advanced'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'The app finds its decoder and radio control programs by itself. Set these only to use a different copy.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="jt9 decoder" />
+              <TextBlock Classes="label" Text="{l:Tr 'jt9 decoder'}" />
               <StackPanel Grid.Column="1">
-                <TextBox Text="{Binding Jt9Path}" PlaceholderText="Found automatically" />
-                <TextBlock Classes="help" Text="Leave empty to use the jt9 that comes with Costas. Otherwise the full path to jt9 (jt9.exe on Windows), or a WSJT-X folder." />
+                <TextBox Text="{Binding Jt9Path}" PlaceholderText="{l:Tr 'Found automatically'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Leave empty to use the jt9 that comes with Costas. Otherwise the full path to jt9 (jt9.exe on Windows), or a WSJT-X folder.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Hamlib folder" />
+              <TextBlock Classes="label" Text="{l:Tr 'Hamlib folder'}" />
               <StackPanel Grid.Column="1">
-                <TextBox Text="{Binding HamlibDir}" PlaceholderText="Found automatically" />
-                <TextBlock Classes="help" Text="Folder containing rigctld.exe." />
+                <TextBox Text="{Binding HamlibDir}" PlaceholderText="{l:Tr 'Found automatically'}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Folder containing rigctld.exe.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -1268,51 +1281,51 @@
       </TabItem>
 
 
-      <TabItem Header="Developer" IsVisible="{Binding ShowDeveloper}">
+      <TabItem Header="{l:Tr 'Developer'}" IsVisible="{Binding ShowDeveloper}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Developer" />
-            <TextBlock Classes="intro" Text="Test tools. To test against Hamlib's test radio, choose Hamlib Dummy in Station setup; transmit audio is never played while a test radio is selected. Replay always uses a simulated radio, so the station's own radio is never keyed. Replay changes apply after a restart." />
+            <TextBlock Classes="page" Text="{l:Tr 'Developer'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Test tools. To test against Hamlib\'s test radio, choose Hamlib Dummy in Station setup; transmit audio is never played while a test radio is selected. Replay always uses a simulated radio, so the station\'s own radio is never keyed. Replay changes apply after a restart.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Replay" />
+              <TextBlock Classes="label" Text="{l:Tr 'Replay'}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <CheckBox Content="Replay the sample recordings instead of the sound card" IsChecked="{Binding ReplaySamples}" />
-                <CheckBox Content="A simulated station answers my calls" IsChecked="{Binding SimulatedPartner}" IsEnabled="{Binding ReplaySamples}" />
+                <CheckBox Content="{l:Tr 'Replay the sample recordings instead of the sound card'}" IsChecked="{Binding ReplaySamples}" />
+                <CheckBox Content="{l:Tr 'A simulated station answers my calls'}" IsChecked="{Binding SimulatedPartner}" IsEnabled="{Binding ReplaySamples}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Developer mode" />
-              <CheckBox Grid.Column="1" Content="On (untick to hide this page)" IsChecked="{Binding DeveloperMode}" />
+              <TextBlock Classes="label" Text="{l:Tr 'Developer mode'}" />
+              <CheckBox Grid.Column="1" Content="{l:Tr 'On (untick to hide this page)'}" IsChecked="{Binding DeveloperMode}" />
             </Grid>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
 
       <!-- Last in the XAML so the page numbers above stay as they are; the sidebar lists it under Finding stations. -->
-      <TabItem Header="Notifications">
+      <TabItem Header="{l:Tr 'Notifications'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Notifications" />
-            <TextBlock Classes="intro" Text="Costas can tell you in the system's notification centre when something needs you while you are in another program. Clicking a notification brings Costas to the front with the station selected. It never calls, transmits or changes band." />
+            <TextBlock Classes="page" Text="{l:Tr 'Notifications'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Costas can tell you in the system\'s notification centre when something needs you while you are in another program. Clicking a notification brings Costas to the front with the station selected. It never calls, transmits or changes band.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Desktop notifications" />
+              <TextBlock Classes="label" Text="{l:Tr 'Desktop notifications'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="Show desktop notifications" IsChecked="{Binding NotifyEnabled}" />
+                <CheckBox Content="{l:Tr 'Show desktop notifications'}" IsChecked="{Binding NotifyEnabled}" />
                 <TextBlock Classes="help" Text="{Binding NotifyBackend}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*" IsEnabled="{Binding NotifyEnabled}">
-              <TextBlock Classes="label" Text="Notify me when" />
+              <TextBlock Classes="label" Text="{l:Tr 'Notify me when'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="A station on my Hunt list is heard" IsChecked="{Binding NotifyHunt}" />
-                <CheckBox Content="A station calls me" IsChecked="{Binding NotifyCallers}" />
+                <CheckBox Content="{l:Tr 'A station on my Hunt list is heard'}" IsChecked="{Binding NotifyHunt}" />
+                <CheckBox Content="{l:Tr 'A station calls me'}" IsChecked="{Binding NotifyCallers}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*" IsEnabled="{Binding NotifyEnabled}">
-              <TextBlock Classes="label" Text="When" />
+              <TextBlock Classes="label" Text="{l:Tr 'When'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="Only when Costas is in the background" IsChecked="{Binding NotifyOnlyInBackground}" />
-                <TextBlock Classes="help" Text="Minimized, in mini mode, or behind another window. A station is notified at most once every 10 minutes, and when several arrive within a minute they are merged into one notification, so a busy band does not flood the notification centre. Notifications are silent: the chime settings decide whether Costas makes a sound." />
+                <CheckBox Content="{l:Tr 'Only when Costas is in the background'}" IsChecked="{Binding NotifyOnlyInBackground}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Minimized, in mini mode, or behind another window. A station is notified at most once every 10 minutes, and when several arrive within a minute they are merged into one notification, so a busy band does not flood the notification centre. Notifications are silent: the chime settings decide whether Costas makes a sound.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -1320,22 +1333,22 @@
       </TabItem>
 
       <!-- Blocked calls (owner request 2026-11-22, from user feedback): last in the XAML so the page numbers above stay put. -->
-      <TabItem Header="Blocked calls">
+      <TabItem Header="{l:Tr 'Blocked calls'}">
         <ScrollViewer>
           <StackPanel>
-            <TextBlock Classes="page" Text="Blocked calls" />
-            <TextBlock Classes="intro" Text="Calls you do not want to work, on one band or every band. A blocked call leaves the station list, Next in line and Calling you, Costas never answers it when you call CQ, and Auto-call skips it. Raw decodes, the decode journal and other programs still get everything heard. A contact already under way when you block the call carries on." />
+            <TextBlock Classes="page" Text="{l:Tr 'Blocked calls'}" />
+            <TextBlock Classes="intro" Text="{l:Tr 'Calls you do not want to work, on one band or every band. A blocked call leaves the station list, Next in line and Calling you, Costas never answers it when you call CQ, and Auto-call skips it. Raw decodes, the decode journal and other programs still get everything heard. A contact already under way when you block the call carries on.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Blocked" />
+              <TextBlock Classes="label" Text="{l:Tr 'Blocked'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <TextBlock Classes="help" Text="Nothing blocked. Add a call below, or use Block on this band in a station's details." IsVisible="{Binding BlockEmpty}" Margin="0,6,0,0" />
-                <ItemsControl ItemsSource="{Binding BlockRows}" AutomationProperties.Name="Blocked calls">
+                <TextBlock Classes="help" Text="{l:Tr 'Nothing blocked. Add a call below, or use Block on this band in a station\'s details.'}" IsVisible="{Binding BlockEmpty}" Margin="0,6,0,0" />
+                <ItemsControl ItemsSource="{Binding BlockRows}" AutomationProperties.Name="{l:Tr 'Blocked calls'}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:BlockRowViewModel">
                       <DockPanel Margin="0,2">
-                        <Button DockPanel.Dock="Right" Content="Remove" Padding="8,2" Margin="12,0,0,0" HorizontalAlignment="Right"
+                        <Button DockPanel.Dock="Right" Content="{l:Tr 'Remove'}" Padding="8,2" Margin="12,0,0,0" HorizontalAlignment="Right"
                                 Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveBlockCommand}" CommandParameter="{Binding}"
-                                AutomationProperties.Name="{Binding Text, StringFormat='Remove {0}'}" />
+                                AutomationProperties.Name="{Binding Text, StringFormat={l:Tr 'Remove {0}'}}" />
                         <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                       </DockPanel>
                     </DataTemplate>
@@ -1344,17 +1357,17 @@
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Add" />
+              <TextBlock Classes="label" Text="{l:Tr 'Add'}" />
               <StackPanel Grid.Column="1" Spacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBox Text="{Binding BlockValue}" Width="150" PlaceholderText="ON4XYZ" AutomationProperties.Name="Call to block" />
-                  <ComboBox ItemsSource="{Binding BlockBands}" SelectedItem="{Binding BlockBand}" MinWidth="110" AutomationProperties.Name="Band" />
-                  <ComboBox ItemsSource="{Binding BlockModes}" SelectedItem="{Binding BlockMode}" MinWidth="110" AutomationProperties.Name="Mode" />
-                  <Button Content="Add" Command="{Binding AddBlockCommand}" />
+                  <TextBox Text="{Binding BlockValue}" Width="150" PlaceholderText="ON4XYZ" AutomationProperties.Name="{l:Tr 'Call to block'}" />
+                  <ComboBox Classes="tr" ItemsSource="{Binding BlockBands}" SelectedItem="{Binding BlockBand}" MinWidth="110" AutomationProperties.Name="{l:Tr 'Band'}" />
+                  <ComboBox Classes="tr" ItemsSource="{Binding BlockModes}" SelectedItem="{Binding BlockMode}" MinWidth="110" AutomationProperties.Name="{l:Tr 'Mode'}" />
+                  <Button Content="{l:Tr 'Add'}" Command="{Binding AddBlockCommand}" />
                 </StackPanel>
                 <TextBlock Classes="help" Text="{Binding BlockError}" Foreground="{DynamicResource CriticalBrush}"
                            IsVisible="{Binding BlockError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="help" Text="Portable forms of the call (ON4XYZ/P) are blocked with it." />
+                <TextBlock Classes="help" Text="{l:Tr 'Portable forms of the call (ON4XYZ/P) are blocked with it.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -1366,62 +1379,62 @@
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="page" Text="MQTT" />
-            <TextBlock Classes="intro" Text="Costas can publish what your station is doing to an MQTT broker, for Home Assistant, Node-RED, OpenHAB or your own scripts: when you are on the air, when you transmit, your band, frequency and mode, and each contact you log. It only publishes. Nothing on the broker can change Costas or make it transmit." />
+            <TextBlock Classes="intro" Text="{l:Tr 'Costas can publish what your station is doing to an MQTT broker, for Home Assistant, Node-RED, OpenHAB or your own scripts: when you are on the air, when you transmit, your band, frequency and mode, and each contact you log. It only publishes. Nothing on the broker can change Costas or make it transmit.'}" />
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Publishing" />
+              <TextBlock Classes="label" Text="{l:Tr 'Publishing'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="Publish station events to an MQTT broker" IsChecked="{Binding MqttEnabled}" />
-                <TextBlock Classes="help" Text="{Binding MqttTopicBase, StringFormat='Topics start with {0}/. The manual lists every topic and what is in it.'}" />
+                <CheckBox Content="{l:Tr 'Publish station events to an MQTT broker'}" IsChecked="{Binding MqttEnabled}" />
+                <TextBlock Classes="help" Text="{Binding MqttTopicBase, StringFormat={l:Tr 'Topics start with {0}/. The manual lists every topic and what is in it.'}}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*" IsEnabled="{Binding MqttEnabled}">
-              <TextBlock Classes="label" Text="Broker" />
+              <TextBlock Classes="label" Text="{l:Tr 'Broker'}" />
               <StackPanel Grid.Column="1" Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="Address" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding MqttHost}" Width="220" PlaceholderText="homeassistant.local" AutomationProperties.Name="MQTT broker address" />
-                  <TextBlock Text="Port" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding MqttPort}" Width="80" AutomationProperties.Name="MQTT broker port" />
+                  <TextBlock Text="{l:Tr 'Address'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding MqttHost}" Width="220" PlaceholderText="homeassistant.local" AutomationProperties.Name="{l:Tr 'MQTT broker address'}" />
+                  <TextBlock Text="{l:Tr 'Port'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding MqttPort}" Width="80" AutomationProperties.Name="{l:Tr 'MQTT broker port'}" />
                   <CheckBox Content="TLS" IsChecked="{Binding MqttTls}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="User name" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding MqttUsername}" Width="160" AutomationProperties.Name="MQTT user name" />
-                  <TextBlock Text="Password" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding MqttPassword}" Width="160" PasswordChar="•" AutomationProperties.Name="MQTT password" />
+                  <TextBlock Text="{l:Tr 'User name'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding MqttUsername}" Width="160" AutomationProperties.Name="{l:Tr 'MQTT user name'}" />
+                  <TextBlock Text="{l:Tr 'Password'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding MqttPassword}" Width="160" PasswordChar="•" AutomationProperties.Name="{l:Tr 'MQTT password'}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="Test connection" Command="{Binding TestMqttCommand}" />
+                  <Button Content="{l:Tr 'Test connection'}" Command="{Binding TestMqttCommand}" />
                   <TextBlock Text="{Binding MqttTestResult}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="Port 1883 is the usual plain port, 8883 the usual TLS port. With Home Assistant's Mosquitto broker app, use your Home Assistant address and a Home Assistant user. The password is kept in the system's credential store." />
+                <TextBlock Classes="help" Text="{l:Tr 'Port 1883 is the usual plain port, 8883 the usual TLS port. With Home Assistant\'s Mosquitto broker app, use your Home Assistant address and a Home Assistant user. The password is kept in the system\'s credential store.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*" IsEnabled="{Binding MqttEnabled}">
-              <TextBlock Classes="label" Text="Home Assistant" />
+              <TextBlock Classes="label" Text="{l:Tr 'Home Assistant'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="Announce Costas to Home Assistant" IsChecked="{Binding MqttHomeAssistant}" />
-                <TextBlock Classes="help" Text="Adds a Costas device with its sensors in Home Assistant, with no setup there. Untick to remove the device. Other programs read the same topics either way." />
+                <CheckBox Content="{l:Tr 'Announce Costas to Home Assistant'}" IsChecked="{Binding MqttHomeAssistant}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Adds a Costas device with its sensors in Home Assistant, with no setup there. Untick to remove the device. Other programs read the same topics either way.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*" IsEnabled="{Binding MqttEnabled}">
-              <TextBlock Classes="label" Text="On-air session" />
+              <TextBlock Classes="label" Text="{l:Tr 'On-air session'}" />
               <StackPanel Grid.Column="1" Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="Ends after" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding MqttIdleMinutes}" Width="60" AutomationProperties.Name="Session idle minutes" />
-                  <TextBlock Text="minutes without transmitting, and at most after" VerticalAlignment="Center" />
-                  <TextBox Text="{Binding MqttMaxHours}" Width="60" AutomationProperties.Name="Session maximum hours" />
-                  <TextBlock Text="hours" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:Tr 'Ends after'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding MqttIdleMinutes}" Width="60" AutomationProperties.Name="{l:Tr 'Session idle minutes'}" />
+                  <TextBlock Text="{l:Tr 'minutes without transmitting, and at most after'}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding MqttMaxHours}" Width="60" AutomationProperties.Name="{l:Tr 'Session maximum hours'}" />
+                  <TextBlock Text="{l:Tr 'hours'}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="help" Text="The session starts when Costas is about to transmit and stays on across every over, so a load switched by it changes twice per operating session, not every 15 seconds. Use it to turn off things RF upsets. The transmitting topic follows PTT exactly, for an on-air light." />
+                <TextBlock Classes="help" Text="{l:Tr 'The session starts when Costas is about to transmit and stays on across every over, so a load switched by it changes twice per operating session, not every 15 seconds. Use it to turn off things RF upsets. The transmitting topic follows PTT exactly, for an on-air light.'}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*" IsEnabled="{Binding MqttEnabled}">
-              <TextBlock Classes="label" Text="Contacts" />
+              <TextBlock Classes="label" Text="{l:Tr 'Contacts'}" />
               <StackPanel Grid.Column="1" Spacing="4">
-                <CheckBox Content="Publish each logged contact and logbook statistics" IsChecked="{Binding MqttPublishContacts}" />
-                <TextBlock Classes="help" Text="Each contact's call, band, mode, time, country and grid, plus counts from your log (today, this week, countries, recent contacts, a map of this week's stations, QRZ sync and PSK Reporter spots) for a Home Assistant dashboard. Your own grid is not published." />
+                <CheckBox Content="{l:Tr 'Publish each logged contact and logbook statistics'}" IsChecked="{Binding MqttPublishContacts}" />
+                <TextBlock Classes="help" Text="{l:Tr 'Each contact\'s call, band, mode, time, country and grid, plus counts from your log (today, this week, countries, recent contacts, a map of this week\'s stations, QRZ sync and PSK Reporter spots) for a Home Assistant dashboard. Your own grid is not published.'}" />
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -1433,11 +1446,11 @@
     <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
       <DockPanel Margin="20,12">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-          <Button Content="Cancel" Command="{Binding CancelCommand}"
-                  ToolTip.Tip="Close without saving the changes made since Save or Apply" />
-          <Button Content="Apply" Command="{Binding ApplyCommand}" MinWidth="80"
-                  ToolTip.Tip="Save the changes and keep Settings open" />
-          <Button Content="Save" Command="{Binding SaveCommand}" Classes="accent" MinWidth="80" />
+          <Button Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}"
+                  ToolTip.Tip="{l:Tr 'Close without saving the changes made since Save or Apply'}" />
+          <Button Content="{l:Tr 'Apply'}" Command="{Binding ApplyCommand}" MinWidth="80"
+                  ToolTip.Tip="{l:Tr 'Save the changes and keep Settings open'}" />
+          <Button Content="{l:Tr 'Save'}" Command="{Binding SaveCommand}" Classes="accent" MinWidth="80" />
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding Message}" Foreground="{DynamicResource CriticalBrush}" TextWrapping="Wrap"

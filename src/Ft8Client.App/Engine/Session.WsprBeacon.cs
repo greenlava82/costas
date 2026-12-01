@@ -15,6 +15,8 @@ using Ft8Client.Core.Time;
 using Ft8Client.Core.Wspr;
 using Ft8Client.Data.Settings;
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Engine;
 
 /// <summary>Sets the radio's power for the WSPR beacon and puts it back (docs/10-wspr.md section 6.3).</summary>
@@ -121,9 +123,9 @@ public sealed partial class Session
         if (!options.ManualPower)
         {
             plan = PlanPower(options, out var planWhy);
-            if (plan is null) return Refuse($"Beacon not started: {planWhy}");
+            if (plan is null) return Refuse(Loc.F("Beacon not started: {0}", planWhy));
             if (BeaconPower is null)
-                return Refuse($"Beacon not started: Costas cannot set this radio's power for {WsprPowerPlan.Label(options.ReportedDbm)}. Set it yourself under Advanced.");
+                return Refuse(Loc.F("Beacon not started: Costas cannot set this radio's power for {0}. Set it yourself under Advanced.", WsprPowerPlan.Label(options.ReportedDbm)));
         }
         var cycle = new WsprMessageCycle(call, grid, options.ReportedDbm, options.PreferType1);
         var now = _clock.UtcNow;
@@ -154,7 +156,7 @@ public sealed partial class Session
             // The automatic power also needs the radio to report it: its attenuation is planned on that setting.
             var refused = set.Refusal
                 ?? (plan is not null && set.Note is not null
-                    ? $"Beacon not started: the radio did not confirm {plan.RadioWatts} W for {WsprPowerPlan.Label(plan.TargetDbm)}. Set it yourself under Advanced."
+                    ? Loc.F("Beacon not started: the radio did not confirm {0} W for {1}. Set it yourself under Advanced.", plan.RadioWatts, WsprPowerPlan.Label(plan.TargetDbm))
                     : null);
             if (refused is not null)
             {
@@ -180,18 +182,18 @@ public sealed partial class Session
     // heard now and not on the air (CLAUDE.md rule 4), and the offset is never moved for the operator.
     private static string? Check(WsprOptions o, string call, string grid)
     {
-        if (call.Length == 0 || grid.Length == 0) return "Beacon not started: set your callsign and locator in Settings.";
-        if (o.TxPercent is < 1 or > 100) return $"Beacon not started: Tx percent is {o.TxPercent}; use 1 to 100.";
+        if (call.Length == 0 || grid.Length == 0) return Loc.T("Beacon not started: set your callsign and locator in Settings.");
+        if (o.TxPercent is < 1 or > 100) return Loc.F("Beacon not started: Tx percent is {0}; use 1 to 100.", o.TxPercent);
         if (o.ManualPower && (o.AttenuationDb > 0 || o.AttenuationDb < WsprPower.MinAttenuationDb))
-            return $"Beacon not started: attenuation is {o.AttenuationDb} dB; use 0 to {WsprPower.MinAttenuationDb}.";
-        if (o.ManualPower && o.PowerPercent is < 1 or > 100) return $"Beacon not started: power is {o.PowerPercent} %; use 1 to 100.";
-        if (!WsprPower.IsLegal(o.ReportedDbm)) return $"Beacon not started: {o.ReportedDbm} dBm cannot be sent. WSPR power is 0 to 60 dBm ending in 0, 3 or 7.";
+            return Loc.F("Beacon not started: attenuation is {0} dB; use 0 to {1}.", o.AttenuationDb, WsprPower.MinAttenuationDb);
+        if (o.ManualPower && o.PowerPercent is < 1 or > 100) return Loc.F("Beacon not started: power is {0} %; use 1 to 100.", o.PowerPercent);
+        if (!WsprPower.IsLegal(o.ReportedDbm)) return Loc.F("Beacon not started: {0} dBm cannot be sent. WSPR power is 0 to 60 dBm ending in 0, 3 or 7.", o.ReportedDbm);
         if (o.OffsetHz < WsprTiming.WindowLowHz || o.OffsetHz > WsprTiming.WindowHighHz)
-            return $"Beacon not started: the audio offset {o.OffsetHz} Hz is outside the WSPR window, {WsprTiming.WindowLowHz} to {WsprTiming.WindowHighHz} Hz.";
+            return Loc.F("Beacon not started: the audio offset {0} Hz is outside the WSPR window, {1} to {2} Hz.", o.OffsetHz, WsprTiming.WindowLowHz, WsprTiming.WindowHighHz);
         foreach (var m in new WsprMessageCycle(call, grid, o.ReportedDbm, o.PreferType1).Messages)
         {
             var r = WsprEncoder.Encode(m);
-            if (!r.Ok) return $"Beacon not started: \"{m.Text}\" cannot be sent. {r.Refusal}";
+            if (!r.Ok) return Loc.F("Beacon not started: \"{0}\" cannot be sent. {1}", m.Text, r.Refusal);
         }
         return null;
     }
@@ -201,10 +203,10 @@ public sealed partial class Session
     private string? HopCheck(WsprOptions o)
     {
         if (o.HopBands.Count == 0 || BeaconOneShot) return null;
-        if (o.HopDwellSlots is < 1 or > 100) return $"Beacon not started: stay on a band for 1 to 100 slots, not {o.HopDwellSlots}.";
+        if (o.HopDwellSlots is < 1 or > 100) return Loc.F("Beacon not started: stay on a band for 1 to 100 slots, not {0}.", o.HopDwellSlots);
         var missing = o.HopBands.Select(b => b.Trim().Replace(" ", string.Empty, StringComparison.Ordinal).ToLowerInvariant())
             .Where(b => b.Length > 0 && _frequencies.Find(b, Mode.Wspr) is null).Distinct().ToList();
-        return missing.Count == 0 ? null : $"Beacon not started: the frequency table has no WSPR frequency for {string.Join(", ", missing)}.";
+        return missing.Count == 0 ? null : Loc.F("Beacon not started: the frequency table has no WSPR frequency for {0}.", string.Join(", ", missing));
     }
 
     private string Refuse(string why)
@@ -321,7 +323,7 @@ public sealed partial class Session
                 // Hopping to a band the guards do not allow is not a fault: the beacon receives there and says so, and carries on.
                 if (decision.Transmit && HoppingLocked(options)
                     && !_frequencies.TransmitAllowed(_config.Band, Mode.Wspr, _dialHz, WsprTiming.WindowLowHz, WsprTiming.WindowHighHz - WsprTiming.WindowLowHz, out var why))
-                    decision = WsprSlotDecision.Rx($"Receive only on {BandPlan.Display(_config.Band)}: {why}");
+                    decision = WsprSlotDecision.Rx(Loc.F("Receive only on {0}: {1}", BandPlan.Display(_config.Band), why));
                 _nextDecision = decision;
                 _nextDecisionSlot = slotStartUtc;
                 // Started by the operator: the first slot that can transmit does. A receive-only slot (after a hop, or a band the guards refuse) leaves it for the next.
@@ -373,7 +375,7 @@ public sealed partial class Session
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            StopBeacon($"Beacon stopped: could not change band to {BandPlan.Display(band)}: {ex.Message}");
+            StopBeacon(Loc.F("Beacon stopped: could not change band to {0}: {1}", BandPlan.Display(band), ex.Message));
             return false;
         }
         finally
@@ -383,7 +385,7 @@ public sealed partial class Session
         bool arrived;
         lock (_gate) arrived = string.Equals(_config.Band, band, StringComparison.OrdinalIgnoreCase) && ModeInfo.IsWspr(_config.Mode);
         if (arrived) return true;
-        StopBeacon($"Beacon stopped: the radio did not change band to {BandPlan.Display(band)}.");
+        StopBeacon(Loc.F("Beacon stopped: the radio did not change band to {0}.", BandPlan.Display(band)));
         return false;
     }
 
@@ -395,7 +397,7 @@ public sealed partial class Session
         if (!enc.Ok)
         {
             lock (_gate) _beaconTransmitRefused = true;
-            StopBeacon($"Beacon stopped: \"{message.Text}\" cannot be sent. {enc.Refusal}");
+            StopBeacon(Loc.F("Beacon stopped: \"{0}\" cannot be sent. {1}", message.Text, enc.Refusal));
             return;
         }
         // The operator's attenuation, or the automatic power's, fixed when the beacon started. No plan, no transmission.
@@ -404,7 +406,7 @@ public sealed partial class Session
         if (attenuation is not { } attenuationDb)
         {
             lock (_gate) _beaconTransmitRefused = true;
-            StopBeacon("Beacon stopped: its power was not set.");
+            StopBeacon(Loc.T("Beacon stopped: its power was not set."));
             return;
         }
         var plan = new TxPlan(slotStartUtc, message.Text, null, null);
@@ -413,7 +415,7 @@ public sealed partial class Session
         if (prepared is null)
         {
             lock (_gate) _beaconTransmitRefused = true;
-            StopBeacon(refusal is null ? "Beacon stopped: transmitting was halted." : $"Beacon stopped. {refusal}");
+            StopBeacon(refusal is null ? Loc.T("Beacon stopped: transmitting was halted.") : Loc.F("Beacon stopped. {0}", refusal));
             return;
         }
         lock (_gate)
@@ -452,16 +454,16 @@ public sealed partial class Session
         // overdriven radio does not.
         string? warning = null;
         if (meter is { } m && Math.Abs(m - options.ReportedDbm) > 3)
-            warning = $"The radio's meter reads about {WsprPower.Display(m)} dBm, but the message says {options.ReportedDbm} dBm.";
+            warning = Loc.F("The radio's meter reads about {0} dBm, but the message says {1} dBm.", WsprPower.Display(m), options.ReportedDbm);
         else if (meter is null && estimate is { } e && Math.Abs(e - options.ReportedDbm) > 3)
-            warning = $"The radio is set for about {WsprPower.Display(e)} dBm, but the message says {options.ReportedDbm} dBm.";
+            warning = Loc.F("The radio is set for about {0} dBm, but the message says {1} dBm.", WsprPower.Display(e), options.ReportedDbm);
         // The automatic power with no plan: the radio cannot reach the power chosen, or does not report its own.
         if (planWhy is not null) warning = char.ToUpperInvariant(planWhy[0]) + planWhy[1..];
         // Output well above what the attenuation should leave means the radio's ALC was soaking up surplus drive.
         string? overdrive = null;
         if (attenuationDb < 0 && meter is { } om && estimate is { } oe && om - oe > OverdriveMarginDb)
-            overdrive = $"The attenuation isn't lowering the output as it should ({WsprPower.Display(om)} dBm measured, {WsprPower.Display(oe)} dBm expected): "
-                + "the transmit audio is overdriving the radio. Lower Transmit level until ALC barely moves at 0 dB; then each dB of attenuation takes a dB off the output.";
+            overdrive = Loc.F("The attenuation isn't lowering the output as it should ({0} dBm measured, {1} dBm expected): the transmit audio is overdriving the radio. Lower Transmit level until ALC barely moves at 0 dB; then each dB of attenuation takes a dB off the output.",
+                WsprPower.Display(om), WsprPower.Display(oe));
         int? suggested = options.ManualPower && meter is { } sm && WsprPower.NearestLegal(sm) is var legal && legal != options.ReportedDbm ? legal : null;
         return new WsprBeaconView(_beaconOn, nextTx, _nextDecisionSlot == nextSlot ? _nextDecision?.Reason ?? string.Empty : string.Empty,
             null,
@@ -478,7 +480,7 @@ public sealed partial class Session
     {
         if (RadioPowerRange() is not { } r)
         {
-            why = $"the radio does not report its power, so Costas cannot set it for {WsprPowerPlan.Label(o.ReportedDbm)}. Set it yourself under Advanced.";
+            why = Loc.F("the radio does not report its power, so Costas cannot set it for {0}. Set it yourself under Advanced.", WsprPowerPlan.Label(o.ReportedDbm));
             return null;
         }
         var plan = WsprPowerPlan.For(o.ReportedDbm, r.MaxWatts, r.MinWatts, out why);

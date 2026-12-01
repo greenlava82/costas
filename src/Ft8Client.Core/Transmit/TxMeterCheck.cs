@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 
 namespace Ft8Client.Core.Transmit;
@@ -33,7 +34,7 @@ public static class TxMeterCheck
     public const double MeterFloorWatts = 5;
 
     /// <summary>The advice that ends an ALC warning, replaced when automatic transmit level has already acted.</summary>
-    public const string AlcAdvice = "Lower Transmit level in Settings or the radio's USB audio level.";
+    public static string AlcAdvice => Loc.T("Lower Transmit level in Settings or the radio's USB audio level.");
 
     /// <summary>Summarises the readings of one transmission.</summary>
     public static TxMeterResult Evaluate(IEnumerable<TxMeterReading> readings)
@@ -52,14 +53,14 @@ public static class TxMeterCheck
         {
             level = s >= SwrCritical ? TxMeterLevel.Critical : TxMeterLevel.Caution;
             parts.Add(s >= SwrCritical
-                ? $"SWR {Fmt(s)} on the last transmission. Check the antenna and tuner before sending again."
-                : $"SWR {Fmt(s)} on the last transmission. Check the antenna or tuner.");
+                ? Loc.F("SWR {0} on the last transmission. Check the antenna and tuner before sending again.", Fmt(s))
+                : Loc.F("SWR {0} on the last transmission. Check the antenna or tuner.", Fmt(s)));
         }
         if (alc is { } a && a >= AlcCaution)
         {
             if (level == TxMeterLevel.Ok) level = TxMeterLevel.Caution;
-            parts.Add($"ALC {Math.Round(a * 100).ToString("0", CultureInfo.InvariantCulture)}% on the last transmission: "
-                    + "the audio is overdriving the radio. " + AlcAdvice);
+            parts.Add(Loc.F("ALC {0}% on the last transmission: ", Math.Round(a * 100).ToString("0", CultureInfo.InvariantCulture))
+                    + Loc.T("the audio is overdriving the radio. ") + AlcAdvice);
         }
         return new TxMeterResult(alc, swr, level, parts.Count == 0 ? null : string.Join(" ", parts), watts);
     }

@@ -13,6 +13,7 @@ using CommunityToolkit.Mvvm.Input;
 using Ft8Client.Core.Mqtt;
 using Ft8Client.Data.Secrets;
 using Ft8Client.Data.Settings;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -118,11 +119,11 @@ public sealed partial class SettingsViewModel
     {
         if (string.IsNullOrWhiteSpace(MqttHost))
         {
-            MqttTestResult = "Enter the broker's address first.";
+            MqttTestResult = Loc.T("Enter the broker's address first.");
             return;
         }
         MqttTesting = true;
-        MqttTestResult = "Testing…";
+        MqttTestResult = Loc.T("Testing…");
         try
         {
             var o = new MqttOptions
@@ -138,7 +139,7 @@ public sealed partial class SettingsViewModel
         }
         catch (OperationCanceledException)
         {
-            MqttTestResult = "The broker did not answer in 20 seconds.";
+            MqttTestResult = Loc.T("The broker did not answer in 20 seconds.");
         }
         finally
         {

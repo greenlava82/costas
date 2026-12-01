@@ -19,6 +19,8 @@ using Ft8Client.Core.Transmit;
 using Ft8Client.Core.Wspr;
 using Ft8Client.Data.Settings;
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.ViewModels;
 
 /// <summary>What the WSPR screen asks of the session and the settings.</summary>
@@ -95,7 +97,7 @@ public sealed partial class WsprViewModel : ObservableObject
 
     /// <summary>"Start beacon" or "Stop beacon".</summary>
     [ObservableProperty]
-    public partial string StartStopText { get; set; } = "Start beacon";
+    public partial string StartStopText { get; set; } = Loc.T("Start beacon");
 
     /// <summary>The radio is transmitting now.</summary>
     [ObservableProperty]
@@ -103,7 +105,7 @@ public sealed partial class WsprViewModel : ObservableObject
 
     /// <summary>"Transmitting W7LIT DN40 37", "Beacon off. Receiving.", "Next slot transmits", and so on.</summary>
     [ObservableProperty]
-    public partial string Status { get; set; } = "Beacon off. Receiving.";
+    public partial string Status { get; set; } = Loc.T("Beacon off. Receiving.");
 
     /// <summary>"Next slot 14:06 UTC in 1:23".</summary>
     [ObservableProperty]
@@ -138,7 +140,7 @@ public sealed partial class WsprViewModel : ObservableObject
     public bool HasMeasuredReport => MeasuredReportDbm is not null && !BeaconOn;
 
     /// <summary>"Report 37 dBm (measured)".</summary>
-    public string MeasuredReportText => MeasuredReportDbm is { } v ? $"Report {v} dBm (measured)" : string.Empty;
+    public string MeasuredReportText => MeasuredReportDbm is { } v ? Loc.F("Report {0} dBm (measured)", v) : string.Empty;
 
     /// <summary>
     /// Sets the reported power to the legal value nearest what the meter measured. Only on the operator's click: Costas
@@ -157,7 +159,7 @@ public sealed partial class WsprViewModel : ObservableObject
 
     /// <summary>The WSPRnet upload state.</summary>
     [ObservableProperty]
-    public partial string UploadStatus { get; set; } = "WSPRnet off";
+    public partial string UploadStatus { get; set; } = Loc.T("WSPRnet off");
 
     /// <summary>A question waiting for an answer: stop the beacon and change band or mode?</summary>
     [ObservableProperty]
@@ -179,7 +181,7 @@ public sealed partial class WsprViewModel : ObservableObject
     public partial bool ManualPower { get; set; }
 
     /// <summary>"Power", or "Reported power" when the operator sets the radio power and attenuation.</summary>
-    public string PowerLabel => ManualPower ? "Reported power" : "Power";
+    public string PowerLabel => ManualPower ? Loc.T("Reported power") : Loc.T("Power");
 
     /// <summary>Audio attenuation in dB (0 to -30).</summary>
     [ObservableProperty]
@@ -290,7 +292,7 @@ public sealed partial class WsprViewModel : ObservableObject
     public void AskLeave(string band, Mode mode)
     {
         _leaveTo = (band, mode);
-        LeaveQuestion = ModeInfo.IsWspr(mode) ? $"Stop the beacon and change band to {band}?" : $"Stop the beacon and switch to {ModeInfo.Name(mode)}?";
+        LeaveQuestion = ModeInfo.IsWspr(mode) ? Loc.F("Stop the beacon and change band to {0}?", band) : Loc.F("Stop the beacon and switch to {0}?", ModeInfo.Name(mode));
     }
 
     /// <summary>Yes: stop the beacon and make the change.</summary>
@@ -322,7 +324,7 @@ public sealed partial class WsprViewModel : ObservableObject
         }
         var b = view.Beacon;
         BeaconOn = b.On;
-        StartStopText = b.On ? "Stop beacon" : "Start beacon";
+        StartStopText = b.On ? Loc.T("Stop beacon") : Loc.T("Start beacon");
         OnAir = s.Transmitting;
         DecoderState = view.DecoderState;
         PowerWarning = WarningText(b) ?? string.Empty;
@@ -331,9 +333,9 @@ public sealed partial class WsprViewModel : ObservableObject
         MeasuredReportDbm = b.MeasuredReportDbm;
         MinPowerPercent = b.PowerFloor?.Percent ?? 1;
         PowerFloorText = b.PowerFloor is { } floor
-            ? string.Create(CultureInfo.InvariantCulture, $"Lowest on this radio: {floor.Percent}% ({floor.Watts} W). Go lower with attenuation.")
+            ? Loc.F("Lowest on this radio: {0}% ({1} W). Go lower with attenuation.", floor.Percent, floor.Watts)
             : string.Empty;
-        UploadStatus = s.Services.TryGetValue(ServiceNames.Wsprnet, out var st) ? st.Message : "WSPRnet off";
+        UploadStatus = s.Services.TryGetValue(ServiceNames.Wsprnet, out var st) ? st.Message : Loc.T("WSPRnet off");
         LoadOptions();
         FillSpots(view);
         Tick(_now(), s);
@@ -341,13 +343,13 @@ public sealed partial class WsprViewModel : ObservableObject
 
     /// <summary>The status line: what is on the air, or what the next slot does.</summary>
     public static string StatusText(WsprBeaconView b, bool onAir) =>
-        onAir ? $"Transmitting {b.LastMessage}"
-        : !b.On ? "Beacon off. Receiving."
+        onAir ? Loc.F("Transmitting {0}", b.LastMessage)
+        : !b.On ? Loc.T("Beacon off. Receiving.")
         : b.NextSlotTransmits switch
         {
-            true => "Next slot transmits.",
-            false => string.IsNullOrEmpty(b.NextSlotNote) ? "Next slot receives." : $"Next slot receives ({char.ToLowerInvariant(b.NextSlotNote[0])}{b.NextSlotNote[1..]}).",
-            null => "Beacon on. Planning the next slot.",
+            true => Loc.T("Next slot transmits."),
+            false => string.IsNullOrEmpty(b.NextSlotNote) ? Loc.T("Next slot receives.") : Loc.F("Next slot receives ({0}{1}).", char.ToLowerInvariant(b.NextSlotNote[0]), b.NextSlotNote[1..]),
+            null => Loc.T("Beacon on. Planning the next slot."),
         };
 
     /// <summary>
@@ -358,12 +360,14 @@ public sealed partial class WsprViewModel : ObservableObject
     /// </summary>
     public static string PowerText(WsprBeaconView b)
     {
-        var reports = string.Create(CultureInfo.InvariantCulture, $"Reports {b.ReportedDbm} dBm ({TxMeterText.PreciseWattsText(WsprPower.Watts(b.ReportedDbm))}).");
+        var reports = Loc.F("Reports {0} dBm ({1}).", b.ReportedDbm, TxMeterText.PreciseWattsText(WsprPower.Watts(b.ReportedDbm)));
         if (b.MeterDbm is { } m)
         {
-            var what = b.MeterFromLastTx ? "Last transmission measured" : "Measured";
-            var text = string.Create(CultureInfo.InvariantCulture, $"{what} about {m:0.0} dBm ({TxMeterText.PreciseWattsText(WsprPower.Watts(m))}). {reports}");
-            if (EstimateText(b, "should give") is { } est) text += $" {est}";
+            var watts = TxMeterText.PreciseWattsText(WsprPower.Watts(m));
+            var text = b.MeterFromLastTx
+                ? Loc.F("Last transmission measured about {0:0.0} dBm ({1}). {2}", m, watts, reports)
+                : Loc.F("Measured about {0:0.0} dBm ({1}). {2}", m, watts, reports);
+            if (EstimateText(b, measured: true) is { } est) text += $" {est}";
             return text;
         }
         string line;
@@ -374,19 +378,19 @@ public sealed partial class WsprViewModel : ObservableObject
             var radio = TxMeterText.PreciseWattsText(rw);
             var target = WsprPowerPlan.Label(b.ReportedDbm);
             line = b.AttenuationDb == 0
-                ? $"Sets the radio to {radio} for {target}."
-                : string.Create(CultureInfo.InvariantCulture, $"Sets the radio to {radio} and takes {-b.AttenuationDb:0.##} dB off the audio for {target}.");
+                ? Loc.F("Sets the radio to {0} for {1}.", radio, target)
+                : Loc.F("Sets the radio to {0} and takes {1:0.##} dB off the audio for {2}.", radio, -b.AttenuationDb, target);
         }
         else
         {
-            line = EstimateText(b, null) is { } lead ? $"{lead} {reports}" : reports;
+            line = EstimateText(b, measured: false) is { } lead ? $"{lead} {reports}" : reports;
         }
         if (b.MeterBelowFloor)
-            line += string.Create(CultureInfo.InvariantCulture, $" Meter can't read below {TxMeterCheck.MeterFloorWatts:0} W; using the radio setting and attenuation.");
+            line += Loc.F(" Meter can't read below {0:0} W; using the radio setting and attenuation.", TxMeterCheck.MeterFloorWatts);
         // Attenuation is a dB off the output only if the audio does not overdrive the radio at 0 dB; with the radio at the
         // meter's floor the meter cannot show overdrive either, so the operator is reminded.
         if (b.AttenuationDb < 0 && (b.AutoPower || (b.MeterBelowFloor && b.RadioWatts <= TxMeterCheck.MeterFloorWatts)))
-            line += " That assumes Transmit level was set at 0 dB attenuation with ALC barely moving.";
+            line += Loc.T(" That assumes Transmit level was set at 0 dB attenuation with ALC barely moving.");
         return line;
     }
 
@@ -401,17 +405,23 @@ public sealed partial class WsprViewModel : ObservableObject
         };
 
     // "Radio 10 W − 16 dB ≈ 250 mW (24.0 dBm)." or, after a measurement, "Radio 10 W − 16 dB should give ≈ 250 mW (24.0 dBm)."
-    private static string? EstimateText(WsprBeaconView b, string? verb)
+    // Each wording is a whole sentence so a translation can put the verb where its language wants it.
+    private static string? EstimateText(WsprBeaconView b, bool measured)
     {
         if (b.RadioWatts is { } rw && b.EstimateWatts is { } ew && b.EstimateDbm is { } ed)
         {
             var radio = TxMeterText.PreciseWattsText(rw);
-            var gives = verb is null ? string.Empty : $" {verb}";
-            return b.AttenuationDb == 0
-                ? string.Create(CultureInfo.InvariantCulture, $"Radio {radio}{gives} ({ed:0.0} dBm).")
-                : string.Create(CultureInfo.InvariantCulture, $"Radio {radio} − {-b.AttenuationDb:0.##} dB{gives} ≈ {TxMeterText.PreciseWattsText(ew)} ({ed:0.0} dBm).");
+            var estimate = TxMeterText.PreciseWattsText(ew);
+            var att = -b.AttenuationDb;
+            return (b.AttenuationDb == 0, measured) switch
+            {
+                (true, false) => Loc.F("Radio {0} ({1:0.0} dBm).", radio, ed),
+                (true, true) => Loc.F("Radio {0} should give ({1:0.0} dBm).", radio, ed),
+                (false, false) => Loc.F("Radio {0} − {1:0.##} dB ≈ {2} ({3:0.0} dBm).", radio, att, estimate, ed),
+                (false, true) => Loc.F("Radio {0} − {1:0.##} dB should give ≈ {2} ({3:0.0} dBm).", radio, att, estimate, ed),
+            };
         }
-        return b.EstimateDbm is { } e ? string.Create(CultureInfo.InvariantCulture, $"Radio and attenuation give about {e:0.0} dBm.") : null;
+        return b.EstimateDbm is { } e ? Loc.F("Radio and attenuation give about {0:0.0} dBm.", e) : null;
     }
 
     // The settings boxes show the saved values; they are not written back while loading.
@@ -457,7 +467,7 @@ public sealed partial class WsprViewModel : ObservableObject
                 s.Snr.ToString(CultureInfo.InvariantCulture),
                 s.DriftHz.ToString(CultureInfo.InvariantCulture),
                 h.DistanceKm is { } km ? StationText.Distance(km, Units) : string.Empty,
-                string.Create(CultureInfo.InvariantCulture, $"{s.PowerDbm} dBm"),
+                $"{s.PowerDbm} dBm",
                 s.AudioHz.ToString(CultureInfo.InvariantCulture)));
         }
     }
@@ -470,9 +480,9 @@ public sealed partial class WsprViewModel : ObservableObject
         var left = view.NextSlotUtc - now;
         if (left < TimeSpan.Zero) left = TimeSpan.Zero;
         SlotProgress = Math.Clamp(1 - left / WsprTiming.SlotLength, 0, 1);
-        Countdown = string.Create(CultureInfo.InvariantCulture, $"Next slot {view.NextSlotUtc:HH:mm} UTC in {(int)left.TotalMinutes}:{left.Seconds:00}");
+        Countdown = Loc.F("Next slot {0:HH:mm} UTC in {1}:{2:00}", view.NextSlotUtc, (int)left.TotalMinutes, left.Seconds);
         Presence = b is { On: true, PresenceEndsUtc: { } end }
-            ? string.Create(CultureInfo.InvariantCulture, $"Stops in {Format(end - now)} unless you press a key or tap I'm here.")
+            ? Loc.F("Stops in {0} unless you press a key or tap I'm here.", Format(end - now))
             : string.Empty;
         Status = StatusText(b, OnAir);
     }
@@ -480,6 +490,6 @@ public sealed partial class WsprViewModel : ObservableObject
     private static string Format(TimeSpan t)
     {
         if (t < TimeSpan.Zero) t = TimeSpan.Zero;
-        return string.Create(CultureInfo.InvariantCulture, $"{(int)t.TotalMinutes}:{t.Seconds:00}");
+        return $"{(int)t.TotalMinutes}:{t.Seconds:00}";
     }
 }

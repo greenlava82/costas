@@ -8,6 +8,7 @@
 
 using Ft8Client.Core;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -40,16 +41,16 @@ public sealed class WatchRowViewModel(RankedStation r, DateTime nowUtc, Distance
 
     /// <summary>Why it is not callable, and that it will be called once free when marked.</summary>
     public string Reason { get; } = (r.Reason is null ? string.Empty : StationText.Watch(r.Reason, nowUtc))
-        + (callWhenFree ? " · calling when free" : string.Empty);
+        + (callWhenFree ? Loc.T(" · calling when free") : string.Empty);
 
     /// <summary>True when marked to be called once its current contact is over.</summary>
     public bool CallWhenFree { get; } = callWhenFree;
 
     /// <summary>The mark's button: "Call when free", or "Cancel" once marked.</summary>
-    public string CallWhenFreeText => CallWhenFree ? "Cancel" : "Call when free";
+    public string CallWhenFreeText => CallWhenFree ? Loc.T("Cancel") : Loc.T("Call when free");
 
     /// <summary>The mark's tooltip.</summary>
     public string CallWhenFreeTip => CallWhenFree
-        ? $"Costas calls {Call} in your next slot once it signs off or calls CQ, unless you are in a contact. Click to cancel."
-        : $"Call {Call} in your next slot once its current contact is over.";
+        ? Loc.F("Costas calls {0} in your next slot once it signs off or calls CQ, unless you are in a contact. Click to cancel.", Call)
+        : Loc.F("Call {0} in your next slot once its current contact is over.", Call);
 }

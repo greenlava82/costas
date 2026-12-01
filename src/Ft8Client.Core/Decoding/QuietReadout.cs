@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Decoding;
 
 /// <summary>The Operate screen's "why is it quiet" line.</summary>
@@ -18,5 +20,5 @@ namespace Ft8Client.Core.Decoding;
 public sealed record QuietReadout(QuietCause Cause, string Text, long? GoToDialHz = null)
 {
     /// <summary>The button's label, "Go to 14.074", or null when there is no button.</summary>
-    public string? GoToText => GoToDialHz is { } hz ? $"Go to {Bands.DialText.Mhz(hz)}" : null;
+    public string? GoToText => GoToDialHz is { } hz ? Loc.F("Go to {0}", Bands.DialText.Mhz(hz)) : null;
 }

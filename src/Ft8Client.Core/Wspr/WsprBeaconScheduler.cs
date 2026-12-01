@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Wspr;
 
 /// <summary>What the beacon does in one slot.</summary>
@@ -14,7 +16,7 @@ namespace Ft8Client.Core.Wspr;
 public sealed record WsprSlotDecision(bool Transmit, string Reason)
 {
     /// <summary>A transmit slot.</summary>
-    public static WsprSlotDecision Tx { get; } = new(true, "Transmit");
+    public static WsprSlotDecision Tx => new(true, Loc.T("Transmit"));
 
     /// <summary>A receive slot, with why.</summary>
     public static WsprSlotDecision Rx(string reason) => new(false, reason);
@@ -39,11 +41,11 @@ public sealed class WsprBeaconScheduler(WsprTxSchedule schedule)
     /// <summary>Decides one slot.</summary>
     public WsprSlotDecision Decide(DateTime slotStartUtc, WsprSlotFacts facts)
     {
-        if (!facts.BeaconOn) return WsprSlotDecision.Rx("Beacon off");
-        if (facts.PresenceExpired) return WsprSlotDecision.Rx("No operator input");
-        if (facts.TransmitRefused) return WsprSlotDecision.Rx("A transmit guard refused");
-        if (facts.FirstSlotAfterHop) return WsprSlotDecision.Rx("First slot after a band change");
+        if (!facts.BeaconOn) return WsprSlotDecision.Rx(Loc.T("Beacon off"));
+        if (facts.PresenceExpired) return WsprSlotDecision.Rx(Loc.T("No operator input"));
+        if (facts.TransmitRefused) return WsprSlotDecision.Rx(Loc.T("A transmit guard refused"));
+        if (facts.FirstSlotAfterHop) return WsprSlotDecision.Rx(Loc.T("First slot after a band change"));
         if (facts.TransmitFirst) return WsprSlotDecision.Tx;
-        return schedule.IsTx(slotStartUtc, facts.Percent) ? WsprSlotDecision.Tx : WsprSlotDecision.Rx("Receive slot");
+        return schedule.IsTx(slotStartUtc, facts.Percent) ? WsprSlotDecision.Tx : WsprSlotDecision.Rx(Loc.T("Receive slot"));
     }
 }

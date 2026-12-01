@@ -14,6 +14,8 @@ using Ft8Client.Data.Secrets;
 using Ft8Client.Integrations.HrdLog;
 using Ft8Client.Integrations.Net;
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Services;
 
 /// <summary>Runs HRDLog.net uploads for the active profile and keeps the HRDLog indicator current.</summary>
@@ -47,9 +49,9 @@ public sealed class HrdLogService(Session session, AppSettingsAccessor settings,
                 var profile = settings.Current.Profile;
                 var code = secrets.Get(SecretNames.HrdLogCode(profile.Id));
                 if (!uploadsAllowed || !profile.HrdLog.UploadOnComplete)
-                    session.SetService(ServiceNames.HrdLog, ServiceStatus.Off(uploadsAllowed ? "HRDLog.net off" : "HRDLog.net off in simulation"));
+                    session.SetService(ServiceNames.HrdLog, ServiceStatus.Off(uploadsAllowed ? Loc.T("HRDLog.net off") : Loc.T("HRDLog.net off in simulation")));
                 else if (string.IsNullOrWhiteSpace(code))
-                    session.SetService(ServiceNames.HrdLog, new(ServiceHealth.Down, "Set the HRDLog.net upload code in Settings", clock.UtcNow));
+                    session.SetService(ServiceNames.HrdLog, new(ServiceHealth.Down, Loc.T("Set the HRDLog.net upload code in Settings"), clock.UtcNow));
                 else
                 {
                     try
@@ -66,7 +68,7 @@ public sealed class HrdLogService(Session session, AppSettingsAccessor settings,
                         var waiting = queue.All().Any(i => i.Target == HrdLogUploadService.Target && qsos.Get(i.QsoId)?.ProfileId == profile.Id);
                         session.SetService(ServiceNames.HrdLog, _worker.Held || _worker.Status.Health is ServiceHealth.Down or ServiceHealth.Degraded
                             ? _worker.Status
-                            : new(ServiceHealth.Ok, waiting ? "HRDLog.net waiting to retry" : "HRDLog.net ready", clock.UtcNow));
+                            : new(ServiceHealth.Ok, waiting ? Loc.T("HRDLog.net waiting to retry") : Loc.T("HRDLog.net ready"), clock.UtcNow));
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
                     {
@@ -75,7 +77,7 @@ public sealed class HrdLogService(Session session, AppSettingsAccessor settings,
                     catch (Exception)
                     {
                         // Never log the exception: a request carries the upload code.
-                        session.SetService(ServiceNames.HrdLog, new(ServiceHealth.Degraded, "HRDLog.net upload failed; waiting to retry", clock.UtcNow));
+                        session.SetService(ServiceNames.HrdLog, new(ServiceHealth.Degraded, Loc.T("HRDLog.net upload failed; waiting to retry"), clock.UtcNow));
                     }
                 }
                 await Task.Delay(pause ?? TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);

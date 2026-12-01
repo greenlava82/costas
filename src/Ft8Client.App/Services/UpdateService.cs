@@ -13,6 +13,7 @@ using Ft8Client.Integrations.Updates;
 using Serilog;
 using Velopack;
 using Velopack.Sources;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -216,7 +217,7 @@ public sealed class UpdateService : IDisposable
             ? Four(w) == Four(r)
             : string.Equals(wanted, running, StringComparison.OrdinalIgnoreCase);
         if (same) return null;
-        return $"The update to {wanted} did not install; this is still {running}. Windows may have blocked it: see Troubleshooting in the manual (Costas does not open after an update).";
+        return Loc.F("The update to {0} did not install; this is still {1}. Windows may have blocked it: see Troubleshooting in the manual (Costas does not open after an update).", wanted, running);
     }
 
     // Looks once at the update Costas last closed for, and forgets it either way so the note shows for one start only.

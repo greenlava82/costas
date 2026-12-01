@@ -14,6 +14,8 @@ using Ft8Client.Data.Log;
 using Ft8Client.Integrations.Net;
 using Ft8Client.Integrations.Wsprnet;
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Services;
 
 /// <summary>
@@ -47,11 +49,11 @@ public sealed class WsprnetService(Session session, AppSettingsAccessor settings
                 var profile = settings.Current.Profile;
                 if (!uploadsAllowed || !profile.Wspr.UploadEnabled)
                 {
-                    session.SetService(ServiceNames.Wsprnet, ServiceStatus.Off(uploadsAllowed ? "WSPRnet off" : "WSPRnet off in simulation"));
+                    session.SetService(ServiceNames.Wsprnet, ServiceStatus.Off(uploadsAllowed ? Loc.T("WSPRnet off") : Loc.T("WSPRnet off in simulation")));
                 }
                 else if (string.IsNullOrWhiteSpace(profile.Callsign) || string.IsNullOrWhiteSpace(profile.Grid))
                 {
-                    session.SetService(ServiceNames.Wsprnet, new(ServiceHealth.Down, "Set your callsign and grid in Settings to report to WSPRnet", clock.UtcNow));
+                    session.SetService(ServiceNames.Wsprnet, new(ServiceHealth.Down, Loc.T("Set your callsign and grid in Settings to report to WSPRnet"), clock.UtcNow));
                 }
                 else
                 {
@@ -71,7 +73,7 @@ public sealed class WsprnetService(Session session, AppSettingsAccessor settings
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
                     catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException)
                     {
-                        session.SetService(ServiceNames.Wsprnet, new(ServiceHealth.Degraded, "WSPRnet upload failed; waiting to retry", clock.UtcNow));
+                        session.SetService(ServiceNames.Wsprnet, new(ServiceHealth.Degraded, Loc.T("WSPRnet upload failed; waiting to retry"), clock.UtcNow));
                     }
                 }
                 await Task.Delay(wait?.Invoke() ?? TimeSpan.FromSeconds(5 + Random.Shared.NextDouble() * 20), ct).ConfigureAwait(false);

@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Bands;
 
 /// <summary>The operator-editable list of dial frequencies and transmit limits.</summary>
@@ -48,13 +50,13 @@ public sealed class FrequencyTable(IReadOnlyList<FrequencyEntry> entries)
         var e = Find(band, mode);
         if (e is null && !ModeInfo.IsSlotted(mode) && Entries.Any(x => string.Equals(x.Band, band, StringComparison.OrdinalIgnoreCase)))
         {
-            reason = $"Not sent: the frequency table has no {ModeInfo.Name(mode)} row for {BandPlan.Display(band)}, so Costas does not know its {ModeInfo.Name(mode)} limits there.";
+            reason = Loc.F("Not sent: the frequency table has no {0} row for {1}, so Costas does not know its {2} limits there.", ModeInfo.Name(mode), BandPlan.Display(band), ModeInfo.Name(mode));
             return false;
         }
         e ??= Entries.FirstOrDefault(x => string.Equals(x.Band, band, StringComparison.OrdinalIgnoreCase));
         if (e is null)
         {
-            reason = $"No transmit limits are set for {band}.";
+            reason = Loc.F("No transmit limits are set for {0}.", band);
             return false;
         }
         // FT8 and FT4 tones sit above the offset; a PSK carrier or an RTTY signal's centre is the offset.
@@ -63,7 +65,7 @@ public sealed class FrequencyTable(IReadOnlyList<FrequencyEntry> entries)
         var high = low + width;
         if (low < e.LowHz || high > e.HighHz)
         {
-            reason = $"{low / 1000.0:0.000} kHz is outside {BandPlan.Display(e.Band)} transmit limits.";
+            reason = Loc.F("{0:0.000} kHz is outside {1} transmit limits.", low / 1000.0, BandPlan.Display(e.Band));
             return false;
         }
         if (!UsDataSegments.Contains(Licence, low, high))
@@ -90,14 +92,14 @@ public sealed class FrequencyTable(IReadOnlyList<FrequencyEntry> entries)
     {
         var name = UsDataSegments.Name(Licence);
         var band = BandPlan.Display(e.Band);
-        const string Fix = "Wrong licence class, or licensed outside the US? Change it in Settings › Station.";
+        var Fix = Loc.T("Wrong licence class, or licensed outside the US? Change it in Settings › Station.");
         var allowed = UsDataSegments.Within(Licence, e.LowHz, e.HighHz);
         if (allowed.Count == 0)
         {
-            var where = Licence == UsLicenceClass.Technician ? " Technicians may send data on 10 m (28.000-28.300 MHz), 6 m and 2 m." : string.Empty;
-            return $"Not sent: your {name} licence doesn't allow data on {band}, so the band is receive only for you.{where} {Fix}";
+            var where = Licence == UsLicenceClass.Technician ? Loc.T(" Technicians may send data on 10 m (28.000-28.300 MHz), 6 m and 2 m.") : string.Empty;
+            return Loc.F("Not sent: your {0} licence doesn't allow data on {1}, so the band is receive only for you.{2} {3}", name, band, where, Fix);
         }
-        return $"Not sent: your {name} licence allows data on {band} only on {UsDataSegments.Describe(allowed)}, and this signal would take " +
-            $"{UsDataSegments.Mhz(low)}-{UsDataSegments.Mhz(high)} MHz. {Fix}";
+        return Loc.F("Not sent: your {0} licence allows data on {1} only on {2}, and this signal would take {3}-{4} MHz. {5}",
+            name, band, UsDataSegments.Describe(allowed), UsDataSegments.Mhz(low), UsDataSegments.Mhz(high), Fix);
     }
 }

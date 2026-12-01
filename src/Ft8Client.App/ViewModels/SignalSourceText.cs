@@ -9,6 +9,7 @@
 using Ft8Client.App.Engine;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Core.Services;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -23,13 +24,13 @@ public static class SignalSourceText
     {
         var psk = services.TryGetValue(ServiceNames.Psk, out var p) ? p : null;
         var rbn = services.TryGetValue(ServiceNames.Rbn, out var r) && r.Health == ServiceHealth.Ok;
-        if (rbn && psk?.Health is null or ServiceHealth.Off) return "RBN · live";
+        if (rbn && psk?.Health is null or ServiceHealth.Off) return Loc.T("RBN · live");
         var text = psk?.Health switch
         {
-            ServiceHealth.Ok => "PSK Reporter · live",
-            ServiceHealth.Degraded => $"PSK Reporter · updated {StationText.ShortAgo(now - psk.SinceUtc)}",
-            _ => "PSK Reporter · unavailable",
+            ServiceHealth.Ok => Loc.T("PSK Reporter · live"),
+            ServiceHealth.Degraded => Loc.F("PSK Reporter · updated {0}", StationText.ShortAgo(now - psk.SinceUtc)),
+            _ => Loc.T("PSK Reporter · unavailable"),
         };
-        return rbn ? text + " · RBN live" : text;
+        return rbn ? text + Loc.T(" · RBN live") : text;
     }
 }

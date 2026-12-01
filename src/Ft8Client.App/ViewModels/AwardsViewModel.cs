@@ -18,6 +18,7 @@ using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Neighbours;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -49,7 +50,7 @@ public sealed partial class AwardsViewModel : ObservableObject
 
     /// <summary>"12 on the air · list from NG3K, read 07 Nov", or why there is none.</summary>
     [ObservableProperty]
-    public partial string DxpeditionText { get; set; } = "The DXpedition list has not been read yet.";
+    public partial string DxpeditionText { get; set; } = Loc.T("The DXpedition list has not been read yet.");
 
     /// <summary>The starting-soon heading is shown.</summary>
     [ObservableProperty]
@@ -85,7 +86,7 @@ public sealed partial class AwardsViewModel : ObservableObject
 
     /// <summary>"3 needed stations spotted in the last 30 minutes", or why there are none.</summary>
     [ObservableProperty]
-    public partial string ClusterText { get; set; } = "DX cluster spots are off. Settings > Who to call > DX cluster turns them on.";
+    public partial string ClusterText { get; set; } = Loc.T("DX cluster spots are off. Settings > Who to call > DX cluster turns them on.");
 
     /// <summary>Uses new cluster spots; <paramref name="on"/> says whether the cluster is set up at all. UI thread.</summary>
     public void SetClusterSpots(Core.Cluster.ClusterSpots spots, bool on)
@@ -101,7 +102,7 @@ public sealed partial class AwardsViewModel : ObservableObject
         ClusterSpots.Clear();
         if (!_clusterOn)
         {
-            ClusterText = "DX cluster spots are off. Settings > Who to call > DX cluster turns them on.";
+            ClusterText = Loc.T("DX cluster spots are off. Settings > Who to call > DX cluster turns them on.");
             return;
         }
         var now = _now();
@@ -114,13 +115,15 @@ public sealed partial class AwardsViewModel : ObservableObject
             var here = string.Equals(n.Band, band, StringComparison.OrdinalIgnoreCase);
             ClusterSpots.Add(new ClusterSpotRowViewModel(n.Spot.DxCall, n.Entity.Name, StationText.Need(n.Need, n.Band), n.Need == NeedTag.NewCountry,
                 Core.Cluster.ClusterText.Khz(n.Spot.FrequencyHz) + " · " + Core.Cluster.ClusterText.Details(n.Spot, now), n.Band,
-                here ? string.Empty : $"Go to {BandPlan.Display(n.Band)}"));
+                here ? string.Empty : Loc.F("Go to {0}", BandPlan.Display(n.Band))));
         }
         ClusterText = needed.Count == 0
-            ? $"No needed {modeName} stations spotted in the last {(int)Core.Cluster.ClusterSpots.MaxAge.TotalMinutes} minutes."
-            : $"{needed.Count} needed {modeName} {(needed.Count == 1 ? "station" : "stations")} spotted in the last {(int)Core.Cluster.ClusterSpots.MaxAge.TotalMinutes} minutes"
-              + (needed.Count > MaxClusterRows ? $"; the newest {MaxClusterRows} are shown." : ".")
-              + " Spots never change who is called; Go to only changes band.";
+            ? Loc.F("No needed {0} stations spotted in the last {1} minutes.", modeName, (int)Core.Cluster.ClusterSpots.MaxAge.TotalMinutes)
+            : (needed.Count == 1
+                ? Loc.F("1 needed {0} station spotted in the last {1} minutes", modeName, (int)Core.Cluster.ClusterSpots.MaxAge.TotalMinutes)
+                : Loc.F("{0} needed {1} stations spotted in the last {2} minutes", needed.Count, modeName, (int)Core.Cluster.ClusterSpots.MaxAge.TotalMinutes))
+              + (needed.Count > MaxClusterRows ? Loc.F("; the newest {0} are shown.", MaxClusterRows) : ".")
+              + Loc.T(" Spots never change who is called; Go to only changes band.");
     }
 
     /// <summary>Most cluster rows shown.</summary>
@@ -145,7 +148,7 @@ public sealed partial class AwardsViewModel : ObservableObject
         DxpeditionsSoon.Clear();
         if (_dxpeditions.Entries.Count == 0)
         {
-            DxpeditionText = "No DXpedition list yet. It comes from NG3K's announced DX operations (Settings > Who to call turns it on or off).";
+            DxpeditionText = Loc.T("No DXpedition list yet. It comes from NG3K's announced DX operations (Settings > Who to call turns it on or off).");
             HasDxpeditionsSoon = false;
             return;
         }
@@ -157,13 +160,13 @@ public sealed partial class AwardsViewModel : ObservableObject
             var key = _countries.Lookup(d.Call)?.Entity.Key;
             var known = key is not null && _summary is not null && !_log().IsEmpty;
             var isNew = known && missing.Contains(key!);
-            var need = !known ? string.Empty : isNew ? "New DXCC" : unconfirmed.Contains(key!) ? "Worked, not confirmed" : "Worked";
+            var need = !known ? string.Empty : isNew ? Loc.T("New DXCC") : unconfirmed.Contains(key!) ? Loc.T("Worked, not confirmed") : Loc.T("Worked");
             var station = heard?.Stations.Where(s => ReferenceEquals(_dxpeditions.Match(s.Call, now), d))
                 .OrderByDescending(s => s.LastHeardEndUtc).FirstOrDefault();
             var heardText = station is null ? string.Empty
-                : $"Heard now: {station.Call} on {BandPlan.Display(heard!.Value.Band)}, {Report.Format(station.LastSnr)} dB";
+                : Loc.F("Heard now: {0} on {1}, {2} dB", station.Call, BandPlan.Display(heard!.Value.Band), Report.Format(station.LastSnr));
             var tip = (d.Qsl.Length > 0 ? "QSL " + d.Qsl + "\n" : string.Empty) + d.Info;
-            return new DxpeditionRowViewModel(d.Call, d.Entity, Core.Dxpeditions.DxpeditionText.Dates(d, now) + " · " + Core.Dxpeditions.DxpeditionText.When(d, now) + (d.MentionsFt8 ? " · digital" : string.Empty),
+            return new DxpeditionRowViewModel(d.Call, d.Entity, Core.Dxpeditions.DxpeditionText.Dates(d, now) + " · " + Core.Dxpeditions.DxpeditionText.When(d, now) + (d.MentionsFt8 ? Loc.T(" · digital") : string.Empty),
                 need, isNew, heardText, tip);
         }
         var onAir = _dxpeditions.OnAir(now).Select(Row)
@@ -172,9 +175,9 @@ public sealed partial class AwardsViewModel : ObservableObject
         foreach (var d in _dxpeditions.StartingSoon(now, SoonDays)) DxpeditionsSoon.Add(Row(d));
         HasDxpeditionsSoon = DxpeditionsSoon.Count > 0;
         var newCount = onAir.Count(r => r.NewCountry);
-        DxpeditionText = $"{onAir.Count} on the air" + (newCount > 0 ? $", {newCount} of them new DXCC for you" : string.Empty)
-            + $". From NG3K's announced DX operations, read {_dxpeditions.FetchedUtc.ToString("d MMM HH:mm", CultureInfo.InvariantCulture)} UTC. "
-            + "Dates and calls are as announced; not every operation runs FT8.";
+        DxpeditionText = Loc.F("{0} on the air", onAir.Count) + (newCount > 0 ? Loc.F(", {0} of them new DXCC for you", newCount) : string.Empty)
+            + Loc.F(". From NG3K's announced DX operations, read {0} UTC. ", Loc.Date(_dxpeditions.FetchedUtc, "d MMM HH:mm"))
+            + Loc.T("Dates and calls are as announced; not every operation runs FT8.");
     }
 
     /// <summary>Creates the view model.</summary>
@@ -247,10 +250,10 @@ public sealed partial class AwardsViewModel : ObservableObject
         var s = _summary;
 
         Cards.Clear();
-        Cards.Add(Card(s.Dxcc, "Countries, any band", "countries", listMissing: false));
-        Cards.Add(Card(s.Was, "Worked All States: the 50 US states", "states", listMissing: true));
-        Cards.Add(Card(s.Waz, "Worked All Zones: the 40 CQ zones, from each call's prefix", "zones", listMissing: true));
-        if (s.Vucc is { } v) Cards.Add(Card(v, "Grid squares on 6 m", "grids", listMissing: false));
+        Cards.Add(Card(s.Dxcc, Loc.T("Countries, any band"), "countries", listMissing: false));
+        Cards.Add(Card(s.Was, Loc.T("Worked All States: the 50 US states"), "states", listMissing: true));
+        Cards.Add(Card(s.Waz, Loc.T("Worked All Zones: the 40 CQ zones, from each call's prefix"), "zones", listMissing: true));
+        if (s.Vucc is { } v) Cards.Add(Card(v, Loc.T("Grid squares on 6 m"), "grids", listMissing: false));
 
         Bands.Clear();
         foreach (var b in s.DxccByBand)
@@ -258,8 +261,8 @@ public sealed partial class AwardsViewModel : ObservableObject
             Bands.Add(new AwardBandRowViewModel(BandPlan.Display(b.Band!), N(b.Worked), N(b.Confirmed), Share(b.Confirmed, b.Goal),
                 AwardBuilder.FiveBands.Contains(b.Band!) ? "5-band" : string.Empty));
         }
-        FiveBandText = $"5-band DXCC: {s.FiveBandConfirmed} of 5 bands have {AwardBuilder.DxccGoal} countries confirmed"
-            + (s.FiveBandWorked > s.FiveBandConfirmed ? $", {s.FiveBandWorked} have {AwardBuilder.DxccGoal} worked." : ".");
+        FiveBandText = Loc.F("5-band DXCC: {0} of 5 bands have {1} countries confirmed", s.FiveBandConfirmed, AwardBuilder.DxccGoal)
+            + (s.FiveBandWorked > s.FiveBandConfirmed ? Loc.F(", {0} have {1} worked.", s.FiveBandWorked, AwardBuilder.DxccGoal) : ".");
 
         _filling = true;
         var keep = SelectedScope;
@@ -289,18 +292,18 @@ public sealed partial class AwardsViewModel : ObservableObject
         if (_summary is null) return;
         var scope = SelectedScope == AnyBand ? null : SelectedScope.Replace(" ", string.Empty, StringComparison.Ordinal);
         var p = scope is null ? _summary.Dxcc : _summary.DxccByBand.FirstOrDefault(b => b.Band == scope) ?? _summary.Dxcc;
-        var where = scope is null ? "on any band" : $"on {BandPlan.Display(scope)}";
-        NeededText = $"{p.Missing.Count} {(p.Missing.Count == 1 ? "country" : "countries")} not worked {where}"
-            + (p.Unconfirmed.Count > 0 ? $" · {p.Unconfirmed.Count} worked, not confirmed" : string.Empty);
+        var where = scope is null ? Loc.T("on any band") : Loc.F("on {0}", BandPlan.Display(scope));
+        NeededText = (p.Missing.Count == 1 ? Loc.F("1 country not worked {0}", where) : Loc.F("{0} countries not worked {1}", p.Missing.Count, where))
+            + (p.Unconfirmed.Count > 0 ? Loc.F(" · {0} worked, not confirmed", p.Unconfirmed.Count) : string.Empty);
 
-        var items = p.Missing.Select(i => (Item: i, Status: "not worked"))
-            .Concat(IncludeUnconfirmed ? p.Unconfirmed.Select(i => (Item: i, Status: "worked, not confirmed")) : []);
+        var items = p.Missing.Select(i => (Item: i, Status: Loc.T("not worked")))
+            .Concat(IncludeUnconfirmed ? p.Unconfirmed.Select(i => (Item: i, Status: Loc.T("worked, not confirmed"))) : []);
         var rows = items.Select(x =>
             {
                 var heard = _history.Current?.For(x.Item.Key);
                 var continent = _countries.FindByKey(x.Item.Key)?.Continent;
                 var detail = (continent is null ? string.Empty : NeighbourText.Continent(continent) + " · ") + x.Status;
-                var when = _history.Describe(x.Item.Key) ?? "Not heard in your decodes yet.";
+                var when = _history.Describe(x.Item.Key) ?? Loc.T("Not heard in your decodes yet.");
                 return (Times: heard?.Times ?? 0, Row: new NeededCountryViewModel(x.Item.Name, detail, when, heard is not null));
             })
             .OrderByDescending(r => r.Times).ThenBy(r => r.Row.Name, StringComparer.Ordinal)
@@ -326,29 +329,29 @@ public sealed partial class AwardsViewModel : ObservableObject
 
     private string HistoryLine()
     {
-        if (_history.Reading) return "Reading your decode journal for when you hear each country…";
+        if (_history.Reading) return Loc.T("Reading your decode journal for when you hear each country…");
         if (_history.Error is { } e) return e;
         if (_history.Current is not { } h) return string.Empty;
-        if (h.Countries == 0) return "Your decode journal has no decodes yet, so there is nothing to say about when you hear each country.";
+        if (h.Countries == 0) return Loc.T("Your decode journal has no decodes yet, so there is nothing to say about when you hear each country.");
         var at = _history.ReadUtc is { } t ? t.ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC" : string.Empty;
-        return $"When you hear each country comes from {N((int)Math.Min(int.MaxValue, h.Decodes))} decodes in your journal, read at {at}. "
-            + "A time is an hour in which you decoded that country on one band.";
+        return Loc.F("When you hear each country comes from {0} decodes in your journal, read at {1}. ", N((int)Math.Min(int.MaxValue, h.Decodes)), at)
+            + Loc.T("A time is an hour in which you decoded that country on one band.");
     }
 
     private static AwardCardViewModel Card(AwardProgress p, string about, string noun, bool listMissing)
     {
-        var headline = $"{N(p.Worked)} worked · {N(p.Confirmed)} confirmed";
-        var goal = $"{p.Goal} confirmed for the award" + (p.Total is { } t ? $" · {t} in all" : string.Empty) + (p.Reached ? " · reached" : string.Empty);
+        var headline = Loc.F("{0} worked · {1} confirmed", N(p.Worked), N(p.Confirmed));
+        var goal = Loc.F("{0} confirmed for the award", p.Goal) + (p.Total is { } t ? Loc.F(" · {0} in all", t) : string.Empty) + (p.Reached ? Loc.T(" · reached") : string.Empty);
         string missing = string.Empty, tip = string.Empty, unconfirmed = string.Empty;
         if (listMissing && p.Total is not null)
         {
             if (p.Missing.Count > 0)
             {
-                missing = $"Still needed ({p.Missing.Count}): " + string.Join(", ", p.Missing.Select(ShortName));
+                missing = Loc.F("Still needed ({0}): ", p.Missing.Count) + string.Join(", ", p.Missing.Select(ShortName));
                 tip = string.Join("\n", p.Missing.Select(i => i.Name));
             }
-            else missing = $"Every one of the {noun} worked.";
-            if (p.Unconfirmed.Count > 0) unconfirmed = "Worked, not confirmed yet: " + string.Join(", ", p.Unconfirmed.Select(ShortName));
+            else missing = Loc.F("Every one of the {0} worked.", noun);
+            if (p.Unconfirmed.Count > 0) unconfirmed = Loc.T("Worked, not confirmed yet: ") + string.Join(", ", p.Unconfirmed.Select(ShortName));
         }
         return new AwardCardViewModel(p.Title, about, headline, goal, Share(p.Confirmed, p.Goal), Share(p.Worked, p.Goal), missing, tip, unconfirmed);
     }

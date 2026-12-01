@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 
 namespace Ft8Client.Core.Wspr;
@@ -31,20 +32,19 @@ public sealed record WsprPowerPlan(int TargetDbm, int RadioWatts, double Attenua
         var target = WsprPower.Watts(targetDbm);
         if (maxWatts < 1 || minWatts < 1 || minWatts > maxWatts)
         {
-            refusal = "The radio's power range is not known.";
+            refusal = Loc.T("The radio's power range is not known.");
             return null;
         }
         var radio = Math.Max(minWatts, (int)Math.Ceiling(target - 1e-9));
         if (radio > maxWatts)
         {
-            refusal = string.Create(CultureInfo.InvariantCulture, $"{Label(targetDbm)} is more than this radio's {maxWatts} W.");
+            refusal = Loc.F("{0} is more than this radio's {1} W.", Label(targetDbm), maxWatts);
             return null;
         }
         var attenuation = Math.Min(0, Math.Round(targetDbm - WsprPower.EstimateDbm(radio, 0), 2));
         if (attenuation < WsprPower.MinAttenuationDb)
         {
-            refusal = string.Create(CultureInfo.InvariantCulture,
-                $"{Label(targetDbm)} is under this radio's reach: its lowest setting, {minWatts} W, less {-WsprPower.MinAttenuationDb} dB, is about {Label(Lowest(minWatts))}.");
+            refusal = Loc.F("{0} is under this radio's reach: its lowest setting, {1} W, less {2} dB, is about {3}.", Label(targetDbm), minWatts, -WsprPower.MinAttenuationDb, Label(Lowest(minWatts)));
             return null;
         }
         return new WsprPowerPlan(targetDbm, radio, attenuation);
@@ -67,6 +67,6 @@ public sealed record WsprPowerPlan(int TargetDbm, int RadioWatts, double Attenua
         var (value, unit) = w >= 1 ? (w, "W") : (w * 1000, "mW");
         var scale = Math.Pow(10, Math.Floor(Math.Log10(value)) - 1);
         var shown = Math.Round(value / scale) * scale;
-        return string.Create(CultureInfo.InvariantCulture, $"{shown:0.##} {unit} ({dbm} dBm)");
+        return $"{shown:0.##} {unit} ({dbm} dBm)";
     }
 }

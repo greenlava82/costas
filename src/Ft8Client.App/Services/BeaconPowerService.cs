@@ -9,6 +9,8 @@
 using Ft8Client.App.Engine;
 using Ft8Client.Rig;
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Services;
 
 /// <summary>
@@ -20,7 +22,7 @@ namespace Ft8Client.App.Services;
 public sealed class BeaconPowerService(RadioPowerService power, TimeSpan? restoreWait = null) : IBeaconPower
 {
     /// <summary>What the operator is told when the radio's power cannot be changed from here.</summary>
-    public const string SetItYourself = "Set the power on the radio; Costas cannot.";
+    public static string SetItYourself => Loc.T("Set the power on the radio; Costas cannot.");
 
     private readonly SemaphoreSlim _busy = new(1, 1);
     private readonly TimeSpan _restoreWait = restoreWait ?? TimeSpan.FromMinutes(3);
@@ -42,14 +44,14 @@ public sealed class BeaconPowerService(RadioPowerService power, TimeSpan? restor
     {
         var watts = WattsFor(now, percent);
         return watts >= now.MinWatts ? (watts, null)
-            : (watts, $"Beacon not started: {percent}% of {now.MaxWatts} W is {watts} W, under the radio's lowest setting of {now.MinWatts} W. "
-                + $"Use at least {FloorPercent(now)}% and lower the output with attenuation.");
+            : (watts, Loc.F("Beacon not started: {0}% of {1} W is {2} W, under the radio's lowest setting of {3} W. Use at least {4}% and lower the output with attenuation.",
+                percent, now.MaxWatts, watts, now.MinWatts, FloorPercent(now)));
     });
 
     /// <inheritdoc />
     public Task<BeaconPowerResult> ApplyWattsAsync(int watts) => ApplyAsync(now =>
         watts >= now.MinWatts && watts <= now.MaxWatts ? (watts, null)
-            : (watts, $"Beacon not started: {watts} W is outside the radio's {now.MinWatts} to {now.MaxWatts} W."));
+            : (watts, Loc.F("Beacon not started: {0} W is outside the radio's {1} to {2} W.", watts, now.MinWatts, now.MaxWatts)));
 
     // Reads the radio's power, picks the watts (or a refusal) from it, and sets them; a radio that does not report its power
     // is left to the operator.
@@ -67,8 +69,8 @@ public sealed class BeaconPowerService(RadioPowerService power, TimeSpan? restor
             var note = await power.SetAsync(watts).ConfigureAwait(false);
             if (note is null) return BeaconPowerResult.Set;
             // The radio may still be at its old setting (50 W for an FT-8 contact): nothing is sent at a power not confirmed.
-            var at = power.Power is { } p ? $" It last read {p.Watts} W." : string.Empty;
-            return new BeaconPowerResult(Refusal: $"Beacon not started: the radio did not confirm {watts} W ({char.ToLowerInvariant(note[0])}{note[1..].TrimEnd('.')}).{at}");
+            var at = power.Power is { } p ? Loc.F(" It last read {0} W.", p.Watts) : string.Empty;
+            return new BeaconPowerResult(Refusal: Loc.F("Beacon not started: the radio did not confirm {0} W ({1}{2}).{3}", watts, char.ToLowerInvariant(note[0]), note[1..].TrimEnd('.'), at));
         }
         finally
         {

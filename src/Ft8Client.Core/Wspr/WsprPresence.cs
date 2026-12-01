@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Wspr;
 
 /// <summary>
@@ -46,5 +48,5 @@ public sealed class WsprPresence
 
     /// <summary>The sentence the bottom bar shows when the beacon stops for lack of input.</summary>
     public static string StoppedText(int watchdogMinutes) =>
-        $"Beacon stopped: no operator input for {Limit(watchdogMinutes).TotalMinutes:0} minutes (Tx watchdog).";
+        Loc.F("Beacon stopped: no operator input for {0:0} minutes (Tx watchdog).", Limit(watchdogMinutes).TotalMinutes);
 }

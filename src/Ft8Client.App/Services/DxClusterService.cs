@@ -15,6 +15,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Settings;
 using Ft8Client.Integrations.DxCluster;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -102,25 +103,25 @@ public sealed class DxClusterService : IAsyncDisposable
             _following = want;
             if (want.Item1.Length == 0)
             {
-                _session.SetService(ServiceNames.Cluster, ServiceStatus.Off(!o.Enabled ? "DX cluster off"
-                    : host.Length == 0 ? "No DX cluster node set in Settings" : "Set your callsign in Settings to log in to the DX cluster"));
+                _session.SetService(ServiceNames.Cluster, ServiceStatus.Off(!o.Enabled ? Loc.T("DX cluster off")
+                    : host.Length == 0 ? Loc.T("No DX cluster node set in Settings") : Loc.T("Set your callsign in Settings to log in to the DX cluster")));
                 return;
             }
             if (_replay is not null)
             {
                 Use(c => c.With(Retime(_replay(), _clock.UtcNow), _clock.UtcNow));
                 _running = true;
-                _session.SetService(ServiceNames.Cluster, new ServiceStatus(ServiceHealth.Ok, "Simulated: spots replayed from samples", _clock.UtcNow));
+                _session.SetService(ServiceNames.Cluster, new ServiceStatus(ServiceHealth.Ok, Loc.T("Simulated: spots replayed from samples"), _clock.UtcNow));
                 return;
             }
             LoadStored();
-            _session.SetService(ServiceNames.Cluster, new ServiceStatus(ServiceHealth.Degraded, $"Connecting to {host}", _clock.UtcNow));
+            _session.SetService(ServiceNames.Cluster, new ServiceStatus(ServiceHealth.Degraded, Loc.F("Connecting to {0}", host), _clock.UtcNow));
             var feed = _newFeed(host, o.Port);
             feed.Spot += OnSpot;
             feed.StatusChanged += st =>
             {
                 if (ReferenceEquals(feed, _feed))
-                    _session.SetService(ServiceNames.Cluster, st.Health == ServiceHealth.Ok ? st with { Message = $"Connected to {host}" } : st);
+                    _session.SetService(ServiceNames.Cluster, st.Health == ServiceHealth.Ok ? st with { Message = Loc.F("Connected to {0}", host) } : st);
             };
             _feed = feed;
             _running = true;

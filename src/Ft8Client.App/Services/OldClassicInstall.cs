@@ -11,6 +11,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -95,7 +96,7 @@ public sealed record OldClassicInstall(string Version, string Folder, string Uni
     /// </summary>
     public async Task<string?> RemoveAsync()
     {
-        if (!OperatingSystem.IsWindows()) return "Only on Windows.";
+        if (!OperatingSystem.IsWindows()) return Loc.T("Only on Windows.");
         try
         {
             var start = new ProcessStartInfo(Uninstaller, "/SILENT /SUPPRESSMSGBOXES /NORESTART") { UseShellExecute = true, Verb = "runas" };
@@ -106,18 +107,18 @@ public sealed record OldClassicInstall(string Version, string Folder, string Uni
             // Inno's uninstaller hands over to a copy of itself in the temp folder and exits; the copy does the work.
             var deadline = DateTime.UtcNow + TimeSpan.FromMinutes(2);
             while (Find() is not null && DateTime.UtcNow < deadline) await Task.Delay(500).ConfigureAwait(false);
-            if (Find() is not null) return "The old copy is still installed. Remove Costas " + Version + " in Settings, Apps, Installed apps.";
+            if (Find() is not null) return Loc.T("The old copy is still installed. Remove Costas ") + Version + Loc.T(" in Settings, Apps, Installed apps.");
             Log.Information("Removed the old all-users install in {Folder}", Folder);
             return null;
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == Cancelled)
         {
-            return "Not removed: Windows' administrator prompt was cancelled.";
+            return Loc.T("Not removed: Windows' administrator prompt was cancelled.");
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {
             Log.Warning("Removing the old all-users install failed: {Error}", ex.Message);
-            return $"Could not remove it: {ex.Message}";
+            return Loc.F("Could not remove it: {0}", ex.Message);
         }
     }
 }

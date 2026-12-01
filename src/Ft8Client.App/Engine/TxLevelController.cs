@@ -12,6 +12,7 @@ using Ft8Client.Core;
 using Ft8Client.Core.Transmit;
 using Ft8Client.Data.Settings;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Engine;
 
@@ -149,7 +150,7 @@ public sealed class TxLevelController
 
         // At the lowest automatic level the operator's advice stays: Costas did not lower anything.
         if (step.Change != TxLevelChange.Lowered || next >= gain || result.Warning is not { } w) return result;
-        var done = $"Costas lowered its audio level to {next.ToString("0.0", CultureInfo.InvariantCulture)} dB for the next transmission.";
+        var done = Loc.F("Costas lowered its audio level to {0} dB for the next transmission.", next.ToString("0.0", CultureInfo.InvariantCulture));
         return result with { Warning = w.Replace(TxMeterCheck.AlcAdvice, done, StringComparison.Ordinal) };
     }
 }

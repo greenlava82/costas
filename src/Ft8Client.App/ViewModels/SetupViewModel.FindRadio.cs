@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using System.Globalization;
+using Ft8Client.App.Localization;
 using CommunityToolkit.Mvvm.Input;
 using Ft8Client.Rig;
 using Ft8Client.Rig.Find;
@@ -52,20 +53,24 @@ public sealed partial class SetupViewModel
             RefreshPttPortChoices();
             if (ports.Count == 0)
             {
-                Check(false, "No serial ports were found. Check the radio's USB cable and its driver, and that the radio is switched on.");
+                Check(false, Loc.T("No serial ports were found. Check the radio's USB cable and its driver, and that the radio is switched on."));
                 Track("setup_find_radio", FindProps("no_ports", null));
                 return;
             }
             var skipped = new List<(string Port, string Why)>();
-            var progress = new Progress<(string Port, int Baud)>(t => Message = $"Asking {t.Port} at {t.Baud.ToString(CultureInfo.InvariantCulture)} baud…");
+            var progress = new Progress<(string Port, int Baud)>(t => Message = Loc.F("Asking {0} at {1} baud…", t.Port, t.Baud.ToString(CultureInfo.InvariantCulture)));
             found = await RadioFinder.FindAsync(ports, RadioFinder.Bauds, OpenSerial, progress, skipped, scan.Token, FindWait);
             Message = string.Empty;
             if (found is null)
             {
                 var busy = skipped.Select(s => s.Port).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (busy.Count > 0)
-                    Check(false, $"{string.Join(", ", busy)} could not be opened (another program may have {(busy.Count == 1 ? "it" : "them")}). Close WSJT-X, JTDX, flrig, OmniRig or the radio's own software, then try again.");
-                Check(false, "No radio said which model it is. " + (busy.Count == ports.Count ? string.Empty : "Older radios, and some that need hardware handshaking, do not answer this question: choose the manufacturer and model above, then press Test connection."));
+                    Check(false, busy.Count == 1
+                        ? Loc.F("{0} could not be opened (another program may have it). Close WSJT-X, JTDX, flrig, OmniRig or the radio's own software, then try again.", busy[0])
+                        : Loc.F("{0} could not be opened (another program may have them). Close WSJT-X, JTDX, flrig, OmniRig or the radio's own software, then try again.", string.Join(", ", busy)));
+                Check(false, busy.Count == ports.Count
+                    ? Loc.T("No radio said which model it is.")
+                    : Loc.T("No radio said which model it is. Older radios, and some that need hardware handshaking, do not answer this question: choose the manufacturer and model above, then press Test connection."));
                 Track("setup_find_radio", FindProps(busy.Count > 0 ? "port_busy" : "not_found", null));
                 return;
             }
@@ -75,7 +80,7 @@ public sealed partial class SetupViewModel
         catch (OperationCanceledException)
         {
             Message = string.Empty;
-            Check(false, "Search stopped.");
+            Check(false, Loc.T("Search stopped."));
             Track("setup_find_radio", FindProps("stopped", null));
         }
         finally
@@ -109,10 +114,10 @@ public sealed partial class SetupViewModel
             var maker = _allModels.Select(m => m.Manufacturer).FirstOrDefault(m => string.Equals(m, found.Make, StringComparison.OrdinalIgnoreCase));
             if (maker is not null) Manufacturer = maker;
             Model = null; // never leave another model of that make picked in its place
-            Check(true, $"Found {found.Label}.");
+            Check(true, Loc.F("Found {0}.", found.Label));
             Check(false, found.HamlibModel is null
-                ? "Costas does not know which Hamlib model that is. Choose the model above, then press Test connection."
-                : "This copy of Hamlib does not list that model. Choose the closest model above, then press Test connection.");
+                ? Loc.T("Costas does not know which Hamlib model that is. Choose the model above, then press Test connection.")
+                : Loc.T("This copy of Hamlib does not list that model. Choose the closest model above, then press Test connection."));
             return;
         }
         Manufacturer = model.Manufacturer;
@@ -121,7 +126,7 @@ public sealed partial class SetupViewModel
         var onlyCivAddress = string.IsNullOrWhiteSpace(HamlibConfig)
                              || (HamlibConfig.Trim().StartsWith("civaddr=", StringComparison.OrdinalIgnoreCase) && !HamlibConfig.Contains(','));
         if (found.CivAddress is not null && onlyCivAddress) HamlibConfig = found.HamlibConfig;
-        Check(true, $"Found {found.Label}.");
+        Check(true, Loc.F("Found {0}.", found.Label));
     }
 
     private Dictionary<string, object> FindProps(string result, RadioIdentity? found)

@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Transmit;
 
 /// <summary>
@@ -98,5 +100,5 @@ public static class TxOffsetPicker
     }
 
     /// <summary>The operator-facing text: "Tx offset 1650 Hz · clear" or "· busy".</summary>
-    public static string Describe(TxOffsetChoice c) => $"Tx offset {c.OffsetHz} Hz · {(c.Clear ? "clear" : "busy")}";
+    public static string Describe(TxOffsetChoice c) => Loc.F("Tx offset {0} Hz · {1}", c.OffsetHz, (c.Clear ? Loc.T("clear") : Loc.T("busy")));
 }

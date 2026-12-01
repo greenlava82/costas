@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Services;
@@ -49,23 +50,23 @@ public static class WhyQuiet
         switch (f.Audio)
         {
             case InputLevelState.NoAudio:
-                return new(QuietCause.NoAudio, "No decodes: no audio is arriving from the radio's sound device. Check that it is plugged in and that no other program is holding it.");
+                return new(QuietCause.NoAudio, Loc.T("No decodes: no audio is arriving from the radio's sound device. Check that it is plugged in and that no other program is holding it."));
             case InputLevelState.Silence:
-                return new(QuietCause.Silence, "No decodes: the radio's sound device sends only silence. Turn up the radio's USB audio output and check that it is not muted.");
+                return new(QuietCause.Silence, Loc.T("No decodes: the radio's sound device sends only silence. Turn up the radio's USB audio output and check that it is not muted."));
             case InputLevelState.TooQuiet:
-                var db = f.AudioDbfs is { } v ? $" ({v.ToString("0", CultureInfo.InvariantCulture)} dBFS)" : string.Empty;
-                return new(QuietCause.TooQuiet, $"No decodes: the receive audio is too quiet{db}. Turn up the radio's USB audio output or the computer's recording level.");
+                var db = f.AudioDbfs is { } v ? Loc.F(" ({0} dBFS)", v.ToString("0", CultureInfo.InvariantCulture)) : string.Empty;
+                return new(QuietCause.TooQuiet, Loc.F("No decodes: the receive audio is too quiet{0}. Turn up the radio's USB audio output or the computer's recording level.", db));
             case InputLevelState.Clipping:
-                return new(QuietCause.Clipping, "No decodes: the receive audio is clipping. Turn down the radio's USB audio output or the computer's recording level.");
+                return new(QuietCause.Clipping, Loc.T("No decodes: the receive audio is clipping. Turn down the radio's USB audio output or the computer's recording level."));
         }
 
         if (radioUp && f.DialHz is { } dial && f.UsualDialHz is { } usual && Math.Abs(dial - usual) > DialToleranceHz)
-            return new(QuietCause.DialOff, $"No decodes: the dial is on {DialText.Mhz(dial)}, not the usual {mode} frequency for {band}.", usual);
+            return new(QuietCause.DialOff, Loc.F("No decodes: the dial is on {0}, not the usual {1} frequency for {2}.", DialText.Mhz(dial), mode, band), usual);
 
         if (radioUp && f.RigMode is { Length: > 0 } rigMode && !GoodRigModes.Contains(rigMode.Trim().ToUpperInvariant()))
         {
-            var fix = f.UsualDialHz is { } hz ? $" Change it on the radio, or Go to {DialText.Mhz(hz)} sets it." : " Change it on the radio.";
-            return new(QuietCause.WrongMode, $"No decodes: the radio is in {RigModeName(rigMode)}, and {mode} needs USB data.{fix}", f.UsualDialHz);
+            var fix = f.UsualDialHz is { } hz ? Loc.F(" Change it on the radio, or Go to {0} sets it.", DialText.Mhz(hz)) : Loc.T(" Change it on the radio.");
+            return new(QuietCause.WrongMode, Loc.F("No decodes: the radio is in {0}, and {1} needs USB data.{2}", RigModeName(rigMode), mode, fix), f.UsualDialHz);
         }
 
         // Costas never sets the filter width (it sends mode changes with "passband unchanged"), so there is no Go to.
@@ -73,28 +74,28 @@ public static class WhyQuiet
         {
             var hz = width.ToString(CultureInfo.InvariantCulture);
             return new(QuietCause.NarrowFilter,
-                $"No decodes: the radio's receive filter is {hz} Hz wide, and {mode} signals spread over about 3000 Hz. Widen it on the radio to about 3000 Hz.");
+                Loc.F("No decodes: the radio's receive filter is {0} Hz wide, and {1} signals spread over about 3000 Hz. Widen it on the radio to about 3000 Hz.", hz, mode));
         }
 
         if (f.Decoder is { Health: ServiceHealth.Down or ServiceHealth.Degraded } d)
         {
             var why = d.Message.Trim().TrimEnd('.');
-            var state = d.Health == ServiceHealth.Down ? "is not running" : "is not working";
-            return new(QuietCause.Decoder, $"No decodes: the decoder (jt9) {state}{(why.Length > 0 ? $": {why}" : string.Empty)}. Diagnostics has the details.");
+            var state = d.Health == ServiceHealth.Down ? Loc.T("is not running") : Loc.T("is not working");
+            return new(QuietCause.Decoder, Loc.F("No decodes: the decoder (jt9) {0}{1}. Diagnostics has the details.", state, (why.Length > 0 ? $": {why}" : string.Empty)));
         }
 
         if (f.ClockOffsetSeconds is { } offset && Math.Abs(offset) > f.ClockLimitSeconds)
         {
             var off = Math.Abs(offset).ToString("0.0", CultureInfo.InvariantCulture);
             var limit = f.ClockLimitSeconds.ToString("0.#", CultureInfo.InvariantCulture);
-            return new(QuietCause.Clock, $"No decodes: your clock is {off} s off, and decodes need it within {limit} s. Sync the computer's clock, or turn on Clock correction in Settings › Transmitting.");
+            return new(QuietCause.Clock, Loc.F("No decodes: your clock is {0} s off, and decodes need it within {1} s. Sync the computer's clock, or turn on Clock correction in Settings › Transmitting.", off, limit));
         }
 
         // Not connected: the no-radio banner already says so and what to do.
         if (!radioUp) return null;
 
         return new(QuietCause.NothingFound,
-            $"No decodes in the last {f.EmptySlots} slots. Audio, dial, radio mode, filter, decoder and clock look right, so {band} may just be quiet.");
+            Loc.F("No decodes in the last {0} slots. Audio, dial, radio mode, filter, decoder and clock look right, so {1} may just be quiet.", f.EmptySlots, band));
     }
 
     /// <summary>A Hamlib mode as the operator knows it: <c>PKTLSB</c> reads "LSB data".</summary>

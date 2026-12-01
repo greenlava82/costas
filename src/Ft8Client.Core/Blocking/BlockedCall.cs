@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Messages;
 
@@ -34,7 +35,7 @@ public sealed record BlockedCall(string Call, string? Band, Mode? Mode)
         var call = Callsign.Normalize(t);
         if (!Callsign.IsValid(call))
         {
-            error = t.Length == 0 ? "Type a callsign." : $"{t} is not a callsign.";
+            error = t.Length == 0 ? Loc.T("Type a callsign.") : Loc.F("{0} is not a callsign.", t);
             return null;
         }
         return new BlockedCall(Callsign.BaseCall(call), NormalizeBand(band), mode);
@@ -49,9 +50,9 @@ public sealed record BlockedCall(string Call, string? Band, Mode? Mode)
     /// <summary>"ON4XYZ on 20 m in FT8", "ON4XYZ on every band".</summary>
     public string Describe()
     {
-        var where = Band is null ? "every band" : BandPlan.Display(Band);
-        var how = Mode is { } m ? $" in {ModeInfo.Name(m)}" : string.Empty;
-        return $"{Call} on {where}{how}";
+        var where = Band is null ? Loc.T("every band") : BandPlan.Display(Band);
+        var how = Mode is { } m ? Loc.F(" in {0}", ModeInfo.Name(m)) : string.Empty;
+        return Loc.F("{0} on {1}{2}", Call, where, how);
     }
 
     private static string? NormalizeBand(string? band) =>

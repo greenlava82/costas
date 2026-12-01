@@ -13,6 +13,7 @@ using Ft8Client.Data.Settings;
 using Ft8Client.Rig;
 using Ft8Client.Rig.Flex;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -26,7 +27,7 @@ namespace Ft8Client.App.Services;
 public sealed class FlexAccessoryService : IAsyncDisposable
 {
     /// <summary>Said when a change is asked for while something is on the air.</summary>
-    public const string OnAir = "Wait until this transmission ends to switch the amplifier or tuner.";
+    public static string OnAir => Loc.T("Wait until this transmission ends to switch the amplifier or tuner.");
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(8);
 
@@ -68,7 +69,7 @@ public sealed class FlexAccessoryService : IAsyncDisposable
     public event Action? Changed;
 
     /// <summary>The connection's status, as Diagnostics shows it.</summary>
-    public ServiceStatus Status { get; private set; } = ServiceStatus.Off("Not started");
+    public ServiceStatus Status { get; private set; } = ServiceStatus.Off(Loc.T("Not started"));
 
     /// <summary>The address followed now, or null.</summary>
     public (string Host, int Port)? Address => _following;
@@ -146,12 +147,12 @@ public sealed class FlexAccessoryService : IAsyncDisposable
             _following = want;
             if (want is not { } a)
             {
-                SetStatus(ServiceStatus.Off(_simulating && address is not null ? "Not while replaying recordings"
-                    : !string.IsNullOrWhiteSpace(s.Profile.Rig.FlexAddress) ? $"\"{s.Profile.Rig.FlexAddress.Trim()}\" is not an address; type the radio's IP address, such as 192.168.1.20"
-                    : "No FlexRadio address set"));
+                SetStatus(ServiceStatus.Off(_simulating && address is not null ? Loc.T("Not while replaying recordings")
+                    : !string.IsNullOrWhiteSpace(s.Profile.Rig.FlexAddress) ? Loc.F("\"{0}\" is not an address; type the radio's IP address, such as 192.168.1.20", s.Profile.Rig.FlexAddress.Trim())
+                    : Loc.T("No FlexRadio address set")));
                 return;
             }
-            SetStatus(new ServiceStatus(ServiceHealth.Degraded, $"Connecting to the radio at {a.Host}", DateTime.UtcNow));
+            SetStatus(new ServiceStatus(ServiceHealth.Degraded, Loc.F("Connecting to the radio at {0}", a.Host), DateTime.UtcNow));
             var client = _newClient(a.Host, a.Port);
             var heard = 0;
             client.StatusChanged += st =>
@@ -200,32 +201,32 @@ public sealed class FlexAccessoryService : IAsyncDisposable
     /// <summary>Puts the amplifier in operate or standby. Returns null when the radio took it, else one line saying why not.</summary>
     public Task<string?> SetAmpOperateAsync(bool operate) => ChangeAsync(c =>
     {
-        if (c.Amplifier is not { } amp) return (null, "No amplifier is paired with the radio.");
+        if (c.Amplifier is not { } amp) return (null, Loc.T("No amplifier is paired with the radio."));
         if (amp.Transmitting) return (null, OnAir);
         if (operate && amp.State is FlexAmpState.Unknown or FlexAmpState.PowerUp or FlexAmpState.SelfCheck)
-            return (null, "The amplifier is still starting up.");
+            return (null, Loc.T("The amplifier is still starting up."));
         if (amp.Operate == operate) return (null, null);
         return (FlexCommands.AmpOperate(amp.Handle, operate), null);
-    }, operate ? "Amplifier to operate" : "Amplifier to standby");
+    }, operate ? Loc.T("Amplifier to operate") : Loc.T("Amplifier to standby"));
 
     /// <summary>Puts the tuner in operate or standby. Returns null when the radio took it, else one line saying why not.</summary>
     public Task<string?> SetTunerOperateAsync(bool operate) => ChangeAsync(c =>
     {
-        if (c.Tuner is not { } t) return (null, "No tuner is paired with the radio.");
-        if (t.Tuning) return (null, "Wait until the tuner has finished tuning.");
+        if (c.Tuner is not { } t) return (null, Loc.T("No tuner is paired with the radio."));
+        if (t.Tuning) return (null, Loc.T("Wait until the tuner has finished tuning."));
         if (t.Operate == operate) return (null, null);
         return (FlexCommands.TunerOperate(t.Handle, operate), null);
-    }, operate ? "Tuner to operate" : "Tuner to standby");
+    }, operate ? Loc.T("Tuner to operate") : Loc.T("Tuner to standby"));
 
     /// <summary>Bypasses the tuner or puts it back in line. Returns null when the radio took it, else one line saying why not.</summary>
     public Task<string?> SetTunerBypassAsync(bool bypass) => ChangeAsync(c =>
     {
-        if (c.Tuner is not { } t) return (null, "No tuner is paired with the radio.");
-        if (t.Tuning) return (null, "Wait until the tuner has finished tuning.");
-        if (!t.Operate) return (null, "Put the tuner in operate first.");
+        if (c.Tuner is not { } t) return (null, Loc.T("No tuner is paired with the radio."));
+        if (t.Tuning) return (null, Loc.T("Wait until the tuner has finished tuning."));
+        if (!t.Operate) return (null, Loc.T("Put the tuner in operate first."));
         if (t.Bypass == bypass) return (null, null);
         return (FlexCommands.TunerBypass(t.Handle, bypass), null);
-    }, bypass ? "Tuner bypassed" : "Tuner in line");
+    }, bypass ? Loc.T("Tuner bypassed") : Loc.T("Tuner in line"));
 
     // One change at a time, checked again once it has its turn, so a transmission that started meanwhile still stops it.
     private async Task<string?> ChangeAsync(Func<FlexAccessories, (string? Command, string? Refusal)> plan, string what)
@@ -235,7 +236,7 @@ public sealed class FlexAccessoryService : IAsyncDisposable
         try
         {
             if (_transmitting()) return OnAir;
-            if (_client is not { } client) return "Not connected to the radio.";
+            if (_client is not { } client) return Loc.T("Not connected to the radio.");
             var (command, refusal) = plan(client.Current);
             if (refusal is not null || command is null) return refusal;
             string? result;

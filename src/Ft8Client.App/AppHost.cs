@@ -38,6 +38,7 @@ using Ft8Client.Integrations.Usage;
 using Ft8Client.Rig;
 using Ft8Client.Rig.DxLab;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App;
 
@@ -308,7 +309,7 @@ public sealed class AppHost : IAsyncDisposable
         if (Loggers is not null && await Loggers.ResendAsync(q).ConfigureAwait(false) is { Length: > 0 } other) lines.Add(other);
         return lines.Count > 0
             ? string.Join(" ", lines)
-            : "Nothing is set up to receive logged contacts. Turn on WSJT-X UDP, ADIF over UDP or N3FJP in Settings › Other programs, then try again.";
+            : Loc.T("Nothing is set up to receive logged contacts. Turn on WSJT-X UDP, ADIF over UDP or N3FJP in Settings › Other programs, then try again.");
     }
 
     /// <summary>The read-only shared CAT port for other programs.</summary>
@@ -396,6 +397,8 @@ public sealed class AppHost : IAsyncDisposable
         var store = new SettingsStore(paths.Settings);
         var settings = new AppSettingsAccessor(store, store.Load());
         if (store.LoadProblem is { } settingsProblem) Log.Warning("{Problem}", settingsProblem);
+        // The app's text language, before any text is made: it is read once, so a change in Settings takes a restart.
+        Loc.UseAtStart(Translations.Load(UiLanguage.Resolve(settings.Current.Appearance.Language, SystemLanguage.Code())));
         // Before anything else can fail, so a crash while starting is reported too. Simulation is known for sure only
         // once the host has read its plan; until then the command line says.
         AppHost? started = null;
@@ -435,8 +438,8 @@ public sealed class AppHost : IAsyncDisposable
         if (Jt9Path is null)
         {
             decoder = new NullDecoder(Jt9Locator.IsAppImage(s.Paths.Jt9)
-                ? "jt9 not found. Costas cannot run jt9 from inside the WSJT-X AppImage: clear the jt9 decoder path in Settings to use the one that comes with Costas."
-                : "jt9 not found. Reinstall Costas, or set the path to jt9 in Settings.");
+                ? Loc.T("jt9 not found. Costas cannot run jt9 from inside the WSJT-X AppImage: clear the jt9 decoder path in Settings to use the one that comes with Costas.")
+                : Loc.T("jt9 not found. Reinstall Costas, or set the path to jt9 in Settings."));
         }
         else
         {
@@ -505,7 +508,7 @@ public sealed class AppHost : IAsyncDisposable
         }
         else
         {
-            Session.AttachWspr(new NullWsprDecoder("wsprd not found. Reinstall Costas, or install WSJT-X."), WsprSpots);
+            Session.AttachWspr(new NullWsprDecoder(Loc.T("wsprd not found. Reinstall Costas, or install WSJT-X.")), WsprSpots);
         }
         // What follows the start of a transmission (the log write, the journal, the screen) runs on its own thread, in
         // order, so a slow disk or a locked database never holds up the slot thread, which also releases PTT.
@@ -539,12 +542,12 @@ public sealed class AppHost : IAsyncDisposable
         };
         Session.SetLogIndex(LogIndexBuilder.Build(Qsos, config.MyCall, Countries, SettingsMapper.ConfirmationSource(s)));
         Session.SetService(ServiceNames.Decoder, Jt9Path is null
-            ? new ServiceStatus(ServiceHealth.Down, "jt9 not found", Clock.UtcNow)
-            : new ServiceStatus(ServiceHealth.Ok, "Ready", Clock.UtcNow));
+            ? new ServiceStatus(ServiceHealth.Down, Loc.T("jt9 not found"), Clock.UtcNow)
+            : new ServiceStatus(ServiceHealth.Ok, Loc.T("Ready"), Clock.UtcNow));
         Session.SetService(ServiceNames.Audio, _output is NullAudioOutput
-            ? new ServiceStatus(ServiceHealth.Ok, "Simulation", Clock.UtcNow)
-            : _input is null ? new ServiceStatus(ServiceHealth.Down, _audioProblem ?? "No input device configured", Clock.UtcNow)
-            : new ServiceStatus(ServiceHealth.Ok, "Receiving", Clock.UtcNow));
+            ? new ServiceStatus(ServiceHealth.Ok, Loc.T("Simulation"), Clock.UtcNow)
+            : _input is null ? new ServiceStatus(ServiceHealth.Down, _audioProblem ?? Loc.T("No input device configured"), Clock.UtcNow)
+            : new ServiceStatus(ServiceHealth.Ok, Loc.T("Receiving"), Clock.UtcNow));
 
         await OpenRigAsync().ConfigureAwait(false);
 
@@ -908,7 +911,7 @@ public sealed class AppHost : IAsyncDisposable
     {
         Interlocked.Increment(ref _keyboardRadioBusy);
         if (mode == Mode.Rtty && Settings.Current.Operating.RttyPowerPercent is > 0 and < 100)
-            Session.HoldKeyboardTransmit("Setting the RTTY power cap on the radio; send again in a moment.");
+            Session.HoldKeyboardTransmit(Loc.T("Setting the RTTY power cap on the radio; send again in a moment."));
     }
 
     private void EndKeyboardRadio()
@@ -1008,10 +1011,10 @@ public sealed class AppHost : IAsyncDisposable
     private async Task<string?> TuneDialCoreAsync(long hz)
     {
         var mode = Session.Config.Mode;
-        if (Transmitter.Transmitting) return "Wait until this transmission ends to change frequency.";
-        if (BandPlan.BandOf(hz) is not { } band) return $"{DialText.Mhz(hz)} MHz is outside the amateur bands.";
+        if (Transmitter.Transmitting) return Loc.T("Wait until this transmission ends to change frequency.");
+        if (BandPlan.BandOf(hz) is not { } band) return Loc.F("{0} MHz is outside the amateur bands.", DialText.Mhz(hz));
         if (!Frequencies.Entries.Any(e => string.Equals(e.Band, band, StringComparison.OrdinalIgnoreCase)))
-            return $"Costas has no transmit limits for {BandPlan.Display(band)}, so it does not tune there.";
+            return Loc.F("Costas has no transmit limits for {0}, so it does not tune there.", BandPlan.Display(band));
         if (!string.Equals(band, Session.Config.Band, StringComparison.OrdinalIgnoreCase))
         {
             Settings.Update(s => s.Operating.Band = band);
@@ -1027,7 +1030,7 @@ public sealed class AppHost : IAsyncDisposable
         catch (RigException ex)
         {
             Session.SetService(ServiceNames.Radio, new ServiceStatus(ServiceHealth.Down, ex.Message, Clock.UtcNow));
-            return $"The radio did not take the frequency: {ex.Message}";
+            return Loc.F("The radio did not take the frequency: {0}", ex.Message);
         }
     }
 
@@ -1143,17 +1146,17 @@ public sealed class AppHost : IAsyncDisposable
         _inputDown = false;
         if (id is null)
         {
-            Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Down, "No input device configured", Clock.UtcNow));
+            Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Down, Loc.T("No input device configured"), Clock.UtcNow));
             return;
         }
         if (StartInput(id) is { } why)
         {
             _inputRetryUtc = DateTime.UtcNow + RecoveryRetry;
-            Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Down, $"The input device could not be opened: {why}", Clock.UtcNow));
+            Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Down, Loc.F("The input device could not be opened: {0}", why), Clock.UtcNow));
             return;
         }
         Log.Information("Audio input changed; receiving from the new device");
-        Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Ok, "Receiving", Clock.UtcNow));
+        Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Ok, Loc.T("Receiving"), Clock.UtcNow));
     }
 
     /// <summary>
@@ -1183,7 +1186,7 @@ public sealed class AppHost : IAsyncDisposable
         _rigKey = null;
         _rigOpenStatus = null;
         Transmitter.SetRig(rig);
-        Session.SetService(ServiceNames.Radio, new ServiceStatus(ServiceHealth.Down, "Looking for the radio…", Clock.UtcNow));
+        Session.SetService(ServiceNames.Radio, new ServiceStatus(ServiceHealth.Down, Loc.T("Looking for the radio…"), Clock.UtcNow));
         await old.DisposeAsync().ConfigureAwait(false);
     }
 
@@ -1216,7 +1219,7 @@ public sealed class AppHost : IAsyncDisposable
         _recorder = recorder;
         if (a.InputId is not null && AudioBackend is not NullAudioBackend && StartInput(a.InputId) is { } why)
         {
-            _audioProblem = $"The input device could not be opened: {why}";
+            _audioProblem = Loc.F("The input device could not be opened: {0}", why);
         }
         if (a.OutputId is not null && AudioBackend is not NullAudioBackend)
         {
@@ -1227,7 +1230,7 @@ public sealed class AppHost : IAsyncDisposable
             catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException)
             {
                 Log.Warning(ex, "Audio output could not be opened");
-                _audioProblem ??= $"The output device could not be opened: {ex.Message}";
+                _audioProblem ??= Loc.F("The output device could not be opened: {0}", ex.Message);
             }
         }
         _inputId = a.InputId;
@@ -1271,7 +1274,7 @@ public sealed class AppHost : IAsyncDisposable
         _inputDown = true;
         Log.Warning("Audio input stopped: {Why}", why);
         Session?.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Down,
-            $"{why.TrimEnd('.')}. Costas opens it again when the device is back.", Clock.UtcNow));
+            Loc.F("{0}. Costas opens it again when the device is back.", why.TrimEnd('.')), Clock.UtcNow));
     }
 
     // A device that has gone away can fail on the way out too; it is being dropped either way.
@@ -1363,11 +1366,11 @@ public sealed class AppHost : IAsyncDisposable
         if (StartInput(id) is { } why)
         {
             _inputRetryUtc = DateTime.UtcNow + RecoveryRetry;
-            Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Down, $"The input device could not be opened: {why}", Clock.UtcNow));
+            Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Down, Loc.F("The input device could not be opened: {0}", why), Clock.UtcNow));
             return;
         }
         Log.Information("Audio input is back; receiving again");
-        Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Ok, "Receiving", Clock.UtcNow));
+        Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Ok, Loc.T("Receiving"), Clock.UtcNow));
     }
 
     private void RecoverOutput()
@@ -1427,19 +1430,19 @@ public sealed class AppHost : IAsyncDisposable
         if (Plan.SimulatedRig)
         {
             rig = new SimulatedRig(Clock, dialHz);
-            status = new ServiceStatus(ServiceHealth.Ok, "Simulated radio", Clock.UtcNow);
+            status = new ServiceStatus(ServiceHealth.Ok, Loc.T("Simulated radio"), Clock.UtcNow);
         }
         else if (r.Mode == RigModes.None)
         {
             // Nothing set up: no made-up radio. The Down status makes the transmit guard refuse.
             rig = new VoxRig(dialHz);
-            status = new ServiceStatus(ServiceHealth.Down, "No radio set up. Open Station setup to choose your radio.", Clock.UtcNow);
+            status = new ServiceStatus(ServiceHealth.Down, Loc.T("No radio set up. Open Station setup to choose your radio."), Clock.UtcNow);
             usage = "not_set_up";
         }
         else if (r.Mode == RigModes.Vox)
         {
             rig = new VoxRig(Frequencies.Find(Settings.Current.Operating.Band, SettingsMapper.ToConfig(Settings.Current).Mode)?.DialHz ?? 14_074_000);
-            status = new ServiceStatus(ServiceHealth.Ok, "Audio only (VOX)", Clock.UtcNow);
+            status = new ServiceStatus(ServiceHealth.Ok, Loc.T("Audio only (VOX)"), Clock.UtcNow);
             usage = "ok";
         }
         else if (HamlibModel.IsDxLabCommander(r.Model))
@@ -1449,7 +1452,7 @@ public sealed class AppHost : IAsyncDisposable
             if (r.Ptt is not ("cat" or "vox"))
             {
                 rig = new VoxRig(dialHz);
-                status = new ServiceStatus(ServiceHealth.Down, "With DXLab Commander, keying must be CAT (through Commander) or VOX. Change it in Station setup.", Clock.UtcNow);
+                status = new ServiceStatus(ServiceHealth.Down, Loc.T("With DXLab Commander, keying must be CAT (through Commander) or VOX. Change it in Station setup."), Clock.UtcNow);
                 usage = "wrong_ptt";
             }
             else
@@ -1486,9 +1489,9 @@ public sealed class AppHost : IAsyncDisposable
                 // Without a port rigctld would fall back to a default serial port and talk to whatever is there.
                 rig = new VoxRig(dialHz);
                 status = new ServiceStatus(ServiceHealth.Down,
-                    exe is null ? "rigctld (Hamlib) not found. Reinstall Costas, or set the Hamlib folder in Settings."
-                    : r.Model is null ? "No radio model chosen. Open Station setup to choose your radio."
-                    : "No port chosen for the radio. Open Station setup and press Test connection to find it.", Clock.UtcNow);
+                    exe is null ? Loc.T("rigctld (Hamlib) not found. Reinstall Costas, or set the Hamlib folder in Settings.")
+                    : r.Model is null ? Loc.T("No radio model chosen. Open Station setup to choose your radio.")
+                    : Loc.T("No port chosen for the radio. Open Station setup and press Test connection to find it."), Clock.UtcNow);
                 usage = exe is null ? "rigctld_missing" : r.Model is null ? "no_model" : "no_port";
             }
             else if (HamlibModel.SerialPortProblem(r.Model.Value, r.Port) is { } wrongPort)
@@ -1555,7 +1558,7 @@ public sealed class AppHost : IAsyncDisposable
         {
             Transmitter?.SetOutput(_mutedOutput ??= new NullAudioOutput { RealTime = true });
             if (HamlibModels.IsTestModel(r.Model) && status.Health == ServiceHealth.Ok)
-                status = status with { Message = "Hamlib test radio (transmit audio muted)" };
+                status = status with { Message = Loc.T("Hamlib test radio (transmit audio muted)") };
         }
         else
         {
@@ -1732,8 +1735,8 @@ public sealed class AppHost : IAsyncDisposable
     {
         var copy = LogCopy = new LogCopyService(new AdifLogMirror(() => Qsos.List(), Paths.Backups), Clock);
         copy.StatusChanged += st => Session.SetService(ServiceNames.LogCopy, st.Error is null
-            ? new ServiceStatus(ServiceHealth.Ok, "ADIF log copy written", Clock.UtcNow)
-            : new ServiceStatus(ServiceHealth.Down, $"Could not write the ADIF log copy: {st.Error} Trying again{(st.NextTryUtc is { } t ? $" at {t.ToLocalTime():HH:mm}" : " later")}.", Clock.UtcNow));
+            ? new ServiceStatus(ServiceHealth.Ok, Loc.T("ADIF log copy written"), Clock.UtcNow)
+            : new ServiceStatus(ServiceHealth.Down, st.NextTryUtc is { } t ? Loc.F("Could not write the ADIF log copy: {0} Trying again at {1:HH:mm}.", st.Error, t.ToLocalTime()) : Loc.F("Could not write the ADIF log copy: {0} Trying again later.", st.Error), Clock.UtcNow));
         Qsos.Changed += copy.Request;
         Supervise("Log copy", () => copy.RunAsync(_cts.Token));
     }

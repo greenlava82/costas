@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Geo;
 using Ft8Client.Core.Logbook;
@@ -42,22 +43,22 @@ public sealed record HuntTarget(HuntTargetKind Kind, string Value, string? Band)
                 return new HuntTarget(kind, string.Empty, band);
             case HuntTargetKind.Country:
                 var e = FindEntity(t, countries);
-                if (e is null) error = t.Length == 0 ? "Type a country name or prefix." : $"No country called or starting with {t}.";
+                if (e is null) error = t.Length == 0 ? Loc.T("Type a country name or prefix.") : Loc.F("No country called or starting with {0}.", t);
                 return e is null ? null : new HuntTarget(kind, e.Key, band);
             case HuntTargetKind.Call:
                 var call = Callsign.Normalize(t);
-                if (!Callsign.IsValid(call)) error = t.Length == 0 ? "Type a callsign." : $"{t} is not a callsign.";
+                if (!Callsign.IsValid(call)) error = t.Length == 0 ? Loc.T("Type a callsign.") : Loc.F("{0} is not a callsign.", t);
                 return error.Length > 0 ? null : new HuntTarget(kind, call, band);
             case HuntTargetKind.State:
                 var st = UsStates.Normalize(t);
-                if (st is null) error = t.Length == 0 ? "Type a US state." : $"{t} is not a US state.";
+                if (st is null) error = t.Length == 0 ? Loc.T("Type a US state.") : Loc.F("{0} is not a US state.", t);
                 return st is null ? null : new HuntTarget(kind, st, band);
             case HuntTargetKind.Grid:
                 var g = Messages.Grid.Grid4(t);
-                if (g is null) error = t.Length == 0 ? "Type a grid square." : $"{t} is not a grid square.";
+                if (g is null) error = t.Length == 0 ? Loc.T("Type a grid square.") : Loc.F("{0} is not a grid square.", t);
                 return g is null ? null : new HuntTarget(kind, g, band);
             default:
-                error = "Unknown kind.";
+                error = Loc.T("Unknown kind.");
                 return null;
         }
     }
@@ -82,14 +83,14 @@ public sealed record HuntTarget(HuntTargetKind Kind, string Value, string? Band)
     {
         HuntTargetKind.Country => countries?.FindByKey(Value) is { } e ? $"{e.Name} ({e.Key})" : Value,
         HuntTargetKind.State => UsStates.Names.TryGetValue(Value, out var n) ? n : Value,
-        HuntTargetKind.Grid => $"grid {Value}",
-        HuntTargetKind.NewCountry => "Any new country",
+        HuntTargetKind.Grid => Loc.F("grid {0}", Value),
+        HuntTargetKind.NewCountry => Loc.T("Any new country"),
         _ => Value,
     };
 
     /// <summary>"40 m" or "any band".</summary>
-    public string Where => Band is null ? "any band" : BandPlan.Display(Band);
+    public string Where => Band is null ? Loc.T("any band") : BandPlan.Display(Band);
 
     /// <summary>"Alaska (KL7) on 40 m", "VK9XA on any band".</summary>
-    public string Describe(CountryFile? countries) => $"{What(countries)} on {Where}";
+    public string Describe(CountryFile? countries) => Loc.F("{0} on {1}", What(countries), Where);
 }

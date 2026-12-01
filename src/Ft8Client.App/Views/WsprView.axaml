@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ft8Client.App.ViewModels"
              xmlns:v="using:Ft8Client.App.Views"
@@ -12,7 +13,7 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Button Content="{Binding StartStopText}" Command="{Binding StartStopCommand}" MinWidth="130" FontWeight="SemiBold"
-                    ToolTip.Tip="Start or stop the WSPR beacon. It never starts by itself: it sends one transmission in the next slot and then stops." />
+                    ToolTip.Tip="{l:Tr 'Start or stop the WSPR beacon. It never starts by itself: it sends one transmission in the next slot and then stops.'}" />
           </StackPanel>
           <StackPanel Spacing="2">
             <TextBlock Text="{Binding Status}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -26,15 +27,15 @@
           <TextBlock Text="{Binding PowerWarning}" TextWrapping="Wrap" />
         </Border>
         <Button Content="{Binding MeasuredReportText}" Command="{Binding UseMeasuredPowerCommand}" IsVisible="{Binding HasMeasuredReport}"
-                ToolTip.Tip="Sets the power the message reports to the allowed value nearest what the radio's meter measured on the last transmission." />
+                ToolTip.Tip="{l:Tr 'Sets the power the message reports to the allowed value nearest what the radio\'s meter measured on the last transmission.'}" />
         <Border Classes="attention" Padding="10,6" IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
         </Border>
         <Border Classes="attention" Padding="10,8" IsVisible="{Binding LeaveQuestion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-              <Button Content="Stop and change" Command="{Binding ConfirmLeaveCommand}" />
-              <Button Content="Keep the beacon" Command="{Binding KeepBeaconCommand}" />
+              <Button Content="{l:Tr 'Stop and change'}" Command="{Binding ConfirmLeaveCommand}" />
+              <Button Content="{l:Tr 'Keep the beacon'}" Command="{Binding KeepBeaconCommand}" />
             </StackPanel>
             <TextBlock Text="{Binding LeaveQuestion}" VerticalAlignment="Center" TextWrapping="Wrap" />
           </DockPanel>
@@ -46,19 +47,19 @@
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
           <TextBlock DockPanel.Dock="Right" Text="{Binding UploadStatus}" Classes="secondary" VerticalAlignment="Center" />
-          <TextBlock Text="Heard" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Text="{l:Tr 'Heard'}" FontSize="16" FontWeight="SemiBold" />
         </DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding DecoderState}" Classes="secondary" Margin="0,0,0,6" TextWrapping="Wrap" />
         <Grid DockPanel.Dock="Top" ColumnDefinitions="60,50,*,70,50,50,110,70,70">
           <TextBlock Text="UTC" Classes="colhead" />
-          <TextBlock Grid.Column="1" Text="Band" Classes="colhead" />
-          <TextBlock Grid.Column="2" Text="Call" Classes="colhead" />
-          <TextBlock Grid.Column="3" Text="Grid" Classes="colhead" />
+          <TextBlock Grid.Column="1" Text="{l:Tr 'Band'}" Classes="colhead" />
+          <TextBlock Grid.Column="2" Text="{l:Tr 'Call'}" Classes="colhead" />
+          <TextBlock Grid.Column="3" Text="{l:Tr 'Grid'}" Classes="colhead" />
           <TextBlock Grid.Column="4" Text="SNR" Classes="colhead" />
-          <TextBlock Grid.Column="5" Text="Drift" Classes="colhead" />
-          <TextBlock Grid.Column="6" Text="Distance" Classes="colhead" />
-          <TextBlock Grid.Column="7" Text="Power" Classes="colhead" />
-          <TextBlock Grid.Column="8" Text="Audio Hz" Classes="colhead" />
+          <TextBlock Grid.Column="5" Text="{l:Tr 'Drift'}" Classes="colhead" />
+          <TextBlock Grid.Column="6" Text="{l:Tr 'Distance'}" Classes="colhead" />
+          <TextBlock Grid.Column="7" Text="{l:Tr 'Power'}" Classes="colhead" />
+          <TextBlock Grid.Column="8" Text="{l:Tr 'Audio Hz'}" Classes="colhead" />
         </Grid>
         <ScrollViewer>
           <ItemsControl ItemsSource="{Binding Spots}">
@@ -85,27 +86,27 @@
     <Border Grid.Row="1" Grid.Column="1" Classes="card" Padding="14,10" VerticalAlignment="Top">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="8">
-        <TextBlock Text="Beacon" FontSize="16" FontWeight="SemiBold" />
-        <TextBlock Text="Settings can be changed while the beacon is stopped." Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding BeaconOn}" />
+        <TextBlock Text="{l:Tr 'Beacon'}" FontSize="16" FontWeight="SemiBold" />
+        <TextBlock Text="{l:Tr 'Settings can be changed while the beacon is stopped.'}" Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding BeaconOn}" />
         <StackPanel Spacing="8" IsEnabled="{Binding CanEditSettings}">
           <Grid ColumnDefinitions="*,150" RowDefinitions="Auto,Auto" RowSpacing="6">
             <TextBlock Text="{Binding PowerLabel}" VerticalAlignment="Center"
-                       ToolTip.Tip="The power the message reports. Costas sets the radio's power and the audio attenuation to give it, unless you set them yourself under Advanced." />
+                       ToolTip.Tip="{l:Tr 'The power the message reports. Costas sets the radio\'s power and the audio attenuation to give it, unless you set them yourself under Advanced.'}" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding PowerChoices}" SelectedItem="{Binding SelectedPower}" HorizontalAlignment="Stretch" />
-            <TextBlock Grid.Row="1" Text="Audio offset (Hz)" VerticalAlignment="Center" ToolTip.Tip="The centre of the four tones, inside the 1400 to 1600 Hz WSPR window." />
+            <TextBlock Grid.Row="1" Text="{l:Tr 'Audio offset (Hz)'}" VerticalAlignment="Center" ToolTip.Tip="{l:Tr 'The centre of the four tones, inside the 1400 to 1600 Hz WSPR window.'}" />
             <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="1400" Maximum="1600" Increment="10" FormatString="0" Value="{Binding OffsetHz}" />
           </Grid>
-          <CheckBox Content="Prefer type 1 messages" IsChecked="{Binding PreferType1}"
-                    ToolTip.Tip="Send the 4-character locator only, even if yours has 6 characters." />
-          <Expander Header="Advanced" HorizontalAlignment="Stretch">
+          <CheckBox Content="{l:Tr 'Prefer type 1 messages'}" IsChecked="{Binding PreferType1}"
+                    ToolTip.Tip="{l:Tr 'Send the 4-character locator only, even if yours has 6 characters.'}" />
+          <Expander Header="{l:Tr 'Advanced'}" HorizontalAlignment="Stretch">
             <StackPanel Spacing="8">
-              <CheckBox Content="Set radio power and attenuation myself" IsChecked="{Binding ManualPower}"
-                        ToolTip.Tip="Off: Costas works them out from the power above. On: the message reports the power above, whatever these give." />
+              <CheckBox Content="{l:Tr 'Set radio power and attenuation myself'}" IsChecked="{Binding ManualPower}"
+                        ToolTip.Tip="{l:Tr 'Off: Costas works them out from the power above. On: the message reports the power above, whatever these give.'}" />
               <Grid ColumnDefinitions="*,120" RowDefinitions="Auto,Auto" RowSpacing="6" IsEnabled="{Binding ManualPower}">
-                <TextBlock Text="Radio power (%)" VerticalAlignment="Center" ToolTip.Tip="Set on the radio over CAT while the beacon runs, as a share of its maximum, and put back after. Not below the radio's lowest setting; the beacon does not start unless the radio confirms the setting." />
+                <TextBlock Text="{l:Tr 'Radio power (%)'}" VerticalAlignment="Center" ToolTip.Tip="{l:Tr 'Set on the radio over CAT while the beacon runs, as a share of its maximum, and put back after. Not below the radio\'s lowest setting; the beacon does not start unless the radio confirms the setting.'}" />
                 <NumericUpDown Grid.Column="1" Minimum="{Binding MinPowerPercent}" Maximum="100" Increment="1" FormatString="0" Value="{Binding PowerPercent}"
                                ToolTip.Tip="{Binding PowerFloorText}" />
-                <TextBlock Grid.Row="1" Text="Attenuation (dB)" VerticalAlignment="Center" ToolTip.Tip="Audio drive reduction on top of the radio's power, 0 to -30 (5 W at -30 dB is 5 mW). WSPR has a constant envelope, so it stays clean." />
+                <TextBlock Grid.Row="1" Text="{l:Tr 'Attenuation (dB)'}" VerticalAlignment="Center" ToolTip.Tip="{l:Tr 'Audio drive reduction on top of the radio\'s power, 0 to -30 (5 W at -30 dB is 5 mW). WSPR has a constant envelope, so it stays clean.'}" />
                 <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="-30" Maximum="0" Increment="1" FormatString="0" Value="{Binding AttenuationDb}" />
               </Grid>
               <TextBlock Text="{Binding PowerFloorText}" Classes="secondary" TextWrapping="Wrap"
@@ -116,18 +117,18 @@
         <!-- Band hopping belongs to the continuous beacon. The beacon is one-shot (one transmission per Start), so the session
              ignores the hop list and the section stays hidden until a continuous beacon is turned on. -->
         <StackPanel Spacing="6" IsEnabled="{Binding CanEditSettings}" IsVisible="False">
-          <TextBlock Text="Band hopping" FontWeight="SemiBold" />
-          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Bands to hop between while the beacon runs, such as 20m, 40m, 30m. Leave empty to stay on this band. The first slot after each hop only receives." />
+          <TextBlock Text="{l:Tr 'Band hopping'}" FontWeight="SemiBold" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{l:Tr 'Bands to hop between while the beacon runs, such as 20m, 40m, 30m. Leave empty to stay on this band. The first slot after each hop only receives.'}" />
           <TextBox Text="{Binding HopBandsText}" PlaceholderText="20m, 40m, 30m" />
           <Grid ColumnDefinitions="*,120">
-            <TextBlock Text="Slots per band" VerticalAlignment="Center" />
+            <TextBlock Text="{l:Tr 'Slots per band'}" VerticalAlignment="Center" />
             <NumericUpDown Grid.Column="1" Minimum="1" Maximum="100" Increment="1" FormatString="0" Value="{Binding HopDwellSlots}" />
           </Grid>
-          <CheckBox Content="Follow WSJT-X's coordinated schedule" IsChecked="{Binding HopCoordinated}"
-                    ToolTip.Tip="The band for each 2-minute slot is the one WSJT-X's schedule names, for the bands in your list, so hopping stations meet. Every slot is then a hop, so the beacon only receives." />
+          <CheckBox Content="{l:Tr 'Follow WSJT-X\'s coordinated schedule'}" IsChecked="{Binding HopCoordinated}"
+                    ToolTip.Tip="{l:Tr 'The band for each 2-minute slot is the one WSJT-X\'s schedule names, for the bands in your list, so hopping stations meet. Every slot is then a hop, so the beacon only receives.'}" />
         </StackPanel>
         <Separator />
-        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Reporting what you hear to WSPRnet is set in Settings, under PSK Reporter and RBN." />
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{l:Tr 'Reporting what you hear to WSPRnet is set in Settings, under PSK Reporter and RBN.'}" />
       </StackPanel>
       </ScrollViewer>
     </Border>

@@ -22,6 +22,7 @@ using Ft8Client.Core.Ranking;
 using Ft8Client.Core.Stations;
 using Ft8Client.Core.Time;
 using Ft8Client.Data.Log;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -251,7 +252,7 @@ public sealed partial class OperateViewModel : ObservableObject
     public bool ShowSummaryCard => !Compact && !InContact && !Keyboard.Visible;
 
     /// <summary>The Doing now column's heading: in PSK and RTTY it holds what each station is sending.</summary>
-    public string DoingNowHeader => Keyboard.Visible ? "Sending now" : "Doing now";
+    public string DoingNowHeader => Keyboard.Visible ? Loc.T("Sending now") : Loc.T("Doing now");
 
     /// <summary>True when the side column shows as one card with tabs: compact layout, not folded.</summary>
     public bool ShowSideTabs => Compact && !SideCollapsed;
@@ -281,15 +282,15 @@ public sealed partial class OperateViewModel : ObservableObject
 
     /// <summary>The block link in a station's details: "Block on 20 m".</summary>
     [ObservableProperty]
-    public partial string BlockText { get; set; } = "Block on this band";
+    public partial string BlockText { get; set; } = Loc.T("Block on this band");
 
     /// <summary>The band on the folded side column's rail: "20 m · 198 you need".</summary>
     [ObservableProperty]
-    public partial string RailBand { get; set; } = "Band";
+    public partial string RailBand { get; set; } = Loc.T("Band");
 
     /// <summary>My signal on the folded side column's rail: "Your signal · 146 heard you".</summary>
     [ObservableProperty]
-    public partial string RailSignal { get; set; } = "Your signal";
+    public partial string RailSignal { get; set; } = Loc.T("Your signal");
 
     /// <summary>Opens the side column on a tab; the rail and the strip's More button use it.</summary>
     [RelayCommand]
@@ -350,7 +351,7 @@ public sealed partial class OperateViewModel : ObservableObject
         if (offsets.Count == 0) return string.Empty;
         var hz = offsets.Select(o => o.ToString(CultureInfo.InvariantCulture)).ToList();
         var at = hz.Count == 1 ? hz[0] : string.Join(", ", hz.Take(hz.Count - 1)) + " and " + hz[^1];
-        return hz.Count == 1 ? $"A signal without a callsign yet, at {at} Hz." : $"{hz.Count} signals without a callsign yet, at {at} Hz.";
+        return hz.Count == 1 ? Loc.F("A signal without a callsign yet, at {0} Hz.", at) : Loc.F("{0} signals without a callsign yet, at {1} Hz.", hz.Count, at);
     }
 
     /// <summary>"List updated" pill.</summary>
@@ -415,7 +416,7 @@ public sealed partial class OperateViewModel : ObservableObject
 
     /// <summary>Worked tonight title.</summary>
     [ObservableProperty]
-    public partial string TonightTitle { get; set; } = "Worked this session · 0";
+    public partial string TonightTitle { get; set; } = Loc.T("Worked this session · 0");
 
     /// <summary>Worked tonight subline.</summary>
     [ObservableProperty]
@@ -427,7 +428,7 @@ public sealed partial class OperateViewModel : ObservableObject
 
     /// <summary>"Call CQ" or "Stop CQ", for the contact card.</summary>
     [ObservableProperty]
-    public partial string CqText { get; set; } = "Call CQ";
+    public partial string CqText { get; set; } = Loc.T("Call CQ");
 
 
     /// <summary>True while Auto-call is calling down Next in line.</summary>
@@ -436,7 +437,7 @@ public sealed partial class OperateViewModel : ObservableObject
 
     /// <summary>"Auto-call" or "Stop auto-call", for the contact card.</summary>
     [ObservableProperty]
-    public partial string AutoCallText { get; set; } = "Auto-call";
+    public partial string AutoCallText { get; set; } = Loc.T("Auto-call");
 
     /// <summary>The CQ modifiers in the picker beside Call CQ.</summary>
     public ObservableCollection<CqModifierChoice> CqModifiers { get; } = new(CqModifierChoice.All());
@@ -488,7 +489,7 @@ public sealed partial class OperateViewModel : ObservableObject
 
     /// <summary>"Transmitting" or "Receiving".</summary>
     [ObservableProperty]
-    public partial string SlotLabel { get; set; } = "Receiving";
+    public partial string SlotLabel { get; set; } = Loc.T("Receiving");
 
     /// <summary>
     /// True when the slot readout on the contact card shows: always in FT8 and FT4; in PSK and RTTY only while sending
@@ -568,9 +569,9 @@ public sealed partial class OperateViewModel : ObservableObject
         _snap = s;
         _inContact = s.Contact is { Outcome: ContactOutcome.InProgress } c ? c.DxCall : null;
         var now = _now();
-        CqText = s.CallingCq ? "Stop CQ" : "Call CQ";
+        CqText = s.CallingCq ? Loc.T("Stop CQ") : Loc.T("Call CQ");
         AutoCallOn = s.AutoCall;
-        AutoCallText = s.AutoCall ? "Stop auto-call" : "Auto-call";
+        AutoCallText = s.AutoCall ? Loc.T("Stop auto-call") : Loc.T("Auto-call");
         Transmitting = s.Transmitting;
         Keyboard.Apply(s);
         ContestBar.Apply(s.Contest);
@@ -632,8 +633,8 @@ public sealed partial class OperateViewModel : ObservableObject
         WatchingSummaryText = WatchingSummary.Text(s.Rank.Watching);
         OnPropertyChanged(nameof(WatchingFolded));
         var band = BandPlan.Display(s.Band);
-        RepeatsSubtitle = $"Heard now and already in your log on {band} {ModeInfo.Name(s.Mode)}.";
-        RepeatsEmptyText = Repeats.Count > 0 ? string.Empty : $"Nobody you have worked on {band} is on the air right now.";
+        RepeatsSubtitle = Loc.F("Heard now and already in your log on {0} {1}.", band, ModeInfo.Name(s.Mode));
+        RepeatsEmptyText = Repeats.Count > 0 ? string.Empty : Loc.F("Nobody you have worked on {0} is on the air right now.", band);
 
         UnnamedText = ModeInfo.IsKeyboard(s.Mode) ? UnnamedSignalsText(s.UnnamedSignals) : string.Empty;
         Summary = s.Summary is null ? null : new SummaryViewModel(s.Summary, s.LogIsEmpty, ModeInfo.IsKeyboard(s.Mode) ? s.Activity : null);
@@ -643,8 +644,8 @@ public sealed partial class OperateViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowSummaryCard));
         OnPropertyChanged(nameof(DoingNowHeader));
         OnPropertyChanged(nameof(FoldIdleCard));
-        RailBand = s.Summary is null ? "Band" : $"{BandPlan.Display(s.Summary.Band)} · {s.Summary.YouNeed} you need";
-        BlockText = $"Block on {BandPlan.Display(s.Band)}";
+        RailBand = s.Summary is null ? Loc.T("Band") : Loc.F("{0} · {1} you need", BandPlan.Display(s.Summary.Band), s.Summary.YouNeed);
+        BlockText = Loc.F("Block on {0}", BandPlan.Display(s.Band));
         OnPropertyChanged(nameof(Panel));
         Calling = s.Contact is null ? null : DetailsFor(s.Contact.DxCall, s, now);
         // A lookup may have arrived since the details strip opened.
@@ -656,17 +657,17 @@ public sealed partial class OperateViewModel : ObservableObject
             var st = s.Stations.FirstOrDefault(x => Callsign.EqualsCall(x.Call, w.Call));
             var ranked = s.Rank.CallingMe.FirstOrDefault(x => Callsign.EqualsCall(x.Station.Call, w.Call));
             var need = ranked?.Need.Tag;
-            var verb = w.AfterStop ? "Resume" : "Answer";
+            var verb = w.AfterStop ? Loc.T("Resume") : Loc.T("Answer");
             WaitingRows.Add(new WaitingRowViewModel(w.Call, st is null ? string.Empty : StationText.Place(st.Entity, st.Region, st.City),
                 need is { } n ? StationText.Need(n, s.Band) : string.Empty, need is { } n2 ? StationRowViewModel.KindOf(n2) : TextKind.Normal,
-                w.AfterStop ? $"Last heard at {w.LastCalledUtc:HH:mm:ss} · {Report.Format(w.Snr)}" : $"Called you at {w.FirstCalledUtc:HH:mm:ss} · {Report.Format(w.Snr)}",
+                w.AfterStop ? Loc.F("Last heard at {0:HH:mm:ss} · {1}", w.LastCalledUtc, Report.Format(w.Snr)) : Loc.F("Called you at {0:HH:mm:ss} · {1}", w.FirstCalledUtc, Report.Format(w.Snr)),
                 s.Contact?.Outcome == ContactOutcome.InProgress
-                    ? (w.AnswerAfter ? $"Will {verb.ToLowerInvariant()} after this contact" : $"{verb} after this contact")
+                    ? (w.AnswerAfter ? Loc.F("Will {0} after this contact", verb.ToLowerInvariant()) : Loc.F("{0} after this contact", verb))
                     : verb,
-                w.AnswerAfter, w.AfterStop, w.AfterStop ? $"Replied after you stopped: {w.LastMessage}" : string.Empty));
+                w.AnswerAfter, w.AfterStop, w.AfterStop ? Loc.F("Replied after you stopped: {0}", w.LastMessage) : string.Empty));
         }
         HasWaiting = WaitingRows.Count > 0;
-        WaitingTitle = $"Calling you · {WaitingRows.Count}";
+        WaitingTitle = Loc.F("Calling you · {0}", WaitingRows.Count);
 
         ApplySignal(s, now, band);
         Map.Units = Units;
@@ -675,9 +676,9 @@ public sealed partial class OperateViewModel : ObservableObject
 
         TonightRows.Clear();
         foreach (var t in tonight.Take(3)) TonightRows.Add(t);
-        TonightTitle = $"Worked this session · {s.Tonight.Count}";
-        TonightSubline = $"{s.Tonight.Count(t => t.Need == NeedTag.NewCountry)} new DXCC · {s.Tonight.Count(t => t.Need == NeedTag.NewBand)} new band DXCC";
-        TonightLink = $"Show all {tonightTotal} in the log";
+        TonightTitle = Loc.F("Worked this session · {0}", s.Tonight.Count);
+        TonightSubline = Loc.F("{0} new DXCC · {1} new band DXCC", s.Tonight.Count(t => t.Need == NeedTag.NewCountry), s.Tonight.Count(t => t.Need == NeedTag.NewBand));
+        TonightLink = Loc.F("Show all {0} in the log", tonightTotal);
 
         OrderText = OrderSentence(Ranking);
     }
@@ -713,7 +714,7 @@ public sealed partial class OperateViewModel : ObservableObject
         var into = now - SlotMath.SlotStart(now, mode);
         SlotProgress = Math.Clamp(into / len, 0, 1);
         SlotLeft = $"{Math.Max(0, (int)Math.Ceiling((len - into).TotalSeconds))} s";
-        SlotLabel = (_snap?.InTransmitSlot(now) ?? Transmitting) ? "Transmitting" : "Receiving";
+        SlotLabel = (_snap?.InTransmitSlot(now) ?? Transmitting) ? Loc.T("Transmitting") : Loc.T("Receiving");
     }
 
     /// <summary>Pointer entered Repeats: hold its order still.</summary>
@@ -1067,7 +1068,7 @@ public sealed partial class OperateViewModel : ObservableObject
             Line.Add(new StationRowViewModel(r, i++, Units, now, log?.LastContactWith(r.Station.Call), log?.ContactsWith(r.Station.Call).Count ?? 0,
                 MostWanted.RankOf(r.Station.EntityKey), WhyTip(r, log), ParkOf(r.Station), DxpeditionOf(r.Station.Call), _snap?.Band,
                 _snap is null ? null : ClusterSpots.SpotFor(r.Station.Call, _snap.Band, now)));
-        MoreText = list.Count > MaxLine ? $"and {list.Count - MaxLine} more" : string.Empty;
+        MoreText = list.Count > MaxLine ? Loc.F("and {0} more", list.Count - MaxLine) : string.Empty;
         LineEmpty = Line.Count == 0;
         // Only a row the operator picked stays selected; nothing is selected for them, so the highlight never
         // points at a station they are not working.
@@ -1114,9 +1115,9 @@ public sealed partial class OperateViewModel : ObservableObject
         MarkDetails();
         MarkInContact();
         MarkCallers();
-        RepeatsMoreText = list.Count > MaxRepeats ? $"and {list.Count - MaxRepeats} more" : string.Empty;
+        RepeatsMoreText = list.Count > MaxRepeats ? Loc.F("and {0} more", list.Count - MaxRepeats) : string.Empty;
         if (_snap is not null)
-            RepeatsEmptyText = Repeats.Count > 0 ? string.Empty : $"Nobody you have worked on {BandPlan.Display(_snap.Band)} is on the air right now.";
+            RepeatsEmptyText = Repeats.Count > 0 ? string.Empty : Loc.F("Nobody you have worked on {0} is on the air right now.", BandPlan.Display(_snap.Band));
     }
 
     /// <summary>
@@ -1137,23 +1138,23 @@ public sealed partial class OperateViewModel : ObservableObject
 
     private void ApplySignal(SessionSnapshot s, DateTime now, string band)
     {
-        SignalTitle = $"Your signal on {band}";
+        SignalTitle = Loc.F("Your signal on {0}", band);
         SignalHistory = s.ReceptionHistory;
         SignalNeighbours = NeighbourText.Headline(s.Neighbours);
         SignalSource = SignalSourceText.For(s.Services, now);
         if (Countries is null || Log is null) return;
         var points = ReachPoint.From(s.Reports, now, TimeSpan.FromMinutes(15), s.MyGrid, Countries, Log(), s.Band, ModeInfo.Name(s.Mode));
         var countries = CountryReach.From(points, Countries, Units);
-        RailSignal = points.Count == 0 ? "Your signal" : $"Your signal · {points.Count} heard you";
+        RailSignal = points.Count == 0 ? Loc.T("Your signal") : Loc.F("Your signal · {0} heard you", points.Count);
         SignalHeadline = points.Count == 0
-            ? "No reports yet. Reports appear a few minutes after you transmit."
-            : $"{points.Count} stations in {countries.Count} countries heard you in the last 15 minutes.";
+            ? Loc.T("No reports yet. Reports appear a few minutes after you transmit.")
+            : Loc.F("{0} stations in {1} countries heard you in the last 15 minutes.", points.Count, countries.Count);
         SignalCountries = CountryReach.Summary(countries);
         SignalCountriesTip = CountryReach.Tip(countries);
         var far = points.MaxBy(p => p.Km);
         SignalFarthest = far is null ? "—" : $"{far.Call} · {StationText.Distance(far.Km, Units)}";
         var best = points.MaxBy(p => p.Snr);
-        SignalBest = best is null ? "—" : $"{Report.Format(best.Snr)} from {best.Call}";
+        SignalBest = best is null ? "—" : Loc.F("{0} from {1}", Report.Format(best.Snr), best.Call);
         ReportRows.Clear();
         foreach (var p in points.OrderByDescending(p => p.TimeUtc).Take(3))
             ReportRows.Add(new ReportRowViewModel(p.Call, p.Where, Report.Format(p.Snr), StationText.ShortAgo(now - p.TimeUtc)));
@@ -1165,24 +1166,24 @@ public sealed partial class OperateViewModel : ObservableObject
         static string Plural(NeedTag t) => t switch
         {
             NeedTag.NewCountry => "DXCC",
-            NeedTag.NewBand => "band DXCC",
-            NeedTag.NewGrid => "grids",
-            _ => "calls",
+            NeedTag.NewBand => Loc.T("band DXCC"),
+            NeedTag.NewGrid => Loc.T("grids"),
+            _ => Loc.T("calls"),
         };
         var order = r.TierOrder.ToList();
-        var head = $"Stations heard in the latest slot first. Within a slot, new {Plural(order[0])} first, then {string.Join(", ", order.Skip(1).Take(order.Count - 2).Select(Plural))} and {Plural(order[^1])}.";
+        var head = Loc.F("Stations heard in the latest slot first. Within a slot, new {0} first, then {1} and {2}.", Plural(order[0]), string.Join(", ", order.Skip(1).Take(order.Count - 2).Select(Plural)), Plural(order[^1]));
         var parts = new List<string> { head };
-        if (r.PreferHearsMe) parts.Add("Stations that hear you rank higher.");
-        if (!r.OnlyCallingCq) parts.Add("Stations finishing a contact are included.");
-        if (r.SkipLongShots) parts.Add("Long shots are left out.");
-        if (r.ConfirmedOnly) parts.Add("Only confirmed contacts count.");
-        if (r.PreferNewParks) parts.Add("Stations at a park you have not worked come next after the first need.");
+        if (r.PreferHearsMe) parts.Add(Loc.T("Stations that hear you rank higher."));
+        if (!r.OnlyCallingCq) parts.Add(Loc.T("Stations finishing a contact are included."));
+        if (r.SkipLongShots) parts.Add(Loc.T("Long shots are left out."));
+        if (r.ConfirmedOnly) parts.Add(Loc.T("Only confirmed contacts count."));
+        if (r.PreferNewParks) parts.Add(Loc.T("Stations at a park you have not worked come next after the first need."));
         if (r.KeepCqCallers > TimeSpan.Zero)
-            parts.Add(r.KeepCqCallers.TotalMinutes == 1 ? "CQ callers stay listed for 1 minute after they were last heard."
-                : $"CQ callers stay listed for {r.KeepCqCallers.TotalMinutes:0} minutes after they were last heard.");
+            parts.Add(r.KeepCqCallers.TotalMinutes == 1 ? Loc.T("CQ callers stay listed for 1 minute after they were last heard.")
+                : Loc.F("CQ callers stay listed for {0:0} minutes after they were last heard.", r.KeepCqCallers.TotalMinutes));
         if (r.NewAgainAfter is { } again)
-            parts.Add(again.TotalDays == 1 ? "A station last worked on this band over 1 day ago counts as new again."
-                : $"A station last worked on this band over {again.TotalDays:0} days ago counts as new again.");
+            parts.Add(again.TotalDays == 1 ? Loc.T("A station last worked on this band over 1 day ago counts as new again.")
+                : Loc.F("A station last worked on this band over {0:0} days ago counts as new again.", again.TotalDays));
         return string.Join(" ", parts);
     }
 

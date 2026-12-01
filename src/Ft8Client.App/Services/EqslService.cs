@@ -13,6 +13,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Secrets;
 using Ft8Client.Integrations.Eqsl;
 using Ft8Client.Integrations.Net;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -34,10 +35,10 @@ public sealed class EqslService(Session session, AppSettingsAccessor settings, I
     /// <summary>Reads the inbox now using supplied credentials, allowing Settings to test before saving.</summary>
     public async Task<string> SyncNowAsync(string user, string password, string nickname, CancellationToken ct)
     {
-        if (!uploadsAllowed) return "eQSL sync is off in simulation.";
-        if (string.IsNullOrWhiteSpace(user) || string.IsNullOrEmpty(password)) return "Enter your eQSL username and password first.";
+        if (!uploadsAllowed) return Loc.T("eQSL sync is off in simulation.");
+        if (string.IsNullOrWhiteSpace(user) || string.IsNullOrEmpty(password)) return Loc.T("Enter your eQSL username and password first.");
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _cts.Token);
-        if (!await _syncLock.WaitAsync(0, linked.Token).ConfigureAwait(false)) return "An eQSL sync is already running.";
+        if (!await _syncLock.WaitAsync(0, linked.Token).ConfigureAwait(false)) return Loc.T("An eQSL sync is already running.");
         var profile = settings.Current.Profile;
         try
         {
@@ -45,7 +46,7 @@ public sealed class EqslService(Session session, AppSettingsAccessor settings, I
             using var http = HttpFactory.Create(profile.Callsign, handler);
             var result = await new EqslSyncService(new EqslClient(http), qsos, inbox, state, clock)
                 .SyncAsync(profile.Id, profile.Callsign, user, password, nickname, linked.Token).ConfigureAwait(false);
-            var message = $"eQSL: {result.Fetched} inbox cards, {result.Confirmed} newly confirmed, {result.Unmatched} unmatched.";
+            var message = Loc.F("eQSL: {0} inbox cards, {1} newly confirmed, {2} unmatched.", result.Fetched, result.Confirmed, result.Unmatched);
             session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Ok, message, clock.UtcNow));
             lock (_nextSync) _nextSync[profile.Id] = clock.UtcNow.AddHours(1);
             if (result.Confirmed > 0) LogChanged?.Invoke();
@@ -55,7 +56,7 @@ public sealed class EqslService(Session session, AppSettingsAccessor settings, I
         catch (Exception ex)
         {
             // EqslException messages quote what eQSL said with credentials blanked; other exceptions may carry form data.
-            var message = ex is EqslException ? ex.Message : "eQSL inbox sync failed; check the login, QTH nickname and connection. Waiting to retry.";
+            var message = ex is EqslException ? ex.Message : Loc.T("eQSL inbox sync failed; check the login, QTH nickname and connection. Waiting to retry.");
             session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Degraded, message, clock.UtcNow));
             lock (_nextSync) _nextSync[profile.Id] = clock.UtcNow.AddMinutes(5);
             return message;
@@ -73,9 +74,9 @@ public sealed class EqslService(Session session, AppSettingsAccessor settings, I
                 var user = secrets.Get(SecretNames.EqslUsername(profile.Id));
                 var password = secrets.Get(SecretNames.EqslPassword(profile.Id));
                 if (!uploadsAllowed || (!profile.Eqsl.UploadOnComplete && !profile.Eqsl.SyncEnabled))
-                    session.SetService(ServiceNames.Eqsl, ServiceStatus.Off(uploadsAllowed ? "eQSL off" : "eQSL off in simulation"));
+                    session.SetService(ServiceNames.Eqsl, ServiceStatus.Off(uploadsAllowed ? Loc.T("eQSL off") : Loc.T("eQSL off in simulation")));
                 else if (string.IsNullOrWhiteSpace(user) || string.IsNullOrEmpty(password))
-                    session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Down, "Set your eQSL username and password in Settings", clock.UtcNow));
+                    session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Down, Loc.T("Set your eQSL username and password in Settings"), clock.UtcNow));
                 else
                 {
                     try
@@ -94,15 +95,15 @@ public sealed class EqslService(Session session, AppSettingsAccessor settings, I
                             await worker.ProcessDueAsync(profile.Id, profile.Callsign, user, password, profile.Eqsl.QthNickname, ct).ConfigureAwait(false);
                             if (worker.Status.Health != ServiceHealth.Off) session.SetService(ServiceNames.Eqsl, worker.Status);
                             else if (queue.All().Any(i => i.Target == EqslUploadService.Target && qsos.Get(i.QsoId)?.ProfileId == profile.Id))
-                                session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Degraded, "eQSL waiting to retry", clock.UtcNow));
-                            else if (!profile.Eqsl.SyncEnabled) session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Ok, "eQSL ready", clock.UtcNow));
+                                session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Degraded, Loc.T("eQSL waiting to retry"), clock.UtcNow));
+                            else if (!profile.Eqsl.SyncEnabled) session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Ok, Loc.T("eQSL ready"), clock.UtcNow));
                         }
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
                     catch (Exception)
                     {
                         // Never log a request or exception containing credential-bearing ADIF or form data.
-                        session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Degraded, "eQSL failed; waiting to retry", clock.UtcNow));
+                        session.SetService(ServiceNames.Eqsl, new(ServiceHealth.Degraded, Loc.T("eQSL failed; waiting to retry"), clock.UtcNow));
                     }
                 }
                 await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);

@@ -15,6 +15,7 @@ using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Pota;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -50,8 +51,8 @@ public sealed partial class StationRowViewModel : ObservableObject
             RarityLevel = Rarity.Level(mw);
             RarityTip = Rarity.Describe(mw);
         }
-        LastWorked = last is null ? "Never" : StationText.LastWorked(last, nowUtc);
-        LastWorkedTip = last is null ? "Not in your log yet" : LastWorkedText(last, contacts);
+        LastWorked = last is null ? Loc.T("Never") : StationText.LastWorked(last, nowUtc);
+        LastWorkedTip = last is null ? Loc.T("Not in your log yet") : LastWorkedText(last, contacts);
         Source = r;
         Rank = rank;
         Call = r.Station.Call;
@@ -60,7 +61,7 @@ public sealed partial class StationRowViewModel : ObservableObject
         Distance = StationText.Distance(r.Station, units);
         // In a contest the Why column says what the contact is worth to the score: a new multiplier, or a dupe.
         Why = r.ContestTag ?? StationText.Why(r.Need.Tag, r.Station.Grid, band);
-        WhyTip = r.ContestDupe ? "Already worked in this contest on this band: it would not score again"
+        WhyTip = r.ContestDupe ? Loc.T("Already worked in this contest on this band: it would not score again")
             : string.IsNullOrEmpty(whyTip) ? null : whyTip;
         WhyKind = r.ContestDupe ? TextKind.Secondary : r.ContestTag is not null ? TextKind.Success : KindOf(r.Need.Tag);
         DoingNow = StationText.DoingNow(r.Station);
@@ -73,7 +74,7 @@ public sealed partial class StationRowViewModel : ObservableObject
         HistoryTip = HistoryText(r.Station.SnrHistory);
         _heardEndUtc = r.Station.LastHeardEndUtc;
         Refresh(nowUtc);
-        CallText = r.CallingMe ? "Answer" : "Call";
+        CallText = r.CallingMe ? Loc.T("Answer") : Loc.T("Call");
         IsFox = r.Station.RunsFox;
     }
 
@@ -85,8 +86,8 @@ public sealed partial class StationRowViewModel : ObservableObject
 
     /// <summary>The sparkline in words.</summary>
     public static string HistoryText(IReadOnlyList<int?> history) =>
-        history.Count == 0 ? "No signal history yet"
-            : $"Last {history.Count} slots: {string.Join(", ", history.Select(h => h is { } v ? Report.Format(v) : "missed"))} dB";
+        history.Count == 0 ? Loc.T("No signal history yet")
+            : Loc.F("Last {0} slots: {1} dB", history.Count, string.Join(", ", history.Select(h => h is { } v ? Report.Format(v) : Loc.T("missed"))));
 
     /// <summary>"Today · 20 m", "2026-10-03 · 40 m" (any band or mode), or "Never".</summary>
     public string LastWorked { get; }
@@ -96,9 +97,10 @@ public sealed partial class StationRowViewModel : ObservableObject
 
     /// <summary>"2 contacts in your log. Last: 2026-10-03 18:05 UTC on 20 m FT8, confirmed".</summary>
     public static string LastWorkedText(LogContact last, int contacts) =>
-        $"{(contacts == 1 ? "1 contact" : $"{contacts} contacts")} in your log. Last: " +
-        $"{last.DateUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC on {BandPlan.Display(last.Band)} {last.ModeKey}" +
-        (last.Confirmed ? ", confirmed" : string.Empty);
+        (contacts == 1
+            ? Loc.F("1 contact in your log. Last: {0} UTC on {1} {2}", last.DateUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), BandPlan.Display(last.Band), last.ModeKey)
+            : Loc.F("{0} contacts in your log. Last: {1} UTC on {2} {3}", contacts, last.DateUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), BandPlan.Display(last.Band), last.ModeKey)) +
+        (last.Confirmed ? Loc.T(", confirmed") : string.Empty);
 
     /// <summary>"Answer" for a station calling me (the button answers it from Waiting for you), otherwise "Call".</summary>
     public string CallText { get; }

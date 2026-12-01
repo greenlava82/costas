@@ -15,6 +15,7 @@ using Ft8Client.Core.Ranking;
 using Ft8Client.Core.Stations;
 using Ft8Client.Core.Time;
 using Ft8Client.Data.Log;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -152,7 +153,7 @@ public sealed class StationDetailsViewModel
     public IReadOnlyList<PastContactViewModel> PastShown => Past.Count <= PastShownMax ? Past : [.. Past.Take(PastShownMax)];
 
     /// <summary>"+2 more" when the strip leaves contacts out, blank otherwise.</summary>
-    public string PastMoreText => Past.Count > PastShownMax ? $"+{Past.Count - PastShownMax} more" : string.Empty;
+    public string PastMoreText => Past.Count > PastShownMax ? Loc.F("+{0} more", Past.Count - PastShownMax) : string.Empty;
 
     /// <summary>The "+N more" line is shown.</summary>
     public bool HasPastMore => Past.Count > PastShownMax;
@@ -201,19 +202,19 @@ public sealed class StationDetailsViewModel
             LicenseClass = LicenseText(q?.LicenseClass),
             Qsl = QslText(q, lotwUpload, nowUtc),
             EntityKey = entity?.Key,
-            HuntCountryText = entity is null ? string.Empty : $"Hunt {entity.Name}",
+            HuntCountryText = entity is null ? string.Empty : Loc.F("Hunt {0}", entity.Name),
             Heard = HeardHistory?.Invoke(call, s?.EntityKey) ?? string.Empty,
             Rarity = mostWantedRank is { } mw ? Core.Geo.Rarity.Describe(mw) : string.Empty,
             Park = Core.Pota.PotaText.Details(park),
             Dxpedition = Core.Dxpeditions.DxpeditionText.Details(dxpedition, nowUtc),
             Spotted = Core.Cluster.ClusterText.Details(spot, nowUtc),
             Zones = Join(" · ", q?.CqZone is { } cq ? $"CQ {cq}" : null, q?.ItuZone is { } itu ? $"ITU {itu}" : null),
-            LookupNote = q is null && name is null ? "No QRZ details yet. They appear here when QRZ lookups are set up." : string.Empty,
+            LookupNote = q is null && name is null ? Loc.T("No QRZ details yet. They appear here when QRZ lookups are set up.") : string.Empty,
             QrzUrl = "https://www.qrz.com/db/" + Uri.EscapeDataString(call),
             PhotoUrl = q?.ImageUrl,
             Past = (log?.ContactsWith(call) ?? []).OrderByDescending(c => c.DateUtc)
                 .Select(c => new PastContactViewModel(c.DateUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), c.Band, c.ModeKey,
-                    c.LotwConfirmed ? "Confirmed on LoTW" : c.Confirmed ? "Confirmed (QRZ, eQSL or card)" : string.Empty)).ToList(),
+                    c.LotwConfirmed ? Loc.T("Confirmed on LoTW") : c.Confirmed ? Loc.T("Confirmed (QRZ, eQSL or card)") : string.Empty)).ToList(),
             PileupHeadline = pileup is null ? string.Empty : PileupText.Headline(pileup),
             PileupCallers = pileup?.Callers.Select(c => new PileupCallerViewModel(c.Call, Report.Format(c.Snr),
                 c.OffsetHz.ToString(CultureInfo.InvariantCulture) + " Hz")).ToList() ?? [],
@@ -232,29 +233,29 @@ public sealed class StationDetailsViewModel
     private static string CountyText(string county) =>
         county.EndsWith("county", StringComparison.OrdinalIgnoreCase) || county.EndsWith("parish", StringComparison.OrdinalIgnoreCase)
             ? county.Trim()
-            : $"{county.Trim()} County";
+            : Loc.F("{0} County", county.Trim());
 
     // QRZ gives US classes as a letter (E, A, G, T, N); anything else is shown as given.
     private static string LicenseText(string? c) => c?.Trim().ToUpperInvariant() switch
     {
         null or "" => string.Empty,
-        "E" => "Amateur Extra class",
-        "A" => "Advanced class",
-        "G" => "General class",
-        "T" => "Technician class",
-        "N" => "Novice class",
-        _ => $"Licence class {c.Trim()}",
+        "E" => Loc.T("Amateur Extra class"),
+        "A" => Loc.T("Advanced class"),
+        "G" => Loc.T("General class"),
+        "T" => Loc.T("Technician class"),
+        "N" => Loc.T("Novice class"),
+        _ => Loc.F("Licence class {0}", c.Trim()),
     };
 
     // LoTW from ARRL's user list (with the last upload) or else QRZ's flag; eQSL, paper and the manager from QRZ.
     private static string QslText(CallsignCacheEntry? q, DateTime? lotwUpload, DateTime nowUtc)
     {
         var lotw = lotwUpload is { } up && nowUtc - up <= LotwUsers.ActiveWithin
-            ? $"LoTW (last upload {up.ToString("d MMM yyyy", CultureInfo.InvariantCulture)})"
+            ? Loc.F("LoTW (last upload {0})", Loc.Date(up, "d MMM yyyy"))
             : q?.Lotw == true ? "LoTW" : null;
         if (q is null) return lotw ?? string.Empty;
         var ways = Join(" · ", lotw, q.Eqsl == true ? "eQSL" : null, q.PaperQsl == true ? "paper" : null);
-        var mgr = string.IsNullOrWhiteSpace(q.QslManager) ? null : $"via {q.QslManager.Trim()}";
+        var mgr = string.IsNullOrWhiteSpace(q.QslManager) ? null : Loc.F("via {0}", q.QslManager.Trim());
         return Join(" · ", ways.Length == 0 ? null : ways, mgr);
     }
 

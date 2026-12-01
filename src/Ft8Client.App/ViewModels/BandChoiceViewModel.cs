@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Ft8Client.Core;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Neighbours;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -122,8 +123,8 @@ public sealed partial class BandChoiceViewModel : ObservableObject
         HuntText = names.Count switch
         {
             0 => string.Empty,
-            1 => "Hunting: " + names[0],
-            _ => $"Hunting: {names[0]} +{names.Count - 1}",
+            1 => Loc.F("Hunting: {0}", names[0]),
+            _ => Loc.F("Hunting: {0} +{1}", names[0], names.Count - 1),
         };
         HuntTip = tip;
     }
@@ -152,7 +153,7 @@ public sealed partial class BandChoiceViewModel : ObservableObject
         }
         var spots = opening?.Spots ?? 0;
         var estimated = opening?.Estimated == true;
-        SpotsText = spots == 0 ? "No spots" : BandOpeningText.Spots(spots, estimated);
+        SpotsText = spots == 0 ? Loc.T("No spots") : BandOpeningText.Spots(spots, estimated);
         IsQuiet = spots == 0;
         SpotsCount = spots == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{(estimated ? "~" : "")}{spots:N0}");
         BarWidth = maxSpots <= 0 ? 0 : Math.Max(spots > 0 ? 2 : 0, MaxBar * spots / maxSpots);

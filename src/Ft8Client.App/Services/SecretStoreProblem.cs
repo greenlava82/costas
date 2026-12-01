@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Services;
 
 /// <summary>What Settings and Setup say when the system keyring will not keep a key or password.</summary>
@@ -13,8 +15,8 @@ public static class SecretStoreProblem
 {
     /// <summary>The message for a refused store, with the keyring's own reason.</summary>
     public static string Describe(string reason) =>
-        $"Everything else is saved, but the system keyring would not keep your keys and passwords ({reason.TrimEnd('.')})."
+        Loc.F("Everything else is saved, but the system keyring would not keep your keys and passwords ({0}).", reason.TrimEnd('.'))
         + (OperatingSystem.IsWindows()
-            ? " Try again; if it keeps failing, check Windows Credential Manager."
-            : " Costas keeps them in the desktop keyring: install and unlock one (GNOME Keyring or KWallet), then try again.");
+            ? Loc.T(" Try again; if it keeps failing, check Windows Credential Manager.")
+            : Loc.T(" Costas keeps them in the desktop keyring: install and unlock one (GNOME Keyring or KWallet), then try again."));
 }

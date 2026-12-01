@@ -13,6 +13,7 @@ using Ft8Client.Core.Contacts;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Core.Time;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -48,7 +49,7 @@ public sealed class ContactPanelViewModel
     public string Received { get; private init; } = string.Empty;
 
     /// <summary>"You received", or "They sent" over their contest exchange.</summary>
-    public string ReceivedLabel { get; private init; } = "You received";
+    public string ReceivedLabel { get; private init; } = Loc.T("You received");
 
     /// <summary>True when Sent and Received are dB reports (not contest exchanges), so the unit is shown.</summary>
     public bool ShowsReports { get; private init; } = true;
@@ -81,48 +82,56 @@ public sealed class ContactPanelViewModel
     public bool IsIdle { get; private init; }
 
     /// <summary>The card when no contact is running: nothing exchanged, no strip, contact buttons disabled.</summary>
-    public static ContactPanelViewModel Idle { get; } = new()
+    public static ContactPanelViewModel Idle => _idle.Value;
+
+    private static readonly PerLanguage<ContactPanelViewModel> _idle = new(() => new()
     {
-        Caption = "Not in a contact",
+        Caption = Loc.T("Not in a contact"),
         Call = "—",
         IsIdle = true,
-        Subline = "Call a station in Next in line, or call CQ.",
+        Subline = Loc.T("Call a station in Next in line, or call CQ."),
         Sent = NotYet,
         Received = NotYet,
-    };
+    });
 
     /// <summary>The idle card while Auto-call waits for a station it can call.</summary>
-    public static ContactPanelViewModel IdleAutoCall { get; } = new()
+    public static ContactPanelViewModel IdleAutoCall => _idleAutoCall.Value;
+
+    private static readonly PerLanguage<ContactPanelViewModel> _idleAutoCall = new(() => new()
     {
-        Caption = "Auto-call on",
+        Caption = Loc.T("Auto-call on"),
         Call = "—",
         IsIdle = true,
-        Subline = "Calls the next station in Next in line as soon as one can be called.",
+        Subline = Loc.T("Calls the next station in Next in line as soon as one can be called."),
         Sent = NotYet,
         Received = NotYet,
-    };
+    });
 
     /// <summary>The idle card while calling CQ with no contact yet.</summary>
-    public static ContactPanelViewModel IdleCallingCq { get; } = new()
+    public static ContactPanelViewModel IdleCallingCq => _idleCallingCq.Value;
+
+    private static readonly PerLanguage<ContactPanelViewModel> _idleCallingCq = new(() => new()
     {
-        Caption = "Calling CQ",
+        Caption = Loc.T("Calling CQ"),
         Call = "—",
         IsIdle = true,
-        Subline = "Waiting for a station to answer.",
+        Subline = Loc.T("Waiting for a station to answer."),
         Sent = NotYet,
         Received = NotYet,
-    };
+    });
 
     /// <summary>PSK and RTTY: the idle card once my CQ has gone out and the radio is back on receive.</summary>
-    public static ContactPanelViewModel CqListening { get; } = new()
+    public static ContactPanelViewModel CqListening => _cqListening.Value;
+
+    private static readonly PerLanguage<ContactPanelViewModel> _cqListening = new(() => new()
     {
-        Caption = "CQ sent",
+        Caption = Loc.T("CQ sent"),
         Call = "—",
         IsIdle = true,
-        Subline = "Back on receive. A station that answers in the next 2 minutes starts a contact. Call CQ sends another.",
+        Subline = Loc.T("Back on receive. A station that answers in the next 2 minutes starts a contact. Call CQ sends another."),
         Sent = NotYet,
         Received = NotYet,
-    };
+    });
 
     /// <summary>
     /// The idle card while calling CQ, with the CQs sent in a row that nobody answered: "Calling CQ · 5 with no answer".
@@ -130,11 +139,11 @@ public sealed class ContactPanelViewModel
     /// </summary>
     public static ContactPanelViewModel CallingCq(int unanswered) => unanswered <= 0 ? IdleCallingCq : new()
     {
-        Caption = $"Calling CQ · {unanswered} with no answer",
+        Caption = Loc.F("Calling CQ · {0} with no answer", unanswered),
         Call = "—",
         IsIdle = true,
-        Subline = unanswered == 1 ? "Waiting for a station to answer. 1 CQ sent so far with no answer."
-            : $"Waiting for a station to answer. {unanswered} CQs in a row with no answer.",
+        Subline = unanswered == 1 ? Loc.T("Waiting for a station to answer. 1 CQ sent so far with no answer.")
+            : Loc.F("Waiting for a station to answer. {0} CQs in a row with no answer.", unanswered),
         Sent = NotYet,
         Received = NotYet,
     };
@@ -161,7 +170,7 @@ public sealed class ContactPanelViewModel
         for (var i = 0; i < c.Steps.Count; i++)
         {
             var st = c.Steps[i];
-            var who = st.Mine ? "You" : c.DxCall;
+            var who = st.Mine ? Loc.T("You") : c.DxCall;
             var count = st.Count > 1 ? $" ×{st.Count}" : string.Empty;
             StepLook look;
             string time;
@@ -172,7 +181,7 @@ public sealed class ContactPanelViewModel
                 look = StepLook.Transmitting;
                 time = Time(st.TimeUtc ?? currentSlot);
                 var left = currentSlot + ModeInfo.TxEnd(s.Mode) - nowUtc;
-                status = $"Sending{count} · {Math.Max(0, (int)Math.Ceiling(left.TotalSeconds))} s left";
+                status = Loc.F("Sending{0} · {1} s left", count, Math.Max(0, (int)Math.Ceiling(left.TotalSeconds)));
             }
             else
             {
@@ -181,26 +190,26 @@ public sealed class ContactPanelViewModel
                     case StepState.Done:
                         look = StepLook.Done;
                         time = Time(st.TimeUtc);
-                        status = (st.Mine ? "Sent" : "Received") + count;
+                        status = (st.Mine ? Loc.T("Sent") : Loc.T("Received")) + count;
                         break;
                     case StepState.Now when st.Mine:
                         look = StepLook.Waiting;
                         // Name the slot it will really go in: after a click too late in my own slot that is two slots on.
                         var due = NextOwnSlot(c.MyParity, s.Mode, currentSlot, nowUtc);
                         time = due == currentSlot + slotLen ? string.Empty : Time(due);
-                        status = (due == currentSlot + slotLen ? "Sending next slot" : due == currentSlot ? "Sending this slot" : $"Sending at {Time(due)}") + count;
+                        status = (due == currentSlot + slotLen ? Loc.T("Sending next slot") : due == currentSlot ? Loc.T("Sending this slot") : Loc.F("Sending at {0}", Time(due))) + count;
                         break;
                     case StepState.Now:
                         // The reply is due in the slot after my last transmission. While that transmission is still on the air the
                         // reply is not being waited for yet, so it is not highlighted.
                         look = txIndex >= 0 && txIndex < i ? StepLook.Upcoming : StepLook.Waiting;
                         time = Time(ExpectedReply(c, i, s.Mode, currentSlot, slotLen));
-                        status = (look == StepLook.Waiting ? "Waiting for reply" : "Expected") + count;
+                        status = (look == StepLook.Waiting ? Loc.T("Waiting for reply") : Loc.T("Expected")) + count;
                         break;
                     default:
                         look = StepLook.Upcoming;
                         time = string.Empty;
-                        status = st.Mine ? (i == c.Steps.Count - 1 || (i == c.Steps.Count - 2 && !c.Steps[^1].Mine) ? "Then logged" : "Next") : "Expected";
+                        status = st.Mine ? (i == c.Steps.Count - 1 || (i == c.Steps.Count - 2 && !c.Steps[^1].Mine) ? Loc.T("Then logged") : Loc.T("Next")) : Loc.T("Expected");
                         break;
                 }
             }
@@ -216,7 +225,7 @@ public sealed class ContactPanelViewModel
             Subline = string.Join(" · ", parts),
             Sent = c.ExchangeSent ?? (c.ReportSent is { } rs ? Report.Format(rs) : NotYet),
             Received = c.ExchangeReceived ?? (c.ReportReceived is { } rr ? Report.Format(rr) : NotYet),
-            ReceivedLabel = c.Flow is ContactFlow.ContestAnswer or ContactFlow.ContestRun ? "They sent" : "You received",
+            ReceivedLabel = c.Flow is ContactFlow.ContestAnswer or ContactFlow.ContestRun ? Loc.T("They sent") : Loc.T("You received"),
             ShowsReports = c.Flow is not (ContactFlow.ContestAnswer or ContactFlow.ContestRun),
             CanLogNow = c.CanLogNow,
             HoundMode = c.Flow == ContactFlow.Hound,
@@ -257,7 +266,7 @@ public sealed class ContactPanelViewModel
         if (!string.IsNullOrWhiteSpace(qrzName)) parts.Add(qrzName);
         if (station is not null) parts.Add(StationText.Where(station, units));
         // The name and QTH the log will take: read from their text or clicked (docs/09-keyboard-modes.md section 7).
-        if (s.Received?.Name is { Length: > 0 } name) parts.Add($"Name {name}");
+        if (s.Received?.Name is { Length: > 0 } name) parts.Add(Loc.F("Name {0}", name));
         if (s.Received?.Qth is { Length: > 0 } qth) parts.Add($"QTH {qth}");
         var active = c.Outcome == ContactOutcome.InProgress;
         // The next step of mine is the one on the air while transmitting, else the one Enter sends.
@@ -266,34 +275,34 @@ public sealed class ContactPanelViewModel
         for (var i = 0; i < c.Steps.Count; i++)
         {
             var st = c.Steps[i];
-            var who = st.Mine ? "You" : c.DxCall;
+            var who = st.Mine ? Loc.T("You") : c.DxCall;
             StepLook look;
             string status;
             if (st.State == StepState.Done)
             {
                 look = StepLook.Done;
-                status = st.Mine ? "Sent" : "Received";
+                status = st.Mine ? Loc.T("Sent") : Loc.T("Received");
             }
             else if (i == mineNext && s.KeyboardTx.Active)
             {
                 look = StepLook.Transmitting;
-                status = $"Sending · {s.KeyboardTx.Waiting.Length} characters left";
+                status = Loc.F("Sending · {0} characters left", s.KeyboardTx.Waiting.Length);
             }
             else if (!active)
             {
                 // An ended contact (abandoned, say) waits for nothing.
                 look = StepLook.Upcoming;
-                status = st.Mine ? "Not sent" : "Not received";
+                status = st.Mine ? Loc.T("Not sent") : Loc.T("Not received");
             }
             else if (st.State == StepState.Now)
             {
                 look = StepLook.Waiting;
-                status = st.Mine ? (i == mineNext && s.NextMacro is { } k ? $"Enter sends F{k}" : "Next") : "Waiting for reply";
+                status = st.Mine ? (i == mineNext && s.NextMacro is { } k ? Loc.F("Enter sends F{0}", k) : Loc.T("Next")) : Loc.T("Waiting for reply");
             }
             else
             {
                 look = StepLook.Upcoming;
-                status = st.Mine ? (i == c.Steps.Count - 1 ? "Then logged" : "Next") : "Expected";
+                status = st.Mine ? (i == c.Steps.Count - 1 ? Loc.T("Then logged") : Loc.T("Next")) : Loc.T("Expected");
             }
             steps.Add(new StepViewModel(i, st.Mine, who, Time(st.TimeUtc), st.Message, status, look, false));
         }
@@ -352,14 +361,13 @@ public sealed class ContactPanelViewModel
     // does); answered: where the R-report goes and that the Fox's RR73 ends it. The figures are in HoundLineFor.
     private static string HoundNoteFor(ContactView c)
     {
-        if (c.Outcome == ContactOutcome.Logged) return $"Worked as a Hound: {c.DxCall}'s RR73 logged the contact, so no 73 was sent.";
-        if (c.Outcome != ContactOutcome.InProgress) return $"{c.DxCall} is a DXpedition Fox, worked the Hound way. Call it again to keep trying.";
+        if (c.Outcome == ContactOutcome.Logged) return Loc.F("Worked as a Hound: {0}'s RR73 logged the contact, so no 73 was sent.", c.DxCall);
+        if (c.Outcome != ContactOutcome.InProgress) return Loc.F("{0} is a DXpedition Fox, worked the Hound way. Call it again to keep trying.", c.DxCall);
         return c.ReportReceived is null
-            ? $"{c.DxCall} is a DXpedition Fox working several stations at once. Costas sends your call every slot, above 1000 Hz " +
-              $"where it listens, for up to {ContactEngine.HoundCallLimit.TotalMinutes:0} minutes. Leave it running: the Fox answers when it gets to you."
+            ? Loc.F("{0} is a DXpedition Fox working several stations at once. Costas sends your call every slot, above 1000 Hz where it listens, for up to {1:0} minutes. Leave it running: the Fox answers when it gets to you.", c.DxCall, ContactEngine.HoundCallLimit.TotalMinutes)
             : c.SuperFox
-                ? $"{c.DxCall} answered. Costas sends your report where you have been calling (a SuperFox does not move its Hounds); its RR73 logs the contact, and no 73 is sent."
-                : $"{c.DxCall} answered. Costas sends your report on the Fox's frequency; its RR73 logs the contact, and no 73 is sent.";
+                ? Loc.F("{0} answered. Costas sends your report where you have been calling (a SuperFox does not move its Hounds); its RR73 logs the contact, and no 73 is sent.", c.DxCall)
+                : Loc.F("{0} answered. Costas sends your report on the Fox's frequency; its RR73 logs the contact, and no 73 is sent.", c.DxCall);
     }
 
     // "Fox at 612 Hz · You call at 1700 Hz, every slot · 1:24 left", or, once answered,
@@ -369,16 +377,16 @@ public sealed class ContactPanelViewModel
         if (c.Outcome != ContactOutcome.InProgress) return string.Empty;
         if (c.ReportReceived is not null)
         {
-            if (c.SuperFox) return $"SuperFox answered · Your report goes at {s.TxOffsetHz} Hz · Its RR73 logs it";
+            if (c.SuperFox) return Loc.F("SuperFox answered · Your report goes at {0} Hz · Its RR73 logs it", s.TxOffsetHz);
             var at = c.HoundReplyOffsetHz ?? c.DxOffsetHz;
-            return at is { } hz ? $"Fox answered at {hz} Hz · Your report goes at {hz} Hz · Its RR73 logs it" : "Fox answered · Its RR73 logs it";
+            return at is { } hz ? Loc.F("Fox answered at {0} Hz · Your report goes at {1} Hz · Its RR73 logs it", hz, hz) : Loc.T("Fox answered · Its RR73 logs it");
         }
         var parts = new List<string>();
-        if (c.DxOffsetHz is { } fox) parts.Add(c.SuperFox ? $"SuperFox at {fox} Hz" : $"Fox at {fox} Hz");
-        parts.Add($"You call at {s.TxOffsetHz} Hz, every slot");
+        if (c.DxOffsetHz is { } fox) parts.Add(c.SuperFox ? Loc.F("SuperFox at {0} Hz", fox) : Loc.F("Fox at {0} Hz", fox));
+        parts.Add(Loc.F("You call at {0} Hz, every slot", s.TxOffsetHz));
         var left = c.HoundCallEndsUtc is { } end ? end - nowUtc : ContactEngine.HoundCallLimit;
         if (left < TimeSpan.Zero) left = TimeSpan.Zero;
-        parts.Add($"{(int)left.TotalMinutes}:{left.Seconds:00} left");
+        parts.Add(Loc.F("{0}:{1:00} left", (int)left.TotalMinutes, left.Seconds));
         return string.Join(" · ", parts);
     }
 

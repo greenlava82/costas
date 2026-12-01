@@ -8,6 +8,7 @@
 
 using Ft8Client.Core.Services;
 using Ft8Client.Rig.Flex;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -21,14 +22,14 @@ public static class FlexStatusText
     public static (string Text, TextKind Kind) For(ServiceStatus status, FlexAccessories found)
     {
         if (status.Health == ServiceHealth.Off)
-            return status.Message.StartsWith("No FlexRadio address", StringComparison.Ordinal) || status.Message == "Not started"
+            return status.Message == Loc.T("No FlexRadio address set") || status.Message == Loc.T("Not started")
                 ? (string.Empty, TextKind.Secondary)
                 : (status.Message + ".", TextKind.Caution);
-        if (status.Health == ServiceHealth.Down) return (status.Message + ". Check the address, and that the radio is on.", TextKind.Critical);
+        if (status.Health == ServiceHealth.Down) return (Loc.F("{0}. Check the address, and that the radio is on.", status.Message), TextKind.Critical);
         if (status.Health == ServiceHealth.Degraded) return (status.Message + "…", TextKind.Caution);
         var names = found.Amplifiers.Select(a => a.Name).Concat(found.Tuners.Select(t => t.Name)).ToList();
         return names.Count == 0
-            ? ("Connected to the radio, but it reports no amplifier or tuner. Check in SmartSDR that they are paired with it.", TextKind.Caution)
-            : ($"Connected. Found {string.Join(" and ", names)}; switch them from the bottom bar.", TextKind.Success);
+            ? (Loc.T("Connected to the radio, but it reports no amplifier or tuner. Check in SmartSDR that they are paired with it."), TextKind.Caution)
+            : (Loc.F("Connected. Found {0}; switch them from the bottom bar.", string.Join(Loc.T(" and "), names)), TextKind.Success);
     }
 }

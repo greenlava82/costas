@@ -14,6 +14,8 @@ using Ft8Client.Data.Settings;
 using Ft8Client.Integrations.Loggers;
 using Serilog;
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Services;
 
 /// <summary>
@@ -90,7 +92,7 @@ public sealed class LoggerLinkService : IDisposable
     {
         lock (_gate)
         {
-            if (_disposed) return Task.FromResult<IReadOnlyList<string>>(["Costas is closing; nothing was sent."]);
+            if (_disposed) return Task.FromResult<IReadOnlyList<string>>([Loc.T("Costas is closing; nothing was sent.")]);
             var previous = _tail;
             var next = Task.Run(async () =>
             {
@@ -114,13 +116,13 @@ public sealed class LoggerLinkService : IDisposable
             try
             {
                 Udp(o).Send(fields);
-                lines.Add($"Sent {q.Call} to {where} as ADIF.");
+                lines.Add(Loc.F("Sent {0} to {1} as ADIF.", q.Call, where));
             }
             catch (Exception ex) when (ex is SocketException or ArgumentException or ObjectDisposedException)
             {
                 Log.Warning("ADIF over UDP to {Where} failed: {Error}", where, ex.Message);
-                failures.Add($"ADIF to {where}: {ex.Message}");
-                lines.Add($"Sending {q.Call} as ADIF to {where} failed: {ex.Message}");
+                failures.Add(Loc.F("ADIF to {0}: {1}", where, ex.Message));
+                lines.Add(Loc.F("Sending {0} as ADIF to {1} failed: {2}", q.Call, where, ex.Message));
             }
         }
         if (o.N3fjpEnabled)
@@ -129,27 +131,27 @@ public sealed class LoggerLinkService : IDisposable
             try
             {
                 await _n3fjp(o.N3fjpHost, o.N3fjpPort, fields, _cts.Token).ConfigureAwait(false);
-                lines.Add($"Sent {q.Call} to N3FJP.");
+                lines.Add(Loc.F("Sent {0} to N3FJP.", q.Call));
             }
             catch (OperationCanceledException) when (_cts.IsCancellationRequested)
             {
-                lines.Add("Costas is closing; nothing was sent to N3FJP.");
+                lines.Add(Loc.T("Costas is closing; nothing was sent to N3FJP."));
                 return lines;
             }
             catch (Exception ex) when (ex is SocketException or TimeoutException or IOException or ArgumentException)
             {
                 var why = ex is SocketException { SocketErrorCode: SocketError.ConnectionRefused }
-                    ? "N3FJP is not running or its API is off (N3FJP Settings › Application Program Interface › TCP API Enabled)"
+                    ? Loc.T("N3FJP is not running or its API is off (N3FJP Settings › Application Program Interface › TCP API Enabled)")
                     : ex.Message;
                 Log.Warning("N3FJP at {Where} failed: {Error}", where, ex.Message);
-                failures.Add($"N3FJP: {why}");
-                lines.Add($"Sending {q.Call} to N3FJP failed: {why}.");
+                failures.Add(Loc.F("N3FJP: {0}", why));
+                lines.Add(Loc.F("Sending {0} to N3FJP failed: {1}.", q.Call, why));
             }
         }
         _status(failures.Count == 0
-            ? new ServiceStatus(ServiceHealth.Ok, $"Last contact ({q.Call}) sent", _utcNow())
+            ? new ServiceStatus(ServiceHealth.Ok, Loc.F("Last contact ({0}) sent", q.Call), _utcNow())
             : new ServiceStatus(ServiceHealth.Down,
-                $"{q.Call} not sent. {string.Join("; ", failures)}. Use Send to loggers again in the Log view once it is fixed.", _utcNow()));
+                Loc.F("{0} not sent. {1}. Use Send to loggers again in the Log view once it is fixed.", q.Call, string.Join("; ", failures)), _utcNow()));
         return lines;
     }
 
@@ -186,6 +188,6 @@ public sealed class LoggerLinkService : IDisposable
     // Turning both off clears a failure from the bottom bar.
     private void OnSettingsChanged(AppSettings s)
     {
-        if (!s.Loggers.AdifUdpEnabled && !s.Loggers.N3fjpEnabled) _status(new ServiceStatus(ServiceHealth.Off, "Off", _utcNow()));
+        if (!s.Loggers.AdifUdpEnabled && !s.Loggers.N3fjpEnabled) _status(new ServiceStatus(ServiceHealth.Off, Loc.T("Off"), _utcNow()));
     }
 }

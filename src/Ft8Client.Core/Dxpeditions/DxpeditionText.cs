@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 
 namespace Ft8Client.Core.Dxpeditions;
@@ -20,8 +21,8 @@ public static class DxpeditionText
     public static string Dates(Dxpedition d, DateTime nowUtc)
     {
         string Day(DateTime t) => t.Year == nowUtc.Year
-            ? t.ToString("MMM d", CultureInfo.InvariantCulture)
-            : t.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
+            ? Loc.Date(t, "MMM d")
+            : Loc.Date(t, "MMM d, yyyy");
         return $"{Day(d.FirstDay)} – {Day(d.LastDay)}";
     }
 
@@ -29,7 +30,7 @@ public static class DxpeditionText
     public static string Details(Dxpedition? d, DateTime nowUtc)
     {
         if (d is null) return string.Empty;
-        var head = $"DXpedition {d.Call} · {d.Entity} · {Dates(d, nowUtc)}" + (d.Qsl.Length > 0 ? " · QSL " + d.Qsl : string.Empty);
+        var head = Loc.F("DXpedition {0} · {1} · {2}", d.Call, d.Entity, Dates(d, nowUtc)) + (d.Qsl.Length > 0 ? Loc.T(" · QSL ") + d.Qsl : string.Empty);
         return d.Info.Length > 0 ? head + "\n" + d.Info : head;
     }
 
@@ -40,9 +41,9 @@ public static class DxpeditionText
         if (d.OnAirOn(nowUtc))
         {
             var left = (d.LastDay - today).Days;
-            return left switch { 0 => "Ends today", 1 => "Ends tomorrow", _ => $"{left} days left" };
+            return left switch { 0 => Loc.T("Ends today"), 1 => Loc.T("Ends tomorrow"), _ => Loc.F("{0} days left", left) };
         }
         var until = (d.FirstDay - today).Days;
-        return until switch { <= 0 => "Ended", 1 => "Starts tomorrow", _ => $"Starts in {until} days" };
+        return until switch { <= 0 => Loc.T("Ended"), 1 => Loc.T("Starts tomorrow"), _ => Loc.F("Starts in {0} days", until) };
     }
 }

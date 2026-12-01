@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ft8Client.App.ViewModels"
              xmlns:v="using:Ft8Client.App.Views"
@@ -8,14 +9,14 @@
     <Grid RowDefinitions="Auto,Auto,*">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-          <Button Content="Jump to live" Command="{Binding JumpToLiveCommand}" IsVisible="{Binding ScrolledAway}" />
+          <Button Content="{l:Tr 'Jump to live'}" Command="{Binding JumpToLiveCommand}" IsVisible="{Binding ScrolledAway}" />
           <TextBlock Text="{Binding ClearedAt}" Classes="secondary" VerticalAlignment="Center" IsVisible="{Binding Cleared}" />
-          <Button Classes="link" Content="Show earlier lines" Command="{Binding ShowEarlierCommand}" IsVisible="{Binding Cleared}" VerticalAlignment="Center" />
-          <Button Content="Clear" Command="{Binding ClearCommand}" AutomationProperties.Name="Clear raw decodes"
-                  ToolTip.Tip="Empty this list. New lines keep arriving; the station list and the log are not touched." />
+          <Button Classes="link" Content="{l:Tr 'Show earlier lines'}" Command="{Binding ShowEarlierCommand}" IsVisible="{Binding Cleared}" VerticalAlignment="Center" />
+          <Button Content="{l:Tr 'Clear'}" Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr 'Clear raw decodes'}"
+                  ToolTip.Tip="{l:Tr 'Empty this list. New lines keep arriving; the station list and the log are not touched.'}" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBox Text="{Binding Filter}" PlaceholderText="Filter by callsign, text or country" Width="260" AutomationProperties.Name="Filter" />
+          <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr 'Filter by callsign, text or country'}" Width="260" AutomationProperties.Name="{l:Tr 'Filter'}" />
           <ItemsControl ItemsSource="{Binding ShowOptions}" VerticalAlignment="Center">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
@@ -32,28 +33,28 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Classes="link" Content="Clear filters" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding Filtered}" VerticalAlignment="Center" />
+          <Button Classes="link" Content="{l:Tr 'Clear filters'}" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding Filtered}" VerticalAlignment="Center" />
         </StackPanel>
       </DockPanel>
       <Border Grid.Row="1" BorderBrush="{DynamicResource RowDividerBrush}" BorderThickness="0,0,0,1" Margin="0,12,0,0" Padding="11,0,0,6">
         <Grid ColumnDefinitions="70,70,44,36,46,60,16,*,170,90,150">
           <TextBlock Text="UTC" Classes="colhead" />
-          <TextBlock Grid.Column="1" Text="Local" Classes="colhead" />
+          <TextBlock Grid.Column="1" Text="{l:Tr 'Local'}" Classes="colhead" />
           <TextBlock Grid.Column="2" Text="dB" Classes="colhead" TextAlignment="Right" Margin="0,0,6,0" />
           <TextBlock Grid.Column="4" Text="{Binding DtHeader}" Classes="colhead" TextAlignment="Right" Margin="0,0,8,0" />
           <TextBlock Grid.Column="5" Text="Hz" Classes="colhead" TextAlignment="Right" />
-          <TextBlock Grid.Column="7" Text="Message" Classes="colhead" />
-          <TextBlock Grid.Column="8" Text="Country" Classes="colhead" />
-          <TextBlock Grid.Column="9" Text="Distance" Classes="colhead" TextAlignment="Right" Margin="0,0,14,0" />
-          <TextBlock Grid.Column="10" Text="Why" Classes="colhead" />
+          <TextBlock Grid.Column="7" Text="{l:Tr 'Message'}" Classes="colhead" />
+          <TextBlock Grid.Column="8" Text="{l:Tr 'Country'}" Classes="colhead" />
+          <TextBlock Grid.Column="9" Text="{l:Tr 'Distance'}" Classes="colhead" TextAlignment="Right" Margin="0,0,14,0" />
+          <TextBlock Grid.Column="10" Text="{l:Tr 'Why'}" Classes="colhead" />
         </Grid>
       </Border>
-      <ListBox Grid.Row="2" x:Name="List" ItemsSource="{Binding Lines}" Background="Transparent" AutomationProperties.Name="Raw decodes">
+      <ListBox Grid.Row="2" x:Name="List" ItemsSource="{Binding Lines}" Background="Transparent" AutomationProperties.Name="{l:Tr 'Raw decodes'}">
         <ListBox.ContextMenu>
           <ContextMenu x:Name="LineMenu">
-            <MenuItem x:Name="CallItem" Header="Call" Click="OnCall" />
-            <MenuItem x:Name="OnlyItem" Header="Show only" Click="OnShowOnly" />
-            <MenuItem Header="Copy line" Click="OnCopy" />
+            <MenuItem x:Name="CallItem" Header="{l:Tr 'Call'}" Click="OnCall" />
+            <MenuItem x:Name="OnlyItem" Header="{l:Tr 'Show only'}" Click="OnShowOnly" />
+            <MenuItem Header="{l:Tr 'Copy line'}" Click="OnCopy" />
           </ContextMenu>
         </ListBox.ContextMenu>
         <ListBox.Styles>

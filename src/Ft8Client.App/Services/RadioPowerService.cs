@@ -9,6 +9,7 @@
 
 using Ft8Client.Rig;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -93,13 +94,13 @@ public sealed class RadioPowerService : IAsyncDisposable
     /// </summary>
     public async Task<string?> SetAsync(int watts)
     {
-        if (Power is not { } now) return "The radio does not report its power, so Costas cannot change it.";
-        if (_transmitting()) return "Wait until this transmission ends to change power.";
-        if (watts < now.MinWatts || watts > now.MaxWatts) return $"Power must be between {now.MinWatts} and {now.MaxWatts} W.";
+        if (Power is not { } now) return Loc.T("The radio does not report its power, so Costas cannot change it.");
+        if (_transmitting()) return Loc.T("Wait until this transmission ends to change power.");
+        if (watts < now.MinWatts || watts > now.MaxWatts) return Loc.F("Power must be between {0} and {1} W.", now.MinWatts, now.MaxWatts);
         await _busy.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_transmitting()) return "Wait until this transmission ends to change power.";
+            if (_transmitting()) return Loc.T("Wait until this transmission ends to change power.");
             using var cts = new CancellationTokenSource(Timeout);
             RigPower? set;
             try
@@ -111,7 +112,7 @@ public sealed class RadioPowerService : IAsyncDisposable
                 set = null;
             }
             Log.Information("Radio power set to {Watts} W; radio reads {Read}", watts, set?.Watts);
-            if (set is null) return "The radio did not take the power change.";
+            if (set is null) return Loc.T("The radio did not take the power change.");
             if (set.Watts > watts && set.Watts > set.MinWatts)
             {
                 Volatile.Write(ref _learned, new LearnedFloor(set.MaxWatts, set.Watts));
@@ -119,7 +120,7 @@ public sealed class RadioPowerService : IAsyncDisposable
             }
             Update(set);
             return set.Watts == watts ? null
-                : set.Watts > watts ? $"The radio set {set.Watts} W, its lowest setting." : $"The radio set {set.Watts} W.";
+                : set.Watts > watts ? Loc.F("The radio set {0} W, its lowest setting.", set.Watts) : Loc.F("The radio set {0} W.", set.Watts);
         }
         finally
         {

@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Transmit;
 
 /// <summary>
@@ -61,5 +63,5 @@ public sealed class SwrGuard
 
     /// <summary>The bottom-bar text for a transmission this guard stopped.</summary>
     public static string StopText(double swr) =>
-        $"Transmit stopped: SWR {swr.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}. Check the antenna and tuner before sending again.";
+        Loc.F("Transmit stopped: SWR {0}. Check the antenna and tuner before sending again.", swr.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
 }

@@ -22,6 +22,7 @@ using Ft8Client.Data.Secrets;
 using Ft8Client.Data.Settings;
 using Ft8Client.Integrations.Crash;
 using Ft8Client.Modems.Rtty;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -73,7 +74,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _shownProfile = active;
         SelectedProfile = active;
         TxGain = _loadedTxGain = TxLevelController.LevelFor(s.Profile.Audio, s.Operating.Band, s.Operating.Mode).ToString("0.0", CultureInfo.InvariantCulture);
-        TxGainLabel = $"Audio level on {s.Operating.Band} (dB)";
+        TxGainLabel = Loc.F("Audio level on {0} (dB)", s.Operating.Band);
         AutoTxLevel = s.Profile.Audio.AutoTxLevel;
         StopOnHighSwr = s.Profile.Audio.StopOnHighSwr;
         Watchdog = s.Operating.WatchdogMinutes.ToString(CultureInfo.InvariantCulture);
@@ -112,7 +113,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ConfirmedByLotw = !string.Equals(s.Ranking.ConfirmedBy, "any", StringComparison.OrdinalIgnoreCase);
         LotwUserList = s.Lotw.UserList;
         TqslPath = s.Lotw.TqslPath ?? string.Empty;
-        TqslFound = host.Lotw.TqslPath is { } tq ? $"TQSL found: {tq}" : "TQSL not found. Install it from ARRL, or type where tqsl.exe is.";
+        TqslFound = host.Lotw.TqslPath is { } tq ? Loc.F("TQSL found: {0}", tq) : Loc.T("TQSL not found. Install it from ARRL, or type where tqsl.exe is.");
         foreach (var t in HuntService.ToTargets(s.Hunt.Targets)) HuntRows.Add(new HuntRowViewModel(t, t.Describe(host.Countries)));
         HuntEmpty = HuntRows.Count == 0;
         foreach (var b in s.Blocked.Select(SettingsMapper.ToBlocked).OfType<Core.Blocking.BlockedCall>()) BlockRows.Add(new BlockRowViewModel(b, b.Describe()));
@@ -124,11 +125,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         NotifyCallers = s.Notifications.Callers;
         NotifyOnlyInBackground = s.Notifications.OnlyInBackground;
         NotifyBackend = host.Notifications.Backend is NullDesktopNotifier
-            ? "This computer has no notification centre Costas can use, so none are shown. The Hunt bar, mini mode and the chime still tell you."
-            : "Windows Focus Assist and your desktop's Do Not Disturb hold them back, as they do for any program.";
+            ? Loc.T("This computer has no notification centre Costas can use, so none are shown. The Hunt bar, mini mode and the chime still tell you.")
+            : Loc.T("Windows Focus Assist and your desktop's Do Not Disturb hold them back, as they do for any program.");
         var km = s.Hunt.NearbyKm;
         HuntNearby = (s.Appearance.Units == "km" ? km : (int)Math.Round(GreatCircleMiles(km))).ToString(CultureInfo.InvariantCulture);
-        HuntNearbyUnit = s.Appearance.Units == "km" ? "km" : "miles";
+        HuntNearbyUnit = s.Appearance.Units == "km" ? "km" : Loc.N("miles");
         HuntBand = HuntBands[0];
         HuntKind = HuntKinds[0];
         KeepCqCallers = KeepChoiceFor(s.Ranking.KeepCqCallersMinutes);
@@ -187,6 +188,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Skin = AppSkin.Find(s.Appearance.Skin);
         Units = s.Appearance.Units;
         Layout = Layouts.Contains(s.Appearance.Layout) ? s.Appearance.Layout : "automatic";
+        Language = Languages.FirstOrDefault(l => string.Equals(l.Setting, s.Appearance.Language, StringComparison.OrdinalIgnoreCase)) ?? Languages[0];
         Zoom = _openedZoom = ZoomText(ZoomKeys.Clamp(s.Appearance.Zoom));
         Jt9Path = s.Paths.Jt9 ?? string.Empty;
         HamlibDir = s.Paths.HamlibDir ?? string.Empty;
@@ -198,8 +200,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         SimulatedPartner = s.Developer.SimulatedPartner;
         DevelopmentBuilds = s.Updates.DevelopmentBuilds;
         SecretsNote = host.Secrets.IsPersistent
-            ? "The API key and password are kept in the system credential store, not in the settings file."
-            : "No system credential store is available here: the API key and password are kept only until the app closes.";
+            ? Loc.T("The API key and password are kept in the system credential store, not in the settings file.")
+            : Loc.T("No system credential store is available here: the API key and password are kept only until the app closes.");
     }
 
     /// <summary>Raised when the window should close.</summary>
@@ -230,10 +232,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(LogbookKey))
         {
-            KeyStatus = "Paste the key first.";
+            KeyStatus = Loc.T("Paste the key first.");
             return;
         }
-        KeyStatus = "Testing…";
+        KeyStatus = Loc.T("Testing…");
         var (_, msg) = await _host.Qrz.TestKeyAsync(LogbookKey.Trim(), CancellationToken.None);
         KeyStatus = msg;
     }
@@ -248,10 +250,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(QrzUser) || string.IsNullOrEmpty(QrzPassword))
         {
-            LookupStatus = "Enter your QRZ username and password first.";
+            LookupStatus = Loc.T("Enter your QRZ username and password first.");
             return;
         }
-        LookupStatus = "Testing…";
+        LookupStatus = Loc.T("Testing…");
         var (_, msg) = await _host.Qrz.TestLookupAsync(QrzUser.Trim(), QrzPassword, CancellationToken.None);
         LookupStatus = msg;
     }
@@ -493,7 +495,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>What the box shows when empty: the SmartSDR Slice model's address when that is used, else an example.</summary>
     [ObservableProperty]
-    public partial string FlexPlaceholder { get; set; } = "Not set, for example 192.168.1.20";
+    public partial string FlexPlaceholder { get; set; } = Loc.T("Not set, for example 192.168.1.20");
 
     /// <summary>The amp and tuner connection now, for the profile in use: "Connected: PowerGenius XL and TunerGenius XL found."</summary>
     [ObservableProperty]
@@ -567,18 +569,20 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (me.Length == 0) me = "MYCALL";
             var grid = Core.Messages.Grid.Grid4(Grid.Trim().ToUpperInvariant()) ?? string.Empty;
             const string dx = "THEIRCALL";
-            var lines = new List<string>
+            // Labels in the operator's language, padded to one width so the messages line up in the monospace preview.
+            var rows = new List<(string Label, string Message)?>
             {
-                $"Calling CQ:        {OutgoingMessages.Cq(me, grid, s)}",
-                $"Report:            {OutgoingMessages.Report(dx, me, "-10")}",
-                $"Sign-off:          {OutgoingMessages.Signoff(dx, me, s.Signoff)}",
-                string.Empty,
-                $"Answering a CQ:    {OutgoingMessages.Reply(dx, me, grid, s)}",
-                $"Roger and report:  {OutgoingMessages.Report(dx, me, "R-10")}",
-                $"Last message:      {OutgoingMessages.Final(dx, me, s)}",
+                (Loc.T("Calling CQ:"), OutgoingMessages.Cq(me, grid, s)),
+                (Loc.T("Report:"), OutgoingMessages.Report(dx, me, "-10")),
+                (Loc.T("Sign-off:"), OutgoingMessages.Signoff(dx, me, s.Signoff)),
+                null,
+                (Loc.T("Answering a CQ:"), OutgoingMessages.Reply(dx, me, grid, s)),
+                (Loc.T("Roger and report:"), OutgoingMessages.Report(dx, me, "R-10")),
+                (Loc.T("Last message:"), OutgoingMessages.Final(dx, me, s)),
             };
-            if (OutgoingMessages.FreeTextAfter(s) is { } free) lines.Add($"Then:              {free}");
-            return string.Join('\n', lines);
+            if (OutgoingMessages.FreeTextAfter(s) is { } free) rows.Add((Loc.T("Then:"), free));
+            var width = rows.Max(r => r?.Label.Length ?? 0) + 2;
+            return string.Join('\n', rows.Select(r => r is { } v ? v.Label.PadRight(width) + v.Message : string.Empty));
         }
     }
 
@@ -669,7 +673,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial bool SeparateRttyMacros { get; set; }
 
     /// <summary>The heading over the first macro list: "Macros" when shared, "PSK macros" when RTTY has its own.</summary>
-    public string MacrosHeading => SeparateRttyMacros ? "PSK macros" : "Macros";
+    public string MacrosHeading => SeparateRttyMacros ? Loc.T("PSK macros") : Loc.T("Macros");
 
     partial void OnSeparateRttyMacrosChanged(bool value)
     {
@@ -748,8 +752,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (used.Count == 0)
         {
             return list == "RTTY"
-                ? ("Every RTTY macro is empty, so RTTY will use the PSK macros. Press Save again to do that, or type at least one RTTY macro.", false)
-                : ($"Every {(list is null ? string.Empty : list + " ")}macro is empty, so the default macros will come back. Press Save again to use the defaults, or type at least one macro.", false);
+                ? (Loc.T("Every RTTY macro is empty, so RTTY will use the PSK macros. Press Save again to do that, or type at least one RTTY macro."), false)
+                : (list is null
+                    ? Loc.T("Every macro is empty, so the default macros will come back. Press Save again to use the defaults, or type at least one macro.")
+                    : Loc.F("Every {0} macro is empty, so the default macros will come back. Press Save again to use the defaults, or type at least one macro.", list), false);
         }
         var all = Core.Keyboard.MacroText.Fields.ToDictionary(f => f, _ => (string?)"X", StringComparer.Ordinal);
         string Name(MacroEditViewModel m) => (list is null ? string.Empty : list + " ")
@@ -759,11 +765,16 @@ public sealed partial class SettingsViewModel : ObservableObject
             var text = Core.Keyboard.MacroText.Expand(m.Text, all, out var unknown);
             if (unknown.Count > 0)
             {
-                return ($"{Name(m)}: {string.Join(" ", unknown.Select(u => "{" + u + "}"))} {(unknown.Count == 1 ? "is not a field" : "are not fields")}. "
-                    + $"A macro can hold {string.Join(" ", all.Keys.Select(f => "{" + f + "}"))}.", true);
+                var fields = string.Join(" ", unknown.Select(u => "{" + u + "}"));
+                var allFields = string.Join(" ", all.Keys.Select(f => "{" + f + "}"));
+                return (unknown.Count == 1
+                    ? Loc.F("{0}: {1} is not a field. A macro can hold {2}.", Name(m), fields, allFields)
+                    : Loc.F("{0}: {1} are not fields. A macro can hold {2}.", Name(m), fields, allFields), true);
             }
             var never = KeyboardCharacters.Unsendable(false, text);
-            if (never.Count > 0) return ($"{Name(m)}: PSK and RTTY cannot send {KeyboardCharacters.Show(never)}. Remove {(never.Count == 1 ? "it" : "them")}.", true);
+            if (never.Count > 0)
+                return (never.Count == 1 ? Loc.F("{0}: PSK and RTTY cannot send {1}. Remove it.", Name(m), KeyboardCharacters.Show(never))
+                    : Loc.F("{0}: PSK and RTTY cannot send {1}. Remove them.", Name(m), KeyboardCharacters.Show(never)), true);
         }
         // PSK's own macros are never sent in RTTY.
         foreach (var m in list == "PSK" ? [] : used)
@@ -771,8 +782,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             var rtty = KeyboardCharacters.Unsendable(true, Core.Keyboard.MacroText.Expand(m.Text, all, out _));
             if (rtty.Count > 0)
             {
-                return ($"{Name(m)}: RTTY cannot send {KeyboardCharacters.Show(rtty)}, so in RTTY that key will be refused. "
-                    + $"Press Save again to keep it, or remove {(rtty.Count == 1 ? "it" : "them")}.", false);
+                return (rtty.Count == 1
+                    ? Loc.F("{0}: RTTY cannot send {1}, so in RTTY that key will be refused. Press Save again to keep it, or remove it.", Name(m), KeyboardCharacters.Show(rtty))
+                    : Loc.F("{0}: RTTY cannot send {1}, so in RTTY that key will be refused. Press Save again to keep it, or remove them.", Name(m), KeyboardCharacters.Show(rtty)), false);
             }
         }
         return null;
@@ -800,7 +812,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial string LicenceChoice { get; set; } = string.Empty;
 
     /// <summary>"Amateur Extra", "General"… or "Not US / don't check".</summary>
-    public static string LicenceName(UsLicenceClass c) => c == UsLicenceClass.NotUs ? "Not US / don't check" : UsDataSegments.Name(c);
+    public static string LicenceName(UsLicenceClass c) => c == UsLicenceClass.NotUs ? Loc.N("Not US / don't check") : UsDataSegments.Name(c);
 
     /// <summary>The class a <see cref="LicenceChoices"/> name stands for; Extra for anything else.</summary>
     public static UsLicenceClass LicenceOf(string? name) =>
@@ -970,7 +982,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         if (HuntRows.Any(r => r.Target == t))
         {
-            HuntError = $"{t.Describe(_host.Countries)} is already on the list.";
+            HuntError = Loc.F("{0} is already on the list.", t.Describe(_host.Countries));
             return;
         }
         HuntRows.Add(new HuntRowViewModel(t, t.Describe(_host.Countries)));
@@ -1033,7 +1045,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         if (BlockRows.Any(r => r.Entry == b))
         {
-            BlockError = $"{b.Describe()} is already on the list.";
+            BlockError = Loc.F("{0} is already on the list.", b.Describe());
             return;
         }
         BlockRows.Add(new BlockRowViewModel(b, b.Describe()));
@@ -1053,11 +1065,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     private static double GreatCircleMiles(int km) => Core.Geo.GreatCircle.ToMiles(km);
 
     /// <summary>Choices for when a station worked on this band and mode counts as new again, with their days (0 never).</summary>
-    public static readonly IReadOnlyList<(string Text, int Days)> NewAgainChoices =
-    [
-        ("Never (any contact makes it a repeat)", 0), ("After 7 days", 7), ("After 30 days", 30), ("After 90 days", 90),
-        ("After 6 months", 182), ("After 1 year", 365), ("After 2 years", 730), ("After 5 years", 1826),
-    ];
+    public static IReadOnlyList<(string Text, int Days)> NewAgainChoices => _newAgainChoices.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<(string Text, int Days)>> _newAgainChoices = new(() => [
+        (Loc.T("Never (any contact makes it a repeat)"), 0), (Loc.T("After 7 days"), 7), (Loc.T("After 30 days"), 30), (Loc.T("After 90 days"), 90),
+        (Loc.T("After 6 months"), 182), (Loc.T("After 1 year"), 365), (Loc.T("After 2 years"), 730), (Loc.T("After 5 years"), 1826),
+    ]);
 
     /// <summary>The new-again choices as shown.</summary>
     public IReadOnlyList<string> NewAgainAfterChoices { get; } = NewAgainChoices.Select(c => c.Text).ToList();
@@ -1082,11 +1095,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Choices for how long a CQ caller stays in Next in line after it was last heard, with their minutes.</summary>
-    public static readonly IReadOnlyList<(string Text, int Minutes)> KeepCqChoices =
-    [
-        ("Only while heard every slot", 0), ("1 minute", 1), ("2 minutes", 2), ("3 minutes", 3), ("5 minutes", 5),
-        ("10 minutes", 10), ("15 minutes", 15),
-    ];
+    public static IReadOnlyList<(string Text, int Minutes)> KeepCqChoices => _keepCqChoices.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<(string Text, int Minutes)>> _keepCqChoices = new(() => [
+        (Loc.T("Only while heard every slot"), 0), (Loc.T("1 minute"), 1), (Loc.T("2 minutes"), 2), (Loc.T("3 minutes"), 3), (Loc.T("5 minutes"), 5),
+        (Loc.T("10 minutes"), 10), (Loc.T("15 minutes"), 15),
+    ]);
 
     /// <summary>The keep-listed choices as shown.</summary>
     public IReadOnlyList<string> KeepCqCallersChoices { get; } = KeepCqChoices.Select(c => c.Text).ToList();
@@ -1159,8 +1173,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Which API the key will be used with, shown under it; empty while no key is typed.</summary>
     public string CloudlogApiText => string.IsNullOrWhiteSpace(CloudlogKey) ? string.Empty
         : Ft8Client.Integrations.Cloudlog.CloudlogClient.ApiFor(CloudlogKey) == Ft8Client.Integrations.Cloudlog.WavelogApi.V2
-            ? "Using the Wavelog v2 API (token)."
-            : "Using the v1 API (Wavelog or Cloudlog key).";
+            ? Loc.T("Using the Wavelog v2 API (token).")
+            : Loc.T("Using the v1 API (Wavelog or Cloudlog key).");
 
     /// <summary>True when the key is a Wavelog v2 token, the only kind the download works with.</summary>
     public bool CloudlogCanDownload =>
@@ -1218,7 +1232,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Why Club Log uploads cannot run in this build, or blank.</summary>
     public string ClubLogBuildNote => AppHost.ClubLogApiKey is null
-        ? "This build of Costas has no Club Log application key, so it cannot upload to Club Log. Release builds have one."
+        ? Loc.T("This build of Costas has no Club Log application key, so it cannot upload to Club Log. Release builds have one.")
         : string.Empty;
 
     /// <summary>Upload each new contact to Wavelog/Cloudlog.</summary>
@@ -1245,7 +1259,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task TestCloudlog()
     {
-        CloudlogStatus = "Asking the logbook…";
+        CloudlogStatus = Loc.T("Asking the logbook…");
         var (message, stations) = await _host.Cloudlog.TestAsync(CloudlogUrl, CloudlogKey, CancellationToken.None, CloudlogUploadOnComplete, CloudlogDownloadForWorked);
         CloudlogStatus = message;
         CloudlogStations.Clear();
@@ -1266,7 +1280,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task SyncEqsl()
     {
-        EqslSyncStatus = "Reading eQSL inbox…";
+        EqslSyncStatus = Loc.T("Reading eQSL inbox…");
         EqslSyncStatus = await _host.Eqsl.SyncNowAsync(EqslUser.Trim(), EqslPassword, EqslQthNickname.Trim(), CancellationToken.None);
         RefreshEqslInbox();
     }
@@ -1425,9 +1439,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         if (!System.Net.IPAddress.TryParse(text.Trim(), out var a))
-            return $"The proxy address {text.Trim()} is not an IP address such as 192.168.1.10 (Mobile connection page).";
+            return Loc.F("The proxy address {0} is not an IP address such as 192.168.1.10 (Mobile connection page).", text.Trim());
         if (!Core.Remote.LocalNetwork.Contains(a) || System.Net.IPAddress.IsLoopback(a))
-            return "The proxy address must be another computer on your home network; a proxy on this computer needs no address.";
+            return Loc.T("The proxy address must be another computer on your home network; a proxy on this computer needs no address.");
         return null;
     }
 
@@ -1478,7 +1492,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             users.SignOutEverywhere(row.Id);
-            row.Status = "Signed out on every device.";
+            row.Status = Loc.T("Signed out on every device.");
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
@@ -1491,20 +1505,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         var list = rows.ToList();
         if (list.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Username)) is not null)
-            return "Enter a username for every mobile user, or remove the row (Mobile connection page).";
+            return Loc.T("Enter a username for every mobile user, or remove the row (Mobile connection page).");
         if (list.FirstOrDefault(r => r.Username.Trim().Length > 64) is { } longName)
-            return $"The username {longName.Username.Trim()[..20]}… is too long: 64 characters at most.";
+            return Loc.F("The username {0}… is too long: 64 characters at most.", longName.Username.Trim()[..20]);
         if (list.GroupBy(r => r.Username.Trim(), StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } twice)
-            return $"Two mobile users are both called {twice.Key}.";
+            return Loc.F("Two mobile users are both called {0}.", twice.Key);
         foreach (var r in list)
         {
             if (r.NewPassword.Length > 0 && Core.Remote.PasswordHash.Problem(r.NewPassword) is { } why)
-                return $"Password for {r.Username.Trim()}: {why}";
+                return Loc.F("Password for {0}: {1}", r.Username.Trim(), why);
             if (r.NewPassword.Length == 0 && !r.HasPassword && r.Enabled)
-                return $"Set a password for {r.Username.Trim()}.";
+                return Loc.F("Set a password for {0}.", r.Username.Trim());
         }
         if (signIn && !list.Any(r => r.Enabled && (r.HasPassword || r.NewPassword.Length > 0)))
-            return "Add a user with a password before requiring sign-in: otherwise no phone could connect.";
+            return Loc.T("Add a user with a password before requiring sign-in: otherwise no phone could connect.");
         return null;
     }
 
@@ -1526,7 +1540,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private async Task CheckPhoneAsync()
     {
         PhoneChecking = true;
-        PhoneCheck = "Checking…";
+        PhoneCheck = Loc.T("Checking…");
         try
         {
             var r = _host.Settings.Current.Remote;
@@ -1599,7 +1613,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         var shown = _host.Settings.Current.Profiles.FirstOrDefault(p => p.Id == (_shownProfile?.Id ?? _loadedProfile));
         var slice = shown is null ? null : FlexAccessoryService.RadioAddress(new RigSettings
             { Mode = shown.Rig.Mode, Model = shown.Rig.Model, Port = shown.Rig.Port });
-        FlexPlaceholder = slice is { } a ? $"Using {a.Host} from Station setup" : "Not set, for example 192.168.1.20";
+        FlexPlaceholder = slice is { } a ? Loc.F("Using {0} from Station setup", a.Host) : Loc.T("Not set, for example 192.168.1.20");
         if (shown?.Id != _host.Settings.Current.Profile.Id)
         {
             FlexStatus = string.Empty;
@@ -1631,7 +1645,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void OpenBackupsFolder()
     {
-        if (!FolderOpener.Open(BackupsFolder)) Message = $"Could not open {BackupsFolder}.";
+        if (!FolderOpener.Open(BackupsFolder)) Message = Loc.F("Could not open {0}.", BackupsFolder);
     }
 
     private void OnLogCopyChanged(LogCopyStatus _) => MainViewModel.Dispatch(RefreshLogCopy);
@@ -1663,17 +1677,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         OneIconCommand = AwayUrl.Length > 0 && urls.Count > 0 && Uri.TryCreate(urls[0], UriKind.Absolute, out var home)
             ? $"tailscale set --advertise-routes={home.Host}/32"
             : string.Empty;
-        PhoneUrl = urls.Count > 0 ? urls[0] : $"this computer's address, port {_host.Settings.Current.Remote.Port}";
-        PhoneOtherUrls = urls.Count > 1 ? "If that does not open, try " + string.Join(" or ", urls.Skip(1)) : string.Empty;
+        PhoneUrl = urls.Count > 0 ? urls[0] : Loc.F("this computer's address, port {0}", _host.Settings.Current.Remote.Port);
+        PhoneOtherUrls = urls.Count > 1 ? Loc.T("If that does not open, try ") + string.Join(" or ", urls.Skip(1)) : string.Empty;
         RemoteLoopbackWarning = r.LoopbackWarning
-            ? "A connection came from this computer itself while sign-in is off. If that was a reverse proxy such as nginx, "
-              + "turn on \"Require a username and password\" now: the station may be reachable from the internet with no password. "
-              + "If it was a browser on this computer, all is well."
+            ? Loc.T("A connection came from this computer itself while sign-in is off. If that was a reverse proxy such as nginx, ")
+              + Loc.T("turn on \"Require a username and password\" now: the station may be reachable from the internet with no password. ")
+              + Loc.T("If it was a browser on this computer, all is well.")
             : string.Empty;
         RemoteStatus = r.Problem is { } p ? p
-            : !r.Running ? (RemoteEnabled ? "Starting…" : "Off.")
-            : urls.Count == 0 ? "On, but this computer has no address on a home network."
-            : $"On. Phones open {string.Join(" or ", urls)}" + (r.Connected > 0 ? $" · {r.Connected} connected now" : string.Empty);
+            : !r.Running ? (RemoteEnabled ? Loc.T("Starting…") : Loc.T("Off."))
+            : urls.Count == 0 ? Loc.T("On, but this computer has no address on a home network.")
+            : Loc.F("On. Phones open {0}", string.Join(Loc.T(" or "), urls)) + (r.Connected > 0 ? Loc.F(" · {0} connected now", r.Connected) : string.Empty);
     }
 
     /// <summary>Check for newer builds.</summary>
@@ -1688,9 +1702,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string UsageBuildNote => (_host.Usage.Available, AppHost.CrashDsn is not null) switch
     {
         (true, true) => string.Empty,
-        (true, false) => "This build was made without crash reports, so it sends usage statistics only.",
-        (false, true) => "This build was made without usage statistics, so it sends crash reports only.",
-        _ => "This build was made without statistics or crash reports, so it sends nothing whatever this is set to.",
+        (true, false) => Loc.T("This build was made without crash reports, so it sends usage statistics only."),
+        (false, true) => Loc.T("This build was made without usage statistics, so it sends crash reports only."),
+        _ => Loc.T("This build was made without statistics or crash reports, so it sends nothing whatever this is set to."),
     };
 
     /// <summary>Result of "Send a test report".</summary>
@@ -1706,28 +1720,28 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (AppHost.CrashDsn is null)
         {
-            TestReportStatus = "This build has no crash reports (only releases and development builds made by GitHub do), so there is nothing to test.";
+            TestReportStatus = Loc.T("This build has no crash reports (only releases and development builds made by GitHub do), so there is nothing to test.");
             return;
         }
         if (!UsageEnabled)
         {
-            TestReportStatus = "Tick the box above first: with it off, nothing is sent.";
+            TestReportStatus = Loc.T("Tick the box above first: with it off, nothing is sent.");
             return;
         }
         if (_host.Simulating)
         {
-            TestReportStatus = "Nothing is sent while Costas replays recordings.";
+            TestReportStatus = Loc.T("Nothing is sent while Costas replays recordings.");
             return;
         }
-        TestReportStatus = "Sending…";
+        TestReportStatus = Loc.T("Sending…");
         var (outcome, id) = await CrashReporter.SendTestAsync(TimeSpan.FromSeconds(10));
         var shortId = id is { Length: >= 8 } ? id[..8] : id;
         TestReportStatus = outcome switch
         {
-            CrashReportTestOutcome.Sent => $"Sent (report {shortId}). In Sentry it shows under Issues as CrashReportTestException.",
-            CrashReportTestOutcome.Waiting => $"This computer is offline: the test report ({shortId}) waits and goes out when it is back online.",
-            CrashReportTestOutcome.Off => "Not sent: crash reports are switched off.",
-            _ => "Crash reports start when Costas opens with the box ticked. Save, restart Costas, then try again.",
+            CrashReportTestOutcome.Sent => Loc.F("Sent (report {0}). In Sentry it shows under Issues as CrashReportTestException.", shortId),
+            CrashReportTestOutcome.Waiting => Loc.F("This computer is offline: the test report ({0}) waits and goes out when it is back online.", shortId),
+            CrashReportTestOutcome.Off => Loc.T("Not sent: crash reports are switched off."),
+            _ => Loc.T("Crash reports start when Costas opens with the box ticked. Save, restart Costas, then try again."),
         };
     }
 
@@ -1739,7 +1753,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task CheckNow()
     {
-        UpdateStatus = "Checking…";
+        UpdateStatus = Loc.T("Checking…");
         _host.Settings.Update(s =>
         {
             s.Updates.CheckEnabled = true;
@@ -1747,9 +1761,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         });
         CheckUpdates = true;
         var r = await _host.Updates.CheckAsync(CancellationToken.None);
-        UpdateStatus = r is not null ? $"Costas {r.Version} is available: see the bar at the top of the main window."
-            : _host.Updates.LastError is { } e ? $"Could not check: {e}"
-            : $"You have the latest build ({Ft8Client.Core.AppInfo.Version}).";
+        UpdateStatus = r is not null ? Loc.F("Costas {0} is available: see the bar at the top of the main window.", r.Version)
+            : _host.Updates.LastError is { } e ? Loc.F("Could not check: {0}", e)
+            : Loc.F("You have the latest build ({0}).", Ft8Client.Core.AppInfo.Version);
     }
 
     /// <summary>Developer section shown (developer mode was on when the window opened).</summary>
@@ -1789,10 +1803,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             var version = Ft8Client.Core.AppInfo.Version;
             return (running, DevelopmentBuilds) switch
             {
-                (true, true) => $"You are on development build {version}. Each new one is offered in the bar at the top of the main window.",
-                (true, false) => $"You are on development build {version}. After you save, the bar at the top of the main window offers the latest release. It is older than this build; your log and settings stay as they are.",
-                (false, true) => $"You are on release {version}. After you save, the bar at the top of the main window offers the newest development build.",
-                _ => $"You are on release {version}.",
+                (true, true) => Loc.F("You are on development build {0}. Each new one is offered in the bar at the top of the main window.", version),
+                (true, false) => Loc.F("You are on development build {0}. After you save, the bar at the top of the main window offers the latest release. It is older than this build; your log and settings stay as they are.", version),
+                (false, true) => Loc.F("You are on release {0}. After you save, the bar at the top of the main window offers the newest development build.", version),
+                _ => Loc.F("You are on release {0}.", version),
             };
         }
     }
@@ -1824,7 +1838,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void OpenAllTxtFolder()
     {
         var folder = RecordingService.AllTxtFolder(AllTxtFolder);
-        if (!FolderOpener.Open(folder)) Message = $"Could not open {folder}.";
+        if (!FolderOpener.Open(folder)) Message = Loc.F("Could not open {0}.", folder);
     }
 
     /// <summary>Themes.</summary>
@@ -1855,6 +1869,30 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string Layout { get; set; } = "automatic";
 
+    /// <summary>Language choices: the computer's language, then each language by its own name.</summary>
+    public IReadOnlyList<LanguageChoice> Languages { get; } = LanguageChoice.All();
+
+    /// <summary>The language of the app's text.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LanguageNote))]
+    public partial LanguageChoice Language { get; set; }
+
+    /// <summary>
+    /// Under the language list: that a different language waits for a restart, and that a machine translation has not
+    /// been checked by a native speaker yet.
+    /// </summary>
+    public string LanguageNote
+    {
+        get
+        {
+            var chosen = UiLanguage.Resolve(Language?.Setting, SystemLanguage.Code());
+            var notes = new List<string>();
+            if (chosen != Loc.Language) notes.Add(Loc.F("Costas switches to {0} the next time it starts.", chosen.Name));
+            if (chosen.MachineTranslated)
+                notes.Add(Loc.F("{0} is a machine translation that a native speaker has not checked yet. Report a wrong or odd word with ☰ › Report a problem.", chosen.Name));
+            return string.Join(" ", notes);
+        }
+    }
     /// <summary>Zoom choices, such as "100 %".</summary>
     public IReadOnlyList<string> ZoomChoices { get; } = [.. ZoomKeys.Levels.Select(ZoomText)];
 
@@ -1915,7 +1953,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AppliedNote = string.Empty;
         if (!Commit()) return;
         Message = string.Empty;
-        AppliedNote = $"Applied at {DateTime.Now:HH:mm:ss}.";
+        AppliedNote = Loc.F("Applied at {0:HH:mm:ss}.", DateTime.Now);
     }
 
     // Stores everything shown. False when something was refused (the reason is in Message, on its page) or a secret could
@@ -1938,7 +1976,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         StoreFields();
         if (Profiles.FirstOrDefault(d => !Core.Messages.Callsign.IsValid(d.Callsign.Trim().ToUpperInvariant())) is { } bad)
         {
-            Message = Profiles.Count > 1 ? $"Enter a valid callsign for the {bad.Name} profile (Station page)." : "Enter a valid callsign (Station page).";
+            Message = Profiles.Count > 1 ? Loc.F("Enter a valid callsign for the {0} profile (Station page).", bad.Name) : Loc.T("Enter a valid callsign (Station page).");
             SelectedProfile = bad;
             SelectedPage = 0;
             return false;
@@ -1965,9 +2003,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         // profile now in use rather than switching back to the one shown at the start.
         var inUse = chosen.Id == _loadedProfile ? Profiles.FirstOrDefault(d => d.Id == current.Id) ?? chosen : chosen;
         var activeId = inUse.Id;
-        var what = activeId != current.Id ? "the station profile"
-            : !string.Equals(inUse.Callsign.Trim().ToUpperInvariant(), current.Callsign, StringComparison.Ordinal) ? "your callsign"
-            : !string.Equals(inUse.Grid.Trim().ToUpperInvariant(), current.Grid.Trim().ToUpperInvariant(), StringComparison.Ordinal) ? "your grid square"
+        var what = activeId != current.Id ? Loc.T("the station profile")
+            : !string.Equals(inUse.Callsign.Trim().ToUpperInvariant(), current.Callsign, StringComparison.Ordinal) ? Loc.T("your callsign")
+            : !string.Equals(inUse.Grid.Trim().ToUpperInvariant(), current.Grid.Trim().ToUpperInvariant(), StringComparison.Ordinal) ? Loc.T("your grid square")
             : null;
         if (what is not null && ProfileSwitch.Refusal(_host.Session.Snapshot, what) is { } busy)
         {
@@ -2100,6 +2138,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.Appearance.Skin = Skin.Id;
             s.Appearance.Units = Units;
             s.Appearance.Layout = Layout;
+            s.Appearance.Language = Language.Setting;
             if (Zoom != _openedZoom) s.Appearance.Zoom = ZoomPercent(Zoom);
             s.Paths.Jt9 = string.IsNullOrWhiteSpace(Jt9Path) ? null : Jt9Path.Trim();
             s.Paths.HamlibDir = string.IsNullOrWhiteSpace(HamlibDir) ? null : HamlibDir.Trim();

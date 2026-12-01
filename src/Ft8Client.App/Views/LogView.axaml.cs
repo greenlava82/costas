@@ -11,6 +11,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -18,7 +19,7 @@ namespace Ft8Client.App.Views;
 public partial class LogView : UserControl
 {
     /// <summary>"Delete" or "Confirm delete".</summary>
-    public static readonly IValueConverter DeleteText = new FuncValueConverter<bool, string>(b => b ? "Confirm delete" : "Delete");
+    public static readonly IValueConverter DeleteText = new FuncValueConverter<bool, string>(b => b ? Loc.T("Confirm delete") : Loc.T("Delete"));
 
     private static readonly FilePickerFileType Adif = new("ADIF") { Patterns = ["*.adi", "*.adif"] };
 
@@ -28,14 +29,14 @@ public partial class LogView : UserControl
     private async void OnImport(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not LogViewModel vm || TopLevel.GetTopLevel(this)?.StorageProvider is not { } sp) return;
-        var files = await sp.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Import ADIF", FileTypeFilter = [Adif] });
+        var files = await sp.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Loc.T("Import ADIF"), FileTypeFilter = [Adif] });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await vm.ImportAsync(path);
     }
 
     private async void OnExport(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not LogViewModel vm || TopLevel.GetTopLevel(this)?.StorageProvider is not { } sp) return;
-        var file = await sp.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Export ADIF", SuggestedFileName = "log.adi", FileTypeChoices = [Adif] });
+        var file = await sp.SaveFilePickerAsync(new FilePickerSaveOptions { Title = Loc.T("Export ADIF"), SuggestedFileName = "log.adi", FileTypeChoices = [Adif] });
         if (file?.TryGetLocalPath() is { } path) await vm.ExportAsync(path);
     }
 }

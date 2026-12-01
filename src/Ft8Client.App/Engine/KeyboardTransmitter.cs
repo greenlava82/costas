@@ -10,6 +10,7 @@ using Ft8Client.Audio.Backends;
 using Ft8Client.Core;
 using Ft8Client.Core.Time;
 using Ft8Client.Modems;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Engine;
 
@@ -41,7 +42,7 @@ public sealed class KeyboardTransmitter : IDisposable
     public static readonly TimeSpan AudioStall = TimeSpan.FromSeconds(5);
 
     /// <summary>Shown when the audio device stops taking samples during an over.</summary>
-    public const string AudioStallFault = "Audio output stopped taking samples during the over; PTT released. Check the sound card.";
+    public static string AudioStallFault => Loc.T("Audio output stopped taking samples during the over; PTT released. Check the sound card.");
 
     // The transmitter dropped the over without telling us for this long: end it here so the keyboard is not stuck.
     private static readonly TimeSpan OrphanGrace = TimeSpan.FromSeconds(1);
@@ -141,8 +142,10 @@ public sealed class KeyboardTransmitter : IDisposable
         {
             var mod = _mod ?? modulator();
             var bad = Unsendable(mod, text);
-            if (bad.Count > 0) return $"Not sent: this mode cannot send {string.Join(' ', bad.Select(Show))}. Remove {(bad.Count == 1 ? "it" : "them")} and send again.";
-            if (_closing) return "The over is closing; send again once it has ended.";
+            if (bad.Count > 0) return bad.Count == 1
+                ? Loc.F("Not sent: this mode cannot send {0}. Remove it and send again.", string.Join(' ', bad.Select(Show)))
+                : Loc.F("Not sent: this mode cannot send {0}. Remove them and send again.", string.Join(' ', bad.Select(Show)));
+            if (_closing) return Loc.T("The over is closing; send again once it has ended.");
             var normalised = new string([.. text.Select(mod.Normalize)]);
             if (_stream is null)
             {
@@ -161,7 +164,7 @@ public sealed class KeyboardTransmitter : IDisposable
                 {
                     _starting = false;
                 }
-                if (why is null && (_startCut || !_tx.IsStreaming(stream))) why = "The over was stopped before it started.";
+                if (why is null && (_startCut || !_tx.IsStreaming(stream))) why = Loc.T("The over was stopped before it started.");
                 if (why is not null)
                 {
                     _stream = null;

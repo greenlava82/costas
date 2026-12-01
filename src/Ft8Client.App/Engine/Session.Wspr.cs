@@ -16,13 +16,15 @@ using Ft8Client.Core.Time;
 using Ft8Client.Core.Wspr;
 using Ft8Client.Data.Log;
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Engine;
 
 // WSPR (docs/10-wspr.md): 2-minute slots, decoded by wsprd, no contacts. Only receive is here; the beacon is W4.
 public sealed partial class Session
 {
     /// <summary>What a command that belongs to the FT8, FT4 or keyboard modes says in WSPR, and does nothing else.</summary>
-    public const string WsprRefusal = "Not in WSPR mode.";
+    public static string WsprRefusal => Loc.T("Not in WSPR mode.");
 
     private const int MaxWsprHeard = 200;
     private IWsprDecoder? _wsprDecoder;
@@ -30,7 +32,7 @@ public sealed partial class Session
     private readonly List<WsprHeardSpot> _wsprHeard = [];
     private DateTime? _wsprLastSlot;
     private int _wsprLastCount;
-    private string _wsprState = "Waiting for the first slot.";
+    private string _wsprState = Loc.T("Waiting for the first slot.");
 
     /// <summary>
     /// Whether spots heard now are to be uploaded to WSPRnet, asked once per slot. Off unless the uploader sets it
@@ -108,13 +110,13 @@ public sealed partial class Session
             decoder = _wsprDecoder;
             if (decoder is null)
             {
-                _wsprState = "No WSPR decoder (wsprd was not found).";
-                _services[ServiceNames.Decoder] = new ServiceStatus(ServiceHealth.Degraded, "wsprd was not found", _clock.UtcNow);
+                _wsprState = Loc.T("No WSPR decoder (wsprd was not found).");
+                _services[ServiceNames.Decoder] = new ServiceStatus(ServiceHealth.Degraded, Loc.T("wsprd was not found"), _clock.UtcNow);
             }
             else
             {
                 DecodesStarted++;
-                _wsprState = "Decoding.";
+                _wsprState = Loc.T("Decoding.");
                 _decodeTask = Task.Run(() => WsprDecodeAsync(decoder, audio, dial));
             }
         }
@@ -151,17 +153,17 @@ public sealed partial class Session
         lock (_gate)
         {
             _services[ServiceNames.Decoder] = result.Status == DecodeStatus.Ok
-                ? new ServiceStatus(ServiceHealth.Ok, $"{result.Spots.Count} WSPR spots in {result.Elapsed.TotalSeconds:0.0} s", _clock.UtcNow)
+                ? new ServiceStatus(ServiceHealth.Ok, Loc.F("{0} WSPR spots in {1:0.0} s", result.Spots.Count, result.Elapsed.TotalSeconds), _clock.UtcNow)
                 : new ServiceStatus(ServiceHealth.Degraded, result.Message, _clock.UtcNow);
             if (audio.Mode != _config.Mode || HeardBeforeMove(audio.SlotStartUtc))
             {
-                _wsprState = "Slot dropped: the radio moved during it.";
+                _wsprState = Loc.T("Slot dropped: the radio moved during it.");
                 rows = [];
                 call = string.Empty;
             }
             else if (result.Status != DecodeStatus.Ok)
             {
-                _wsprState = result.Message.Length > 0 ? result.Message : "The WSPR decoder failed.";
+                _wsprState = result.Message.Length > 0 ? result.Message : Loc.T("The WSPR decoder failed.");
                 rows = [];
                 call = string.Empty;
             }
@@ -172,7 +174,7 @@ public sealed partial class Session
                 var wanted = WsprUploadWanted();
                 // A hash that did not resolve names nobody, so WSPRnet gets nothing for it.
                 rows = [.. result.Spots.Select(s => WsprSpotRow.From(s, call, DistanceTo(mine, s), wanted && s.HasCall ? WsprUploadState.Pending : WsprUploadState.None))];
-                _wsprState = rows.Count == 0 ? "No WSPR signals heard in the last slot." : $"{rows.Count} heard in the last slot.";
+                _wsprState = rows.Count == 0 ? Loc.T("No WSPR signals heard in the last slot.") : Loc.F("{0} heard in the last slot.", rows.Count);
             }
         }
         if (rows.Count == 0 && call.Length == 0)
@@ -193,7 +195,7 @@ public sealed partial class Session
                 }
                 catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException)
                 {
-                    lock (_gate) _fault = $"Could not store a WSPR spot: {ex.Message}";
+                    lock (_gate) _fault = Loc.F("Could not store a WSPR spot: {0}", ex.Message);
                     continue;
                 }
             }

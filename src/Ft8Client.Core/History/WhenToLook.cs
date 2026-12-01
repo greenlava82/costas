@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using Ft8Client.Core.Bands;
 
@@ -33,21 +34,23 @@ public static class WhenToLook
         string body;
         if (h.Times == 1)
         {
-            body = $"Heard once, on {BandPlan.Display(h.LastBand)} at {h.LastHeardUtc.ToString("HH:mm", CultureInfo.InvariantCulture)} UTC {Day(h.LastHeardUtc, nowUtc, "on ")}.";
+            var (day, isDate) = Day(h.LastHeardUtc, nowUtc);
+            var (band, at) = (BandPlan.Display(h.LastBand), h.LastHeardUtc.ToString("HH:mm", CultureInfo.InvariantCulture));
+            body = isDate ? Loc.F("Heard once, on {0} at {1} UTC on {2}.", band, at, day) : Loc.F("Heard once, on {0} at {1} UTC {2}.", band, at, day);
         }
         else
         {
             var (band, bandAlways) = BandPhrase(h);
             var window = Window(h.ByHour, h.Times);
             string pattern;
-            if (bandAlways && window is { Always: true } w0) pattern = $"always on {band} between {Hour(w0.Start)} and {Hour(w0.Start + w0.Hours)} UTC";
+            if (bandAlways && window is { Always: true } w0) pattern = Loc.F("always on {0} between {1} and {2} UTC", band, Hour(w0.Start), Hour(w0.Start + w0.Hours));
             else
             {
-                var bandText = bandAlways ? $"always on {band}" : band;
-                var timeText = window is { } w ? $"{(w.Always ? "always" : "usually")} {Hour(w.Start)}–{Hour(w.Start + w.Hours)} UTC" : "at different times of day";
+                var bandText = bandAlways ? Loc.F("always on {0}", band) : band;
+                var timeText = window is { } w ? Loc.F("{0} {1}–{2} UTC", (w.Always ? Loc.T("always") : Loc.T("usually")), Hour(w.Start), Hour(w.Start + w.Hours)) : Loc.T("at different times of day");
                 pattern = $"{bandText}, {timeText}";
             }
-            body = $"Heard {h.Times} times, {pattern}, last heard {Day(h.LastHeardUtc, nowUtc, string.Empty)}.";
+            body = Loc.F("Heard {0} times, {1}, last heard {2}.", h.Times, pattern, Day(h.LastHeardUtc, nowUtc).Text);
         }
         return entityName is null ? body : $"{entityName}: {char.ToLowerInvariant(body[0])}{body[1..]}";
     }
@@ -87,17 +90,16 @@ public static class WhenToLook
         var (top, n) = (ranked[0].Key, ranked[0].Value);
         var shown = BandPlan.Display(top);
         if (n >= h.Times) return (shown, true);
-        if (n >= MostlyShare * h.Times) return ($"mostly on {shown}", false);
-        return ($"on several bands, most often {shown}", false);
+        if (n >= MostlyShare * h.Times) return (Loc.F("mostly on {0}", shown), false);
+        return (Loc.F("on several bands, most often {0}", shown), false);
     }
 
     private static string Hour(int h) => $"{h % 24:00}:00";
 
-    private static string Day(DateTime utc, DateTime nowUtc, string on)
+    private static (string Text, bool IsDate) Day(DateTime utc, DateTime nowUtc)
     {
-        if (utc.Date == nowUtc.Date) return "today";
-        if (utc.Date == nowUtc.Date.AddDays(-1)) return "yesterday";
-        var format = utc.Year == nowUtc.Year ? "d MMM" : "d MMM yyyy";
-        return on + utc.ToString(format, CultureInfo.InvariantCulture);
+        if (utc.Date == nowUtc.Date) return (Loc.T("today"), false);
+        if (utc.Date == nowUtc.Date.AddDays(-1)) return (Loc.T("yesterday"), false);
+        return (Loc.Date(utc, utc.Year == nowUtc.Year ? "d MMM" : "d MMM yyyy"), true);
     }
 }

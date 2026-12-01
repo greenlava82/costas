@@ -18,6 +18,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Settings;
 using Ft8Client.Integrations.ReverseBeacon;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -91,15 +92,15 @@ public sealed class ReverseBeaconService : IAsyncDisposable
             _myCall = on;
             if (on.Length == 0)
             {
-                _session.SetService(ServiceNames.Rbn, ServiceStatus.Off("Reverse Beacon Network off"));
+                _session.SetService(ServiceNames.Rbn, ServiceStatus.Off(Loc.T("Reverse Beacon Network off")));
                 return;
             }
             LoadStored();
-            _session.SetService(ServiceNames.Rbn, new ServiceStatus(ServiceHealth.Degraded, "Connecting", _clock.UtcNow));
+            _session.SetService(ServiceNames.Rbn, new ServiceStatus(ServiceHealth.Degraded, Loc.T("Connecting"), _clock.UtcNow));
             foreach (var port in new[] { RbnFeedClient.DigitalPort, RbnFeedClient.CwRttyPort })
             {
                 var feed = _newFeed(port);
-                _status[port] = new ServiceStatus(ServiceHealth.Degraded, "Connecting", _clock.UtcNow);
+                _status[port] = new ServiceStatus(ServiceHealth.Degraded, Loc.T("Connecting"), _clock.UtcNow);
                 feed.Spot += OnSpot;
                 feed.StatusChanged += st => OnStatus(feed, port, st);
                 lock (_feeds) _feeds.Add(feed);
@@ -140,9 +141,9 @@ public sealed class ReverseBeaconService : IAsyncDisposable
         var now = _clock.UtcNow;
         _session.SetService(ServiceNames.Rbn, up switch
         {
-            2 => new ServiceStatus(ServiceHealth.Ok, "Connected", now),
-            1 when digital?.Health != ServiceHealth.Ok => new ServiceStatus(ServiceHealth.Ok, $"RTTY spots connected; FT8/FT4 spots: {digital?.Message}", now),
-            1 => new ServiceStatus(ServiceHealth.Ok, $"FT8/FT4 spots connected; RTTY spots: {cwRtty?.Message}", now),
+            2 => new ServiceStatus(ServiceHealth.Ok, Loc.T("Connected"), now),
+            1 when digital?.Health != ServiceHealth.Ok => new ServiceStatus(ServiceHealth.Ok, Loc.F("RTTY spots connected; FT8/FT4 spots: {0}", digital?.Message), now),
+            1 => new ServiceStatus(ServiceHealth.Ok, Loc.F("FT8/FT4 spots connected; RTTY spots: {0}", cwRtty?.Message), now),
             _ => st,
         });
     }

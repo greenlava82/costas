@@ -14,6 +14,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -146,7 +147,7 @@ public static class ResizableColumns
                 ZIndex = 1,
                 Tag = left,
             };
-            ToolTip.SetTip(grip, "Drag to move this edge: the column on one side grows, the other shrinks. Double-click to put both back.");
+            ToolTip.SetTip(grip, Loc.T("Drag to move this edge: the column on one side grows, the other shrinks. Double-click to put both back."));
             Grid.SetColumn(grip, i);
             Grid.SetRowSpan(grip, Math.Max(1, grid.RowDefinitions.Count));
             // A column auto-size widened is dragged from the width on screen, not the narrower one stored.

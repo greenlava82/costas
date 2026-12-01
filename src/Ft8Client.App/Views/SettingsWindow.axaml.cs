@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Localization;
 using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
@@ -52,7 +53,7 @@ public partial class SettingsWindow : Window
     }
 
     private TabItem? Page(string header) =>
-        Pages.Items.OfType<TabItem>().FirstOrDefault(t => string.Equals(t.Header as string, header, StringComparison.Ordinal));
+        Pages.Items.OfType<TabItem>().FirstOrDefault(t => string.Equals(t.Header as string, Loc.T(header), StringComparison.Ordinal));
 
     private void BuildNav()
     {
@@ -67,7 +68,7 @@ public partial class SettingsWindow : Window
         {
             var items = pages.Select(Page).Where(t => t is { IsVisible: true }).ToList();
             if (items.Count == 0) continue;
-            Nav.Children.Add(new TextBlock { Text = group, Classes = { "navgroup" } });
+            Nav.Children.Add(new TextBlock { Text = Loc.T(group), Classes = { "navgroup" } });
             foreach (var t in items) Nav.Children.Add(NavButton((string)t!.Header!, null, t, null));
         }
     }
@@ -77,7 +78,7 @@ public partial class SettingsWindow : Window
         var hits = _index.Where(e => e.Page.IsVisible && e.Matches(query)).Take(40).ToList();
         if (hits.Count == 0)
         {
-            Nav.Children.Add(new TextBlock { Text = "Nothing matches.", Classes = { "navdetail" }, Margin = new(14, 10, 0, 0) });
+            Nav.Children.Add(new TextBlock { Text = Loc.T("Nothing matches."), Classes = { "navdetail" }, Margin = new(14, 10, 0, 0) });
             return;
         }
         foreach (var h in hits) Nav.Children.Add(NavButton(h.Display(query), h.PageTitle, h.Page, h.Target));

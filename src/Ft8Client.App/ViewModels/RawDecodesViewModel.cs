@@ -14,6 +14,7 @@ using Ft8Client.Core;
 using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Integrations.Wsjtx;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -58,7 +59,7 @@ public sealed partial class RawDecodesViewModel(Action<string> call) : Observabl
     /// <summary>The show choices as chips with counts.</summary>
     public IReadOnlyList<ShowOptionViewModel> ShowOptions { get; } =
     [
-        new(ShowAll, "All"), new(ShowCq, "CQs"), new(ShowMine, "To or from me"), new(ShowNeeded, "New for me"),
+        new(ShowAll, Loc.T("All")), new(ShowCq, "CQs"), new(ShowMine, Loc.T("To or from me")), new(ShowNeeded, Loc.T("New for me")),
     ];
 
     /// <summary>Chip click.</summary>
@@ -167,7 +168,7 @@ public sealed partial class RawDecodesViewModel(Action<string> call) : Observabl
     {
         foreach (var l in _all) _cleared.Add(l);
         Cleared = _cleared.Count > 0;
-        ClearedAt = Cleared ? $"Cleared at {utcNow:HHmmss} UTC" : string.Empty;
+        ClearedAt = Cleared ? Loc.F("Cleared at {0:HHmmss} UTC", utcNow) : string.Empty;
         ScrolledAway = false;
         Rebuild();
     }
@@ -269,7 +270,7 @@ public sealed partial class RawDecodesViewModel(Action<string> call) : Observabl
         }
         for (var i = 0; i < ShowOptions.Count; i++) ShowOptions[i].Update(counts[i], ShowChoices[i] == Show);
         Filtered = f.Length > 0 || Show != ShowAll;
-        Count = Filtered ? $"{shown:N0} of {total:N0} lines" : string.Empty;
+        Count = Filtered ? Loc.F("{0:N0} of {1:N0} lines", shown, total) : string.Empty;
         if (!ScrolledAway) ScrollToNewest?.Invoke();
     }
 

@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Services;
 
 /// <summary>
@@ -39,5 +41,5 @@ public sealed class UnexpectedErrorPolicy
 
     /// <summary>The line shown to the operator.</summary>
     public static string Describe(Exception ex) =>
-        $"Something went wrong: {ex.Message} Transmit is stopped as a precaution. Details are in the log (☰ › Diagnostics).";
+        Loc.F("Something went wrong: {0} Transmit is stopped as a precaution. Details are in the log (☰ › Diagnostics).", ex.Message);
 }

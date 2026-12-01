@@ -10,6 +10,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -148,8 +149,8 @@ public sealed partial class MiniViewModel : ObservableObject
         var callers = _operate.WaitingRows.Count;
         HasCallers = callers > 0;
         CountKind = HasCallers ? TextKind.Caution : TextKind.Secondary;
-        CountText = callers > 0 ? $"{callers} calling you"
-            : _operate.Line.Count > 0 ? string.Create(CultureInfo.InvariantCulture, $"{_operate.Line.Count} in line")
+        CountText = callers > 0 ? Loc.F("{0} calling you", callers)
+            : _operate.Line.Count > 0 ? Loc.F("{0} in line", _operate.Line.Count)
             : string.Empty;
 
         var keyboard = _operate.Keyboard;

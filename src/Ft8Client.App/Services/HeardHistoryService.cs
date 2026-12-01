@@ -11,6 +11,7 @@ using Ft8Client.Core.History;
 using Ft8Client.Core.Time;
 using Ft8Client.Data.Journal;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -95,7 +96,7 @@ public sealed class HeardHistoryService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Error = "Could not read the decode journal: " + ex.Message;
+            Error = Loc.T("Could not read the decode journal: ") + ex.Message;
             ReadUtc = _clock.UtcNow;
             Log.Warning(ex, "Could not read the decode journal");
         }

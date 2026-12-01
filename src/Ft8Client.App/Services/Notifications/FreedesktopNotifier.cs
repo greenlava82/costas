@@ -9,6 +9,7 @@
 using Ft8Client.Core.Notifications;
 using Serilog;
 using Tmds.DBus.Protocol;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services.Notifications;
 
@@ -37,7 +38,7 @@ public sealed class FreedesktopNotifier : IDesktopNotifier
     public FreedesktopNotifier(string? iconPath) => _icon = iconPath ?? "costas";
 
     /// <inheritdoc />
-    public string Name => "Desktop notifications (D-Bus)";
+    public string Name => Loc.T("Desktop notifications (D-Bus)");
 
     /// <inheritdoc />
     public event Action<string>? Activated;
@@ -113,7 +114,7 @@ public sealed class FreedesktopNotifier : IDesktopNotifier
         w.WriteString(_icon);
         w.WriteString(n.Title);
         w.WriteString(Escape(n.Body));
-        w.WriteArray(new[] { "default", "Show in Costas" });
+        w.WriteArray(new[] { "default", Loc.T("Show in Costas") });
         var hints = w.WriteDictionaryStart();
         w.WriteDictionaryEntryStart();
         w.WriteString("desktop-entry");

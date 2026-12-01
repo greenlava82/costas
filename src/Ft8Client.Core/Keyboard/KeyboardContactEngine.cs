@@ -5,6 +5,7 @@
 // GNU General Public License as published by the Free Software Foundation, either version 3 of the
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -147,9 +148,9 @@ public sealed partial class KeyboardContactEngine
         CallingCq = false;
         Begin(call, offsetHz, ContactFlow.AnswerCq);
         _steps[0] = new Step(false, "Their CQ", theirText ?? "CQ", StepState.Done, utc, 0);
-        _steps[1] = new Step(true, "Answer", "Answer", StepState.Now, null, Macro.AnswerKey);
-        _steps[2] = new Step(false, "Their exchange", "Their exchange", StepState.Upcoming, null, 0);
-        _steps[3] = new Step(true, "Exchange", "Exchange", StepState.Upcoming, null, Macro.ExchangeKey);
+        _steps[1] = new Step(true, "Answer", Loc.T("Answer"), StepState.Now, null, Macro.AnswerKey);
+        _steps[2] = new Step(false, "Their exchange", Loc.T("Their exchange"), StepState.Upcoming, null, 0);
+        _steps[3] = new Step(true, "Exchange", Loc.T("Exchange"), StepState.Upcoming, null, Macro.ExchangeKey);
         _steps[4] = new Step(false, "73", "73", StepState.Upcoming, null, 0);
         if (grid is not null) _received = _received with { Grid = grid };
     }
@@ -202,10 +203,10 @@ public sealed partial class KeyboardContactEngine
                 var timeOn = cq ? _timeOn ?? utc : utc;
                 Begin(sender!, offsetHz, ContactFlow.CalledCq);
                 _timeOn = timeOn;
-                _steps[0] = new Step(true, "CQ", cq ? "CQ" : "Tail-ender", StepState.Done, timeOn, Macro.CqKey);
+                _steps[0] = new Step(true, "CQ", cq ? "CQ" : Loc.T("Tail-ender"), StepState.Done, timeOn, Macro.CqKey);
                 _steps[1] = new Step(false, "Their call", upper.Trim(), StepState.Done, utc, 0);
-                _steps[2] = new Step(true, "Exchange", "Exchange", StepState.Now, null, Macro.ExchangeKey);
-                _steps[3] = new Step(false, "Their exchange", "Their exchange", StepState.Upcoming, null, 0);
+                _steps[2] = new Step(true, "Exchange", Loc.T("Exchange"), StepState.Now, null, Macro.ExchangeKey);
+                _steps[3] = new Step(false, "Their exchange", Loc.T("Their exchange"), StepState.Upcoming, null, 0);
                 _steps[4] = new Step(true, "73", "73", StepState.Upcoming, null, Macro.SignOffKey);
                 CallingCq = false;
                 Append(upper);
@@ -299,10 +300,10 @@ public sealed partial class KeyboardContactEngine
         var rx = Received;
         var status = _outcome switch
         {
-            ContactOutcome.Logged => $"Logged {_partner}.",
-            ContactOutcome.Watchdog => "Stopped by watchdog.",
+            ContactOutcome.Logged => Loc.F("Logged {0}.", _partner),
+            ContactOutcome.Watchdog => Loc.T("Stopped by watchdog."),
             ContactOutcome.Abandoned => "Abandoned.",
-            _ => NextMacro is { } k ? $"In contact with {_partner}. Enter sends {Label(k)}." : $"Waiting for {_partner}.",
+            _ => NextMacro is { } k ? Loc.F("In contact with {0}. Enter sends {1}.", _partner, Label(k)) : Loc.F("Waiting for {0}.", _partner),
         };
         return new ContactView(_partner, rx.Grid, _flow, _outcome, _reportSent ? ReportToSend : null, rx.Rst, [.. _steps.Select(s => s.ToView())],
             _logged, !_logged && _outcome != ContactOutcome.Abandoned && rx.Rst is not null, status);

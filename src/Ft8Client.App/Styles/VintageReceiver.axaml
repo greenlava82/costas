@@ -1,4 +1,5 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels" xmlns:v="using:Ft8Client.App.Views">
   <Styles.Resources>
     <DataTemplate x:Key="InstrumentFaceTemplate" x:DataType="vm:MainViewModel">
@@ -7,7 +8,7 @@
         <Grid ColumnDefinitions="170,*,190,94" ColumnSpacing="24">
           <StackPanel VerticalAlignment="Center" Spacing="4">
             <TextBlock Text="Costas" FontFamily="Georgia, Liberation Serif, DejaVu Serif" FontSize="32" FontStyle="Italic" Foreground="#F1D4A0" />
-            <TextBlock Text="SHORTWAVE STATION" FontSize="9" LetterSpacing="2" Foreground="#C7A46B" />
+            <TextBlock Text="{l:Tr 'SHORTWAVE STATION'}" FontSize="9" LetterSpacing="2" Foreground="#C7A46B" />
             <TextBlock Text="{Binding SelectedMode}" FontFamily="{StaticResource MessageFont}" FontSize="11" Foreground="#E1C99E" Margin="0,8,0,0" />
           </StackPanel>
           <Border Grid.Column="1" BorderBrush="#B38D4F" BorderThickness="2" CornerRadius="10" Padding="16,7">
@@ -15,7 +16,7 @@
             <StackPanel Spacing="0">
               <TextBlock Text="D I A L   F R E Q U E N C Y" Foreground="#77512B" FontSize="9" HorizontalAlignment="Center" />
               <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                <Button Classes="instrument-dial" IsEnabled="{Binding CanChangeBand}" ToolTip.Tip="Edit dial frequency" AutomationProperties.Name="Dial frequency" HorizontalAlignment="Center">
+                <Button Classes="instrument-dial" IsEnabled="{Binding CanChangeBand}" ToolTip.Tip="{l:Tr 'Edit dial frequency'}" AutomationProperties.Name="{l:Tr 'Dial frequency'}" HorizontalAlignment="Center">
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <TextBlock Text="{Binding Frequency}" Foreground="#573817" FontSize="36" FontFamily="{StaticResource MessageFont}" />
                     <TextBlock Text="MHz" Foreground="#77512B" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,7" />
@@ -28,12 +29,12 @@
             </StackPanel>
           </Border>
           <Border Grid.Column="2" Background="#EFE0BA" BorderBrush="#9D7E4B" BorderThickness="2" CornerRadius="26,26,5,5" Padding="12,3">
-            <StackPanel><v:SlotMeter Value="{Binding SlotProgress}" Analog="True" Height="51" MeterBrush="#5C3918" TrackBrush="#947A50" AutomationProperties.Name="Slot progress" />
+            <StackPanel><v:SlotMeter Value="{Binding SlotProgress}" Analog="True" Height="51" MeterBrush="#5C3918" TrackBrush="#947A50" AutomationProperties.Name="{l:Tr 'Slot progress'}" />
               <DockPanel Margin="0,3,0,0"><TextBlock Text="SLOT" FontFamily="Georgia, Liberation Serif, DejaVu Serif" FontSize="11" FontWeight="Bold" Foreground="#70512A" /><TextBlock Text="{Binding SlotRemaining}" FontSize="10" HorizontalAlignment="Right" Foreground="#70512A" /></DockPanel>
               <TextBlock Classes="instrument-phase" Classes.transmitting="{Binding Transmitting}" Text="{Binding SlotLabel}" FontSize="10" HorizontalAlignment="Center" />
             </StackPanel>
           </Border>
-          <Button Grid.Column="3" Classes="instrument-dial tuning-knob" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding CanChangeBand}" Width="80" Height="80" CornerRadius="40" BorderBrush="#BE985B" BorderThickness="2" ToolTip.Tip="Open the dial frequency editor" AutomationProperties.Name="Edit dial frequency">
+          <Button Grid.Column="3" Classes="instrument-dial tuning-knob" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding CanChangeBand}" Width="80" Height="80" CornerRadius="40" BorderBrush="#BE985B" BorderThickness="2" ToolTip.Tip="{l:Tr 'Open the dial frequency editor'}" AutomationProperties.Name="{l:Tr 'Edit dial frequency'}">
             <Button.Background><RadialGradientBrush Center="35%,30%" RadiusX="80%" RadiusY="80%"><GradientStop Color="#6A5540" Offset="0" /><GradientStop Color="#30251B" Offset="0.7" /><GradientStop Color="#160F0A" Offset="1" /></RadialGradientBrush></Button.Background>
             <StackPanel Spacing="12"><Border Width="3" Height="12" Background="#ECD6A9" /><TextBlock Text="DIAL" Foreground="#E2C58E" FontSize="10" FontFamily="Georgia, Liberation Serif, DejaVu Serif" /></StackPanel>
           </Button>

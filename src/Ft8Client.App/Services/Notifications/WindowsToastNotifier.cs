@@ -14,6 +14,7 @@ using Ft8Client.App.Services.Notifications.WinRt;
 using Ft8Client.Core.Notifications;
 using Microsoft.Win32;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services.Notifications;
 
@@ -56,7 +57,7 @@ public sealed class WindowsToastNotifier : IDesktopNotifier
     }
 
     /// <inheritdoc />
-    public string Name => $"Windows notifications ({_appId})";
+    public string Name => Loc.F("Windows notifications ({0})", _appId);
 
     /// <inheritdoc />
     public event Action<string>? Activated;

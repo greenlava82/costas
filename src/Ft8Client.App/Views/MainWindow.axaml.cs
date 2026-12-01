@@ -15,6 +15,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Ft8Client.App.Services;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -145,7 +146,7 @@ public partial class MainWindow : Window
                 _waterfallWindow?.View.Clear();
                 _waterfallBand = $"{snapshot.Band}/{snapshot.Mode}";
                 _waterfallPump = pump;
-                if (_waterfallWindow is { } ww) ww.Title = $"Costas waterfall · {snapshot.Band} {snapshot.Mode.ToString().ToUpperInvariant()}";
+                if (_waterfallWindow is { } ww) ww.Title = Loc.F("Costas waterfall · {0} {1}", snapshot.Band, snapshot.Mode.ToString().ToUpperInvariant());
                 // PSK and RTTY keep a waterfall height of their own (owner pick 2026-11-27): switching between them and
                 // FT8 or FT4 brings back that kind's height.
                 var keyboard = !Core.ModeInfo.IsSlotted(snapshot.Mode);
@@ -391,7 +392,7 @@ public partial class MainWindow : Window
             Escape = vm.Escape,
             Width = Math.Max(420, w.WaterfallWindowWidth),
             Height = Math.Max(120, w.WaterfallWindowHeight),
-            Title = $"Costas waterfall · {vm.Host.Session.Snapshot.Band} {vm.Host.Session.Snapshot.Mode.ToString().ToUpperInvariant()}",
+            Title = Loc.F("Costas waterfall · {0} {1}", vm.Host.Session.Snapshot.Band, vm.Host.Session.Snapshot.Mode.ToString().ToUpperInvariant()),
         };
         if (w is { WaterfallX: { } x, WaterfallY: { } y } && OnSomeScreen(new PixelPoint(x, y))) window.Position = new PixelPoint(x, y);
         else window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -541,9 +542,9 @@ public partial class MainWindow : Window
         if (StorageProvider is not { } sp) return;
         var file = await sp.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
         {
-            Title = "Export Cabrillo",
+            Title = Loc.T("Export Cabrillo"),
             SuggestedFileName = name,
-            FileTypeChoices = [new Avalonia.Platform.Storage.FilePickerFileType("Cabrillo log") { Patterns = ["*.log", "*.cbr"] }],
+            FileTypeChoices = [new Avalonia.Platform.Storage.FilePickerFileType(Loc.T("Cabrillo log")) { Patterns = ["*.log", "*.cbr"] }],
         });
         if (file is null) return;
         // A file that cannot be written (read-only, full disk, removed drive) is reported on the status line. Left to the
@@ -558,7 +559,7 @@ public partial class MainWindow : Window
         catch (Exception e) when (LogViewModel.IsFileError(e))
         {
             Serilog.Log.Warning(e, "Cabrillo export to {File} failed", file.Name);
-            vm.StatusText = $"Could not save the Cabrillo log {file.Name}: {e.Message}";
+            vm.StatusText = Loc.F("Could not save the Cabrillo log {0}: {1}", file.Name, e.Message);
             vm.StatusKind = TextKind.Caution;
             return;
         }

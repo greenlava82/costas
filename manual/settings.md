@@ -551,6 +551,14 @@ See [Operating from a phone](phone.md).
   (never past the edge of the screen). The main window keeps the size you gave it, so zoomed in it holds less and may
   switch to the [compact Operate layout](operate.md#big-and-small-windows). Menus, drop-down lists and tooltips stay
   at their normal size. Windows' own display scaling (Settings › Display › Scale) still applies on top.
+- **Language**: **Same as this computer** (the default) follows the language Windows or Linux is set to, falling back
+  to English when Costas has no translation for it. You can also pick **English**, **Deutsch** (German),
+  **Nederlands** (Dutch) or **Español** (Spanish). Costas switches language the next time it starts. The German,
+  Dutch and Spanish texts are machine translations that a native speaker has not checked yet; if a word is wrong or
+  reads oddly, tell us with **☰ › Report a problem…**. Some things always stay in English: everything that goes out
+  over the air (CQ, reports, macros and typed PSK/RTTY text), the log and the files Costas writes (ADIF, Cabrillo,
+  ALL.TXT), country names from the DXCC country file, the phone remote page, Diagnostics, and the technical error
+  messages that connections such as QRZ, LoTW or the radio pass on.
 
 ## Updates
 

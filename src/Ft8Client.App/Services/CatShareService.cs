@@ -12,6 +12,8 @@ using Ft8Client.Rig;
 using Ft8Client.Rig.Share;
 using Serilog;
 
+using Ft8Client.App.Localization;
+
 namespace Ft8Client.App.Services;
 
 /// <summary>
@@ -62,13 +64,13 @@ public sealed class CatShareService : IAsyncDisposable
         get
         {
             if (_problem is not null) return _problem;
-            if (_server is not { } server || _running is not { } r) return "Off.";
-            var where = r.Lan ? "this computer and your local network" : "this computer only";
+            if (_server is not { } server || _running is not { } r) return Loc.T("Off.");
+            var where = r.Lan ? Loc.T("this computer and your local network") : Loc.T("this computer only");
             if ((_rig() as RigctldRig)?.ListenPort is null)
-                return $"Port {server.Port} is open ({where}), but there is nothing to share yet: Costas is not controlling a radio through Hamlib right now.";
+                return Loc.F("Port {0} is open ({1}), but there is nothing to share yet: Costas is not controlling a radio through Hamlib right now.", server.Port, where);
             var n = server.Clients;
-            var who = n switch { 0 => "No programs connected.", 1 => "1 program connected.", _ => $"{n} programs connected." };
-            return $"Sharing on port {server.Port} ({where}). {who}";
+            var who = n switch { 0 => Loc.T("No programs connected."), 1 => Loc.T("1 program connected."), _ => Loc.F("{0} programs connected.", n) };
+            return Loc.F("Sharing on port {0} ({1}). {2}", server.Port, where, who);
         }
     }
 
@@ -113,8 +115,8 @@ public sealed class CatShareService : IAsyncDisposable
                 {
                     await server.DisposeAsync().ConfigureAwait(false);
                     _problem = ex.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied
-                        ? $"Port {port} is already in use by another program (another rigctld, or a second copy of Costas). Choose another port, or close that program."
-                        : $"Could not open port {port}: {ex.Message}";
+                        ? Loc.F("Port {0} is already in use by another program (another rigctld, or a second copy of Costas). Choose another port, or close that program.", port)
+                        : Loc.F("Could not open port {0}: {1}", port, ex.Message);
                     Log.Warning("Radio sharing could not open port {Port}: {Error}", port, ex.Message);
                 }
             }

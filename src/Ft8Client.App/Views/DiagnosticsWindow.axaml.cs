@@ -11,6 +11,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Localization;
 using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
@@ -52,12 +53,12 @@ public partial class DiagnosticsWindow : Window
         try
         {
             await clipboard.SetTextAsync(vm.CatLog.Text);
-            vm.Message = "CAT log copied.";
+            vm.Message = Loc.T("CAT log copied.");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Serilog.Log.Warning(ex, "Copying the CAT log to the clipboard failed");
-            vm.Message = $"Could not copy: {ex.Message} Try again in a moment.";
+            vm.Message = Loc.F("Could not copy: {0} Try again in a moment.", ex.Message);
         }
     }
 }

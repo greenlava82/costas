@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Ft8Client.Core.Contacts;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Engine;
 
@@ -23,25 +24,27 @@ public static class ProfileSwitch
     /// </summary>
     public static string? Busy(SessionSnapshot s)
     {
-        var why = s.Transmitting || s.KeyboardTx.Active ? "while transmitting"
-            : s.Contact is { Outcome: ContactOutcome.InProgress } c ? $"during the contact with {c.DxCall}"
-            : s.CallingCq ? "while calling CQ"
-            : s.AutoCall ? "while Auto-call is on"
+        var why = s.Transmitting || s.KeyboardTx.Active ? Loc.T("while transmitting")
+            : s.Contact is { Outcome: ContactOutcome.InProgress } c ? Loc.F("during the contact with {0}", c.DxCall)
+            : s.CallingCq ? Loc.T("while calling CQ")
+            : s.AutoCall ? Loc.T("while Auto-call is on")
             : null;
         if (why is null) return null;
-        return s.MyCall.Length > 0 ? $"{why} as {s.MyCall}" : why;
+        return s.MyCall.Length > 0 ? Loc.F("{0} as {1}", why, s.MyCall) : why;
     }
 
     /// <summary>
     /// Why <paramref name="what"/> (the station profile, or the callsign or grid of the one in use: all change what goes out)
     /// cannot change now, or null when it can. Worded for Settings.
     /// </summary>
-    public static string? Refusal(SessionSnapshot s, string what = "the station profile") =>
-        Busy(s) is { } busy ? $"Nothing was saved: {what} cannot change {busy}. Try again when the station is idle." : null;
+    public static string? Refusal(SessionSnapshot s, string? what = null) =>
+        Busy(s) is { } busy
+            ? Loc.F("Nothing was saved: {0} cannot change {1}. Try again when the station is idle.", what ?? Loc.T("the station profile"), busy)
+            : null;
 
     /// <summary>Why the desk's profile menu cannot switch profiles now, or null when it can.</summary>
     public static string? DeskRefusal(SessionSnapshot s) =>
-        Busy(s) is { } busy ? $"The station profile cannot change {busy}. Try again when the station is idle." : null;
+        Busy(s) is { } busy ? Loc.F("The station profile cannot change {0}. Try again when the station is idle.", busy) : null;
 
     /// <summary>
     /// Why a remote user's command cannot switch to their own profile <paramref name="profileName"/> now, or null when it
@@ -49,6 +52,6 @@ public static class ProfileSwitch
     /// </summary>
     public static string? RemoteRefusal(SessionSnapshot s, string profileName) =>
         Busy(s) is { } busy
-            ? $"Not done: the station is busy {busy}, so it cannot switch to your {profileName} profile yet. Try again when the station is idle."
+            ? Loc.F("Not done: the station is busy {0}, so it cannot switch to your {1} profile yet. Try again when the station is idle.", busy, profileName)
             : null;
 }

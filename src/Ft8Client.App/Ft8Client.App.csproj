@@ -25,6 +25,8 @@
     <None Include="Assets\Fonts\OFL-*.txt" Link="licenses\fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The icon desktop notifications show (a file: Windows' AppUserModelId registration and D-Bus both take a path). -->
     <None Include="Assets\costas-256.png" Link="costas.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The app's text in other languages: English text to translated text, one file per language. -->
+    <EmbeddedResource Include="Localization\*.json" LogicalName="Ft8Client.App.Localization.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Remote\index.html" LogicalName="Ft8Client.App.Remote.index.html" />
     <!-- Home-screen app: the manifest and icons (drawn by scripts/make-icon.py). -->
     <EmbeddedResource Include="Remote\manifest.webmanifest" LogicalName="Ft8Client.App.Remote.manifest.webmanifest" />

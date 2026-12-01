@@ -16,6 +16,7 @@ using Ft8Client.Core.Time;
 using Ft8Client.Core.Transmit;
 using Ft8Client.Core.Wspr;
 using Ft8Client.Rig;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Engine;
 
@@ -148,14 +149,14 @@ public sealed class Transmitter
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(guard);
         if (DisabledReason is not null) return Refuse("disabled", DisabledReason);
-        if (!guard.AudioReady || _output is null) return Refuse("no_audio", "No audio output device is open; transmitting is disabled.");
+        if (!guard.AudioReady || _output is null) return Refuse("no_audio", Loc.T("No audio output device is open; transmitting is disabled."));
         if (SilencedText() is { } silent) return Refuse("output_muted", silent);
-        if (guard.RigFault is not null) return Refuse("radio_fault", $"Radio fault: {guard.RigFault}");
+        if (guard.RigFault is not null) return Refuse("radio_fault", Loc.F("Radio fault: {0}", guard.RigFault));
         if (!_frequencies.TransmitAllowed(guard.Band, mode, guard.DialHz, offsetHz, widthHz, out var bandWhy)) return Refuse("band_edge", bandWhy);
         long epoch;
         lock (_gate)
         {
-            if (_ptt || _current is not null || _next is not null || _stream is not null) return "Already transmitting.";
+            if (_ptt || _current is not null || _next is not null || _stream is not null) return Loc.T("Already transmitting.");
             epoch = _haltEpoch;
             _stream = stream;
             _streamPlaying = false;
@@ -171,7 +172,7 @@ public sealed class Transmitter
         if (ptt.IsCompletedSuccessfully && ptt.Result is { } failed) return failed;
         lock (_gate)
         {
-            if (!ReferenceEquals(_stream, stream)) return "The over was stopped before it started.";
+            if (!ReferenceEquals(_stream, stream)) return Loc.T("The over was stopped before it started.");
         }
         return null;
     }
@@ -288,7 +289,7 @@ public sealed class Transmitter
         var enc = FtxEncoder.Encode(plan.Message, mode);
         if (!enc.Ok)
         {
-            refusal = Refuse("message", $"Not sent: \"{plan.Message}\". {enc.Error}");
+            refusal = Refuse("message", Loc.F("Not sent: \"{0}\". {1}", plan.Message, enc.Error));
             return null;
         }
         var samples = GfskSynth.Render(enc.Tones, mode, offsetHz, _output.SampleRate, Math.Pow(10, GainDb / 20));
@@ -308,10 +309,10 @@ public sealed class Transmitter
     // device, a dead or muted output, a radio fault, the clock, and the band edge with the licence (over widthHz, or the mode's width).
     private string? GuardRefusal(TxGuardInput guard, Mode mode, int offsetHz, int? widthHz) =>
         DisabledReason is { } disabled ? Refuse("disabled", disabled)
-        : !guard.AudioReady || _output is null ? Refuse("no_audio", "No audio output device is open; transmitting is disabled.")
+        : !guard.AudioReady || _output is null ? Refuse("no_audio", Loc.T("No audio output device is open; transmitting is disabled."))
         : _outputFault is { } dead ? Refuse("output_dead", OutputDeadText(dead))
         : SilencedText() is { } silent ? Refuse("output_muted", silent)
-        : guard.RigFault is not null ? Refuse("radio_fault", $"Radio fault: {guard.RigFault}")
+        : guard.RigFault is not null ? Refuse("radio_fault", Loc.F("Radio fault: {0}", guard.RigFault))
         : !ClockEstimate.TransmitAllowed(guard.ClockOffsetSeconds, guard.ClockBlockSeconds, out var clockWhy) ? Refuse("clock", clockWhy)
         : !_frequencies.TransmitAllowed(guard.Band, mode, guard.DialHz, offsetHz, widthHz, out var bandWhy) ? Refuse("band_edge", bandWhy)
         : null;
@@ -493,7 +494,7 @@ public sealed class Transmitter
         }
         if (unanswered)
         {
-            _ = AbortAsync($"Not sent: the radio did not answer the transmit command within {PttConfirmLimit.TotalSeconds:0} s.");
+            _ = AbortAsync(Loc.F("Not sent: the radio did not answer the transmit command within {0:0} s.", PttConfirmLimit.TotalSeconds));
             return;
         }
 
@@ -650,10 +651,10 @@ public sealed class Transmitter
     public async Task<string?> TuneAsync(int offsetHz, double seconds, TxGuardInput guard)
     {
         if (DisabledReason is not null) return Refuse("disabled", DisabledReason);
-        if (!guard.AudioReady || _output is null) return Refuse("no_audio", "No audio output device is open.");
+        if (!guard.AudioReady || _output is null) return Refuse("no_audio", Loc.T("No audio output device is open."));
         if (_outputFault is { } dead) return Refuse("output_dead", OutputDeadText(dead));
         if (SilencedText() is { } silent) return Refuse("output_muted", silent);
-        if (guard.RigFault is not null) return Refuse("radio_fault", $"Radio fault: {guard.RigFault}");
+        if (guard.RigFault is not null) return Refuse("radio_fault", Loc.F("Radio fault: {0}", guard.RigFault));
         if (!_frequencies.TransmitAllowed(guard.Band, Mode.Ft8, guard.DialHz, offsetHz, out var why)) return Refuse("band_edge", why);
         var n = (int)(seconds * _output.SampleRate);
         var tone = new float[n];
@@ -674,9 +675,9 @@ public sealed class Transmitter
         if (failed is not null) return failed; // halted: PTT released, nothing to play
         lock (_gate)
         {
-            if (!ReferenceEquals(_current, tx)) return "The tone was stopped before it started."; // halted meanwhile
+            if (!ReferenceEquals(_current, tx)) return Loc.T("The tone was stopped before it started."); // halted meanwhile
         }
-        if (!PlayUnlessHalted(tone, epoch)) return "The tone was stopped before it started.";
+        if (!PlayUnlessHalted(tone, epoch)) return Loc.T("The tone was stopped before it started.");
         ToneStarted?.Invoke(tx);
         return null;
     }
@@ -728,7 +729,7 @@ public sealed class Transmitter
         return false;
     }
 
-    private const string HaltedText = "Transmission halted.";
+    private static string HaltedText => Loc.T("Transmission halted.");
 
     /// <summary>Sets PTT. When asserting fails, halts and returns why (also raised as <see cref="Fault"/>).</summary>
     private async Task<string?> SetPttSafe(bool on)
@@ -748,7 +749,7 @@ public sealed class Transmitter
                 Fault?.Invoke(ex.Message);
                 return ex.Message;
             }
-            var why = $"PTT could not be asserted: {ex.Message}";
+            var why = Loc.F("PTT could not be asserted: {0}", ex.Message);
             await AbortAsync(why).ConfigureAwait(false);
             return why;
         }
@@ -756,14 +757,14 @@ public sealed class Transmitter
 
     private void OnRigFault(object? sender, RigFault f)
     {
-        if (Transmitting) _ = AbortAsync($"Radio fault during transmission: {f.Message}");
+        if (Transmitting) _ = AbortAsync(Loc.F("Radio fault during transmission: {0}", f.Message));
     }
 
     private void OnAudioFault(object? sender, string why)
     {
         // The device's stream has stopped for good: every later transmission would key PTT and send silence.
         _outputFault = why;
-        if (Transmitting) _ = AbortAsync($"Audio output fault during transmission: {why}");
+        if (Transmitting) _ = AbortAsync(Loc.F("Audio output fault during transmission: {0}", why));
         else
         {
             // A transmission prepared before the fault would key PTT into the dead output at its slot.
@@ -780,12 +781,12 @@ public sealed class Transmitter
 
     // Keying the radio with the output muted puts nothing on the air and looks like a broken radio: refuse and say why.
     private string? SilencedText() => _output?.Silenced is { } why
-        ? $"Not sent: the audio output device in Settings > Audio is silenced ({why}), so the radio would get no audio. "
-          + "Unmute it and set its volume to 100 in Windows sound settings."
+        ? Loc.F("Not sent: the audio output device in Settings > Audio is silenced ({0}), so the radio would get no audio. ", why)
+          + Loc.T("Unmute it and set its volume to 100 in Windows sound settings.")
         : null;
 
     private static string OutputDeadText(string why) =>
-        $"The audio output stopped ({why}). Costas opens it again when the device is back, for a radio's USB audio when the radio is on.";
+        Loc.F("The audio output stopped ({0}). Costas opens it again when the device is back, for a radio's USB audio when the radio is on.", why);
 
     /// <summary>Stops the transmission like Halt, then reports <paramref name="message"/> as a fault.</summary>
     public async Task AbortAsync(string message)

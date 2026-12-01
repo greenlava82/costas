@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Geo;
@@ -103,7 +104,7 @@ public static class AwardBuilder
     public static string ZoneName(int zone, CountryFile countries)
     {
         var names = countries.Entities.Where(e => e.CqZone == zone).Select(e => e.Name).Take(3).ToList();
-        return names.Count == 0 ? $"Zone {zone}" : $"Zone {zone} ({string.Join(", ", names)})";
+        return names.Count == 0 ? Loc.F("Zone {0}", zone) : Loc.F("Zone {0} ({1})", zone, string.Join(", ", names));
     }
 
     private static AwardProgress Progress(string title, string? band, Tally t, int goal, IReadOnlyList<AwardItem> all) =>

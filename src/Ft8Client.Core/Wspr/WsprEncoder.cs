@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Wspr;
 
 /// <summary>The outcome of encoding a WSPR message.</summary>
@@ -42,5 +44,5 @@ public static class WsprEncoder
     public static WsprEncodeResult Encode(string text) =>
         WsprMessage.TryParse(text, out var message)
             ? Encode(message)
-            : new WsprEncodeResult([], text, $"\"{text}\" is not a WSPR message (CALL GRID DBM, CALL/SUFFIX DBM, PREFIX/CALL DBM or <CALL> GRID6 DBM).");
+            : new WsprEncodeResult([], text, Loc.F("\"{0}\" is not a WSPR message (CALL GRID DBM, CALL/SUFFIX DBM, PREFIX/CALL DBM or <CALL> GRID6 DBM).", text));
 }

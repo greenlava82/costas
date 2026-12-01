@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Ft8Client.Core;
 using Ft8Client.Integrations.Feedback;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -84,7 +85,7 @@ public sealed partial class FeedbackViewModel : ObservableObject
         $"{AppInfo.ProductName} {AppInfo.Version} · {RuntimeInformation.OSDescription.Trim()} · {RuntimeInformation.OSArchitecture} · .NET {Environment.Version}";
 
     /// <summary>The reply address problem, or empty.</summary>
-    public string ReplyToError => FeedbackReport.IsReplyAddressValid(ReplyTo) ? string.Empty : "That does not look like an email address.";
+    public string ReplyToError => FeedbackReport.IsReplyAddressValid(ReplyTo) ? string.Empty : Loc.T("That does not look like an email address.");
 
     partial void OnReplyToChanged(string value) => OnPropertyChanged(nameof(ReplyToError));
 
@@ -105,12 +106,12 @@ public sealed partial class FeedbackViewModel : ObservableObject
     {
         if (_client is null) return;
         Sending = true;
-        Status = "Sending…";
+        Status = Loc.T("Sending…");
         try
         {
             var error = await _client.SendAsync(Build(), CancellationToken.None);
             Sent = error is null;
-            Status = error ?? (string.IsNullOrWhiteSpace(ReplyTo) ? "Sent. Thank you." : "Sent. Thank you: any reply will go to the address you gave.");
+            Status = error ?? (string.IsNullOrWhiteSpace(ReplyTo) ? Loc.T("Sent. Thank you.") : Loc.T("Sent. Thank you: any reply will go to the address you gave."));
         }
         finally
         {
@@ -126,8 +127,8 @@ public sealed partial class FeedbackViewModel : ObservableObject
     {
         if (_email is null) return;
         Status = _openMail(FeedbackMail.Link(_email, Build()))
-            ? IncludeLog ? "Your mail program has the report. The log does not fit in an email link: use Copy and paste it in." : "Your mail program has the report: send it from there."
-            : $"No mail program opened. Use Copy and send it to {_email}.";
+            ? IncludeLog ? Loc.T("Your mail program has the report. The log does not fit in an email link: use Copy and paste it in.") : Loc.T("Your mail program has the report: send it from there.")
+            : Loc.F("No mail program opened. Use Copy and send it to {0}.", _email);
     }
 
     /// <summary>The full text for Copy, with everything ticked.</summary>

@@ -14,6 +14,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Integrations.Net;
 using Ft8Client.Integrations.Pota;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -104,7 +105,7 @@ public sealed class PotaService : IDisposable
         {
             _failures = 0;
             if (Current.SpotCount > 0) Use(p => p.WithoutSpots());
-            _status(new ServiceStatus(ServiceHealth.Off, "POTA spots off", now));
+            _status(new ServiceStatus(ServiceHealth.Off, Loc.T("POTA spots off"), now));
             return PotaSpotClient.MinInterval;
         }
         var since = now - _lastAttemptUtc;
@@ -118,7 +119,7 @@ public sealed class PotaService : IDisposable
         {
             _failures = 0;
             Use(p => p.WithSpots(spots, now));
-            _status(new ServiceStatus(ServiceHealth.Ok, $"{spots.Count} spots", now));
+            _status(new ServiceStatus(ServiceHealth.Ok, Loc.F("{0} spots", spots.Count), now));
             return PotaSpotClient.MinInterval;
         }
 
@@ -127,12 +128,12 @@ public sealed class PotaService : IDisposable
         var current = Current;
         if (current.SpotCount > 0 && now - current.FetchedUtc < StaleAfter)
         {
-            _status(new ServiceStatus(ServiceHealth.Degraded, "POTA spots unreachable; showing the last ones", now));
+            _status(new ServiceStatus(ServiceHealth.Degraded, Loc.T("POTA spots unreachable; showing the last ones"), now));
         }
         else
         {
             if (current.SpotCount > 0) Use(p => p.WithoutSpots());
-            _status(new ServiceStatus(ServiceHealth.Down, "POTA spots unreachable", now));
+            _status(new ServiceStatus(ServiceHealth.Down, Loc.T("POTA spots unreachable"), now));
         }
         if (_failures == 1) Log.Information("POTA spot feed unreachable; retrying in {Wait}", wait);
         return wait;
