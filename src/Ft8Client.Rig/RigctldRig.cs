@@ -67,6 +67,9 @@ public sealed class RigctldRig : IRig
     private long _metersPausedUntilTicks;
     private readonly Queue<string> _stderr = new();
 
+    /// <summary>The CAT log: every command sent to rigctld, its answer, and what rigctld wrote on its own.</summary>
+    public CatTrace Trace { get; } = new();
+
     private RigctldRig(RigctldOptions options, IProcessGuard guard, IClock clock, Func<int>? pickPort = null)
     {
         _options = options;
@@ -587,6 +590,28 @@ public sealed class RigctldRig : IRig
         }
     }
 
+    /// <summary>How long start-up waits for rigctld when it is also switching the radio on.</summary>
+    public static TimeSpan PowerOnWait { get; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Switches the radio off (Hamlib's <c>set_powerstat 0</c>), for when Costas closes. Never keys the radio. False when
+    /// the radio or its driver refused, did not answer, or rigctld is not running. Never raises <see cref="Faulted"/> and
+    /// never throws <see cref="RigException"/>.
+    /// </summary>
+    public async Task<bool> PowerOffAsync(CancellationToken ct)
+    {
+        if (_disposed || _client is not { } client) return false;
+        try
+        {
+            await client.SetAsync("\\set_powerstat 0", ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is RigException or ObjectDisposedException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
@@ -767,6 +792,7 @@ public sealed class RigctldRig : IRig
         _process.ErrorDataReceived += (_, e) =>
         {
             if (string.IsNullOrWhiteSpace(e.Data)) return;
+            Trace.Note("rigctld", e.Data.Trim());
             lock (_stderr)
             {
                 _stderr.Enqueue(e.Data.Trim());
@@ -778,15 +804,19 @@ public sealed class RigctldRig : IRig
         _guard.Adopt(_process);
 
         if (_client is not null) await _client.DisposeAsync().ConfigureAwait(false);
-        _client = new RigctldClient("127.0.0.1", _port);
+        Trace.Note("rigctld", $"started: rigctld {string.Join(' ', _options.Arguments(_port))}");
+        _client = new RigctldClient("127.0.0.1", _port, trace: Trace, channel: "control");
         if (_meters is not null) await _meters.DisposeAsync().ConfigureAwait(false);
-        _meters = new RigctldClient("127.0.0.1", _port, TimeSpan.FromSeconds(1));
+        _meters = new RigctldClient("127.0.0.1", _port, TimeSpan.FromSeconds(1), Trace, "meters");
         if (_reads is not null) await _reads.DisposeAsync().ConfigureAwait(false);
-        _reads = new RigctldClient("127.0.0.1", _port, ReadTimeout);
+        _reads = new RigctldClient("127.0.0.1", _port, ReadTimeout, Trace, "reads");
         // rigctld listens only once it has opened the radio. A network model opens another program's server first, and
         // Hamlib waits 10 s for each start-up command that server leaves unanswered (\get_powerstat, \chk_vfo,
         // \dump_state), so give those up to 40 s before calling the server silent.
-        var deadline = DateTime.UtcNow + (HamlibModel.IsNetworkModel(_options.Model) ? TimeSpan.FromSeconds(40) : TimeSpan.FromSeconds(3));
+        // Switching a radio on takes Hamlib several seconds (the FT-710's driver sends PS1, waits 1.2 s, sends it again and
+        // waits 3 s; Icom radios need their wake-up preamble and boot), and rigctld only listens after that.
+        var deadline = DateTime.UtcNow + (HamlibModel.IsNetworkModel(_options.Model) ? TimeSpan.FromSeconds(40)
+            : _options.PowersOn ? PowerOnWait : TimeSpan.FromSeconds(3));
         while (true)
         {
             try
@@ -844,6 +874,7 @@ public sealed class RigctldRig : IRig
         void OnExit()
         {
             if (!ReferenceEquals(Interlocked.CompareExchange(ref _live, null, p), p)) return;
+            Trace.Note("rigctld", "stopped unexpectedly; restarting it");
             RaiseFault("rigctld stopped unexpectedly; restarting it.");
             _ = Task.Run(() => RestartAsync(CancellationToken.None), CancellationToken.None);
         }

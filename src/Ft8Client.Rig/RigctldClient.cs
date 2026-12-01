@@ -24,12 +24,20 @@ public sealed class RigctldClient : IAsyncDisposable
     private StreamReader? _reader;
     private NetworkStream? _stream;
 
-    /// <summary>Creates a client for a host and port.</summary>
-    public RigctldClient(string host, int port, TimeSpan? timeout = null)
+    private readonly CatTrace? _trace;
+    private readonly string _channel;
+
+    /// <summary>
+    /// Creates a client for a host and port. With <paramref name="trace"/>, every command and its answer (or why it got
+    /// none) is added to that CAT log under <paramref name="channel"/>.
+    /// </summary>
+    public RigctldClient(string host, int port, TimeSpan? timeout = null, CatTrace? trace = null, string channel = "control")
     {
         Host = host;
         Port = port;
         _timeout = timeout ?? TimeSpan.FromSeconds(2);
+        _trace = trace;
+        _channel = channel;
     }
 
     /// <summary>Host.</summary>
@@ -53,10 +61,10 @@ public sealed class RigctldClient : IAsyncDisposable
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _closed.Token);
             cts.CancelAfter(_timeout);
             var sw = System.Diagnostics.Stopwatch.StartNew();
+            var lines = new List<string>();
             try
             {
                 var bytes = Encoding.ASCII.GetBytes("+" + command + "\n");
-                var lines = new List<string>();
                 for (var attempt = 1; ; attempt++)
                 {
                     var fresh = await EnsureConnectedAsync(cts.Token).ConfigureAwait(false);
@@ -69,10 +77,18 @@ public sealed class RigctldClient : IAsyncDisposable
                     if (!fresh || attempt == 3) throw new RigException("rigctld closed the connection.");
                 }
                 LastRoundTrip = sw.Elapsed;
+                _trace?.Add(_channel, command, lines, sw.Elapsed);
                 return RigctldReply.Parse(lines);
+            }
+            catch (RigException ex)
+            {
+                _trace?.Add(_channel, command, lines, sw.Elapsed, ex.Message);
+                throw;
             }
             catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
             {
+                _trace?.Add(_channel, command, lines, sw.Elapsed,
+                    ct.IsCancellationRequested ? "cancelled" : ex is OperationCanceledException && !_closed.IsCancellationRequested ? "no answer in time" : ex.Message);
                 // Whatever happened, the reply may still arrive and the next command would read it as its own: start the
                 // next command on a fresh connection.
                 Disconnect();

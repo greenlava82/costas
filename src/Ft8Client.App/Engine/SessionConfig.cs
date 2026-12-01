@@ -90,6 +90,9 @@ public sealed record SessionConfig
     /// <summary>The PSK and RTTY macros.</summary>
     public IReadOnlyList<Macro> Macros { get; init; } = Macro.Defaults;
 
+    /// <summary>RTTY's own macros, or null when RTTY uses <see cref="Macros"/> like PSK.</summary>
+    public IReadOnlyList<Macro>? RttyMacros { get; init; }
+
     /// <summary>The RTTY speed, shift and polarity to send.</summary>
     public RttyFormat Rtty { get; init; } = RttyFormat.Standard;
 

@@ -182,4 +182,47 @@ public class RigctldClientTests
         // The one after that connects again.
         (await client.GetFrequencyAsync(TestContext.Current.CancellationToken)).Should().Be(14_074_000);
     }
+
+    [Fact]
+    public async Task SendAsync_WithTrace_LogsTheCommandAndItsReply()
+    {
+        await using var server = new DroppingServer(drop: 0);
+        var trace = new CatTrace();
+        await using var client = new RigctldClient("127.0.0.1", server.Port, TimeSpan.FromSeconds(15), trace, "reads");
+
+        await client.GetFrequencyAsync(TestContext.Current.CancellationToken);
+
+        var e = trace.Snapshot().Should().ContainSingle().Subject;
+        e.Channel.Should().Be("reads");
+        e.Sent.Should().Be("f");
+        e.Reply.Should().Be("get_freq: | Frequency: 14074000 | RPRT 0");
+        e.Error.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SendAsync_WithTrace_LogsAFailedCommandWithTheReason()
+    {
+        await using var server = new DroppingServer(drop: 0, dropAnswered: true);
+        var trace = new CatTrace();
+        await using var client = new RigctldClient("127.0.0.1", server.Port, TimeSpan.FromSeconds(15), trace);
+        await client.GetFrequencyAsync(TestContext.Current.CancellationToken);
+
+        var act = () => client.GetFrequencyAsync(TestContext.Current.CancellationToken);
+        await act.Should().ThrowAsync<RigException>();
+
+        var entries = trace.Snapshot();
+        entries.Should().HaveCount(2);
+        entries[1].Sent.Should().Be("f");
+        entries[1].Channel.Should().Be("control");
+        entries[1].Error.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task SendAsync_NoTrace_StillWorks()
+    {
+        await using var server = new DroppingServer(drop: 0);
+        await using var client = new RigctldClient("127.0.0.1", server.Port, TimeSpan.FromSeconds(15));
+
+        (await client.GetFrequencyAsync(TestContext.Current.CancellationToken)).Should().Be(14_074_000);
+    }
 }

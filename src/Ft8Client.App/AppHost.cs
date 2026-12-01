@@ -459,7 +459,8 @@ public sealed class AppHost : IAsyncDisposable
             () => !Simulating && Settings.Current.Qrz.LogbookEnabled && Settings.Current.Qrz.UploadOnComplete,
             () => TxMeters.PowerWatts, () => !Simulating && Settings.Current.Profile.Eqsl.UploadOnComplete, (call, band) => Pota?.ParkFor(call, band),
             LogHold, () => !Simulating && Settings.Current.Profile.Cloudlog.UploadOnComplete,
-            () => !Simulating && Settings.Current.Profile.ClubLog.UploadOnComplete);
+            () => !Simulating && Settings.Current.Profile.ClubLog.UploadOnComplete,
+            () => Settings.Current.Operating.MetersInComment && TxMeters.LastOver is { } over ? Core.Messages.LogComment.Meters(over.Watts, over.Swr) : null);
         Session = new Session(config, decoder, source, Transmitter, Clock, Countries, Frequencies, log);
         // What follows the start of a transmission (the log write, the journal, the screen) runs on its own thread, in
         // order, so a slow disk or a locked database never holds up the slot thread, which also releases PTT.
@@ -1454,7 +1455,7 @@ public sealed class AppHost : IAsyncDisposable
                 {
                     var port = RigctldRig.CleanSerialPort(r.Port, OperatingSystem.IsWindows());
                     var pttPort = RigctldRig.CleanSerialPort(r.PttPort, OperatingSystem.IsWindows());
-                    var opened = await RigctldRig.StartAsync(new RigctldOptions(exe, r.Model.Value, port, r.Baud, r.Ptt, pttPort, r.Config), Guard, Clock, _cts.Token)
+                    var opened = await RigctldRig.StartAsync(new RigctldOptions(exe, r.Model.Value, port, r.Baud, r.Ptt, pttPort, r.Config, r.PowerOnAtStart), Guard, Clock, _cts.Token)
                         .ConfigureAwait(false);
                     opened.MaxPowerOverride = () => Settings.Current.Profile.Rig.MaxPowerWatts;
                     rig = opened;
@@ -1729,6 +1730,20 @@ public sealed class AppHost : IAsyncDisposable
         return Path.Combine(AppContext.BaseDirectory, "samples");
     }
 
+    /// <summary>
+    /// Switches the radio off as Costas closes, when the profile asks for it: never in simulation, never when Costas is
+    /// closing to update itself (it reopens at once), and only for a radio on Hamlib. Gives up after 5 seconds.
+    /// </summary>
+    internal async Task<bool> PowerOffOnExitAsync()
+    {
+        if (Simulating || !Settings.Current.Profile.Rig.PowerOffAtClose || Updates is { Applying: true } || _rig is not RigctldRig rig) return false;
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var off = await rig.PowerOffAsync(cts.Token).ConfigureAwait(false);
+        if (off) Log.Information("Switched the radio off on exit");
+        else Log.Warning("Switching the radio off on exit failed: the radio or its Hamlib driver did not accept set_powerstat");
+        return off;
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
@@ -1793,6 +1808,7 @@ public sealed class AppHost : IAsyncDisposable
         if (Psk is not null) await Psk.DisposeAsync().ConfigureAwait(false);
         if (Rbn is not null) await Rbn.DisposeAsync().ConfigureAwait(false);
         if (Cluster is not null) await Cluster.DisposeAsync().ConfigureAwait(false);
+        await PowerOffOnExitAsync().ConfigureAwait(false);
         await _rig.DisposeAsync().ConfigureAwait(false);
         foreach (var d in _disposables) d.Dispose();
         // Last: an update starts the new version as soon as this returns, and it must be able to take the lock.

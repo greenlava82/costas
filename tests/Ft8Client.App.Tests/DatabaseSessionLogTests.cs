@@ -88,4 +88,57 @@ public class DatabaseSessionLogTests
         q.RawAdif.Should().BeNull();
         AdifMapper.ToAdif(q)["sig"].Should().BeNull();
     }
+
+    private static QsoRecord WriteWithMeters(Func<string?> meters, LogContext? context = null, ContactLogEntry? entry = null)
+    {
+        var db = SqliteDatabase.InMemory(out var keepAlive);
+        using var connection = keepAlive;
+        var qsos = new QsoRepository(db);
+        new DatabaseSessionLog(qsos, new UploadQueueRepository(db), () => "home", () => false, meterComment: meters)
+            .Write(entry ?? Entry, context ?? Context).Should().NotBeNull();
+        return qsos.List().Single();
+    }
+
+    [Fact]
+    public void Write_MeterComment_AddedAfterTheReports()
+    {
+        WriteWithMeters(() => "Pwr: 50W SWR: 1.2").Comment.Should().Be("FT8 Sent: -01 Rcvd: -13 Pwr: 50W SWR: 1.2");
+    }
+
+    [Fact]
+    public void Write_NoMeterReading_CommentUnchanged()
+    {
+        WriteWithMeters(() => null).Comment.Should().Be("FT8 Sent: -01 Rcvd: -13");
+    }
+
+    [Fact]
+    public void Write_MeterComment_ReadForEachContact()
+    {
+        var db = SqliteDatabase.InMemory(out var keepAlive);
+        using var connection = keepAlive;
+        var qsos = new QsoRepository(db);
+        var meters = "Pwr: 50W";
+        var log = new DatabaseSessionLog(qsos, new UploadQueueRepository(db), () => "home", () => false, meterComment: () => meters);
+        log.Write(Entry, Context);
+        meters = "Pwr: 10W";
+        log.Write(Entry with { Call = "K2XYZ" }, Context);
+
+        qsos.List().Select(q => (q.Call, q.Comment)).Should().BeEquivalentTo(
+            [("K1ABC", "FT8 Sent: -01 Rcvd: -13 Pwr: 50W"), ("K2XYZ", "FT8 Sent: -01 Rcvd: -13 Pwr: 10W")]);
+    }
+
+    [Fact]
+    public void Write_MeterComment_InAdifAndUdpComment()
+    {
+        var q = WriteWithMeters(() => "SWR: 1.4");
+        AdifMapper.ToAdif(q)["comment"].Should().Be("FT8 Sent: -01 Rcvd: -13 SWR: 1.4");
+    }
+
+    [Fact]
+    public void Write_ContestContact_MetersFollowTheExchange()
+    {
+        var q = WriteWithMeters(() => "Pwr: 50W", Context with { Contest = Core.Contests.ContestInfo.WwDigi },
+            Entry with { ExchangeSent = "DN40", ExchangeReceived = "FN42" });
+        q.Comment.Should().Be("WW Digi: sent DN40, rcvd FN42 Pwr: 50W");
+    }
 }

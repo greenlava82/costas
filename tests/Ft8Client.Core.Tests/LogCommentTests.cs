@@ -41,4 +41,30 @@ public class LogCommentTests
     {
         LogComment.Rst(Mode.Psk31, 599).Should().Be("599");
     }
+
+    [Theory]
+    [InlineData(50.0, 1.25, "Pwr: 50W SWR: 1.3")]
+    [InlineData(49.6, 1.0, "Pwr: 50W SWR: 1.0")]
+    [InlineData(100.0, null, "Pwr: 100W")]
+    [InlineData(null, 2.04, "SWR: 2.0")]
+    [InlineData(0.0, 1.5, "SWR: 1.5")]
+    [InlineData(-5.0, 0.9, null)]
+    [InlineData(null, null, null)]
+    [InlineData(double.NaN, double.PositiveInfinity, null)]
+    public void Meters_Readings_FormatsOnlyPlausibleParts(double? watts, double? swr, string? expected)
+    {
+        LogComment.Meters(watts, swr).Should().Be(expected);
+    }
+
+
+    [Theory]
+    [InlineData("FT8 Sent: -01 Rcvd: -13", "Pwr: 50W", "FT8 Sent: -01 Rcvd: -13 Pwr: 50W")]
+    [InlineData("FT8 Sent: -01", null, "FT8 Sent: -01")]
+    [InlineData("", "SWR: 1.2", "SWR: 1.2")]
+    [InlineData(null, "SWR: 1.2", "SWR: 1.2")]
+    [InlineData(null, null, null)]
+    public void WithMeters_Comment_AppendsWhenThereIsSomething(string? comment, string? meters, string? expected)
+    {
+        LogComment.WithMeters(comment, meters).Should().Be(expected);
+    }
 }

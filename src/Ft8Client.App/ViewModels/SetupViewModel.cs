@@ -51,6 +51,8 @@ public sealed partial class SetupViewModel : ObservableObject
         Ptt = s.Profile.Rig.Ptt;
         PttPort = RigctldRig.CleanSerialPort(s.Profile.Rig.PttPort, OperatingSystem.IsWindows()) ?? string.Empty;
         HamlibConfig = s.Profile.Rig.Config ?? string.Empty;
+        PowerOnAtStart = s.Profile.Rig.PowerOnAtStart;
+        PowerOffAtClose = s.Profile.Rig.PowerOffAtClose;
         foreach (var p in RigctldRig.SerialPorts()) Ports.Add(p);
         RefreshPttPortChoices();
         foreach (var d in host.AudioBackend.ListInputs()) Inputs.Add(d);
@@ -293,6 +295,14 @@ public sealed partial class SetupViewModel : ObservableObject
     /// <summary>Extra Hamlib settings for rigctld's -C, for example civaddr=0x94.</summary>
     [ObservableProperty]
     public partial string HamlibConfig { get; set; }
+
+    /// <summary>Ask Hamlib to switch the radio on when Costas starts.</summary>
+    [ObservableProperty]
+    public partial bool PowerOnAtStart { get; set; }
+
+    /// <summary>Switch the radio off when Costas closes.</summary>
+    [ObservableProperty]
+    public partial bool PowerOffAtClose { get; set; }
 
     /// <summary>Whether Hamlib settings are empty or comma-separated name=value pairs.</summary>
     public static bool IsHamlibConfig(string? config) =>
@@ -969,6 +979,8 @@ public sealed partial class SetupViewModel : ObservableObject
         s.Profile.Rig.Ptt = Ptt;
         s.Profile.Rig.PttPort = UsesPttLine && !string.IsNullOrEmpty(PttPort) ? PttPort : null;
         s.Profile.Rig.Config = NormalizedConfig;
+        s.Profile.Rig.PowerOnAtStart = PowerOnAtStart;
+        s.Profile.Rig.PowerOffAtClose = PowerOffAtClose;
         // A blank list over a saved device that is not plugged in keeps that device (see the constructor).
         (s.Profile.Audio.InputId, s.Profile.Audio.InputName) = Input is { } i ? (i.Id, i.Name) : _missingInput ?? (null, null);
         (s.Profile.Audio.OutputId, s.Profile.Audio.OutputName) = Output is { } o ? (o.Id, o.Name) : _missingOutput ?? (null, null);

@@ -102,6 +102,17 @@ address has been changed in its menu: enter `civaddr=` and the address, for exam
 default is 0x94, so you only need this if yours is different). Separate several settings with commas, for example
 `civaddr=0x94,retry=3`. Leave it empty if you don't need it.
 
+**Switch the radio on when Costas starts** and **Switch the radio off when Costas closes** (both off) are for a radio on
+a serial or USB port; they are hidden for network models such as FLRig, whose own program owns the radio.
+
+- Switching on asks Hamlib to wake the radio as it connects (Hamlib's `auto_power_on`), on start-up and whenever the
+  radio is set up again. It works on Icom, Yaesu and Kenwood radios whose CAT port still answers while the radio is
+  off. Many radios' USB ports go dark when the radio is switched off, so those can be switched off this way but not on.
+  Start-up waits up to 30 seconds for the radio to wake.
+- Switching off sends Hamlib's `set_powerstat 0` as Costas closes, after any transmission has stopped. It is skipped
+  when Costas closes to install an update (it reopens straight away), and Costas waits at most 5 seconds for the radio.
+- Neither ever keys the radio.
+
 Press **Test connection**. Costas checks each part in turn and shows a ✓ or ✗ line for each, with what to fix:
 
 ![Test connection with no radio plugged in](images/setup-2-radio-test.png)

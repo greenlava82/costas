@@ -130,6 +130,15 @@ works the same way. Hover over a macro
 key to see exactly what it will send. A name in braces that is not one of the fields (a typo such as `{MY_CALL}`)
 stops the macro from going out until you correct it.
 
+### Separate macros for RTTY
+
+By default PSK and RTTY share one set of keys. Tick **Give RTTY its own macros** under the macro list to keep a
+second set for RTTY, for example capitals, a `RYRY` lead-in or shorter overs, while PSK keeps its lower-case text. The
+first time you tick it, the RTTY list starts as a copy of your PSK keys. The keys follow the mode you are in: in RTTY
+the function keys, mini mode and the phone show the RTTY set, and in PSK31 or PSK63 the PSK set. Untick the box to go
+back to one shared set; your RTTY keys are kept in case you turn it on again. If every RTTY key is empty, RTTY uses the
+PSK keys and Settings says so when you save.
+
 When you save, Settings checks every macro: a name in braces that is not one of the fields above (a typo such as
 `{NAM}`) or a character neither mode can send stops the save and names the key. A character only RTTY cannot send, such
 as `@`, is a warning: press Save again to keep it, and that key will be refused in RTTY. **Remove** empties a key (the

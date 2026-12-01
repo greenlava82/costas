@@ -11,7 +11,8 @@
 # RPRT -5 (Hamlib's timeout, as when a garbled CI-V reply outlasts its retries), then reads work again. "l ALC" can be
 # made to answer late, and so can the N frequency reads after the start-up read (as Hamlib retrying a garbled reply).
 # Settings come in -C as comma-separated key=value: log=<file> (each run appends "start" and every command),
-# badreads=<N>, slowreads=<N>, slowalc=1.
+# badreads=<N>, slowreads=<N>, slowalc=1, refusepower=1 (set_powerstat answers RPRT -11, as a driver without it).
+# Hamlib's own auto_power_on=<n> is logged after "start" as "auto_power_on=<n>".
 import socket, sys, threading, time
 
 args = sys.argv[1:]
@@ -21,11 +22,14 @@ log = conf["log"]
 bad = int(conf.get("badreads", "0"))
 slow = int(conf.get("slowreads", "0"))
 slow_alc = conf.get("slowalc") == "1"
+refuse_power = conf.get("refusepower") == "1"
 lock = threading.Lock()
 reads = [0]
 
 with open(log, "a") as f:
     f.write("start\n")
+    if "auto_power_on" in conf:
+        f.write("auto_power_on=%s\n" % conf["auto_power_on"])
 
 srv = socket.socket()
 srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -54,6 +58,8 @@ def serve(conn):
                 if cmd == "l ALC" and slow_alc:
                     time.sleep(3)
                 buf.write("get_level: %s\n0.1\nRPRT 0\n" % cmd[2:])
+            elif cmd.startswith("\\set_powerstat") and refuse_power:
+                buf.write("set_powerstat:\nRPRT -11\n")
             else:
                 buf.write("%s\nRPRT 0\n" % cmd)
             buf.flush()

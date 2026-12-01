@@ -21,11 +21,14 @@ namespace Ft8Client.App.Services;
 /// <paramref name="parkFor"/> (call, band) names a spotted POTA park, the contact gets ADIF SIG=POTA and SIG_INFO.
 /// <paramref name="profileId"/> is read for each contact, so a profile switched to while running gets its own contacts.
 /// With <paramref name="hold"/>, uploads wait while the operator can still correct the contact from the Logged notice.
+/// <paramref name="meterComment"/> gives the transmit power and SWR to add to the end of the comment (<c>Pwr: 50W SWR: 1.2</c>),
+/// or null to add nothing.
 /// </summary>
 public sealed class DatabaseSessionLog(QsoRepository qsos, UploadQueueRepository queue, Func<string> profileId, Func<bool> uploadEnabled,
                                        Func<int?>? radioPowerWatts = null, Func<bool>? eqslUploadEnabled = null,
                                        Func<string, string, string?>? parkFor = null, LogHold? hold = null,
-                                       Func<bool>? cloudlogUploadEnabled = null, Func<bool>? clubLogUploadEnabled = null) : ISessionLog
+                                       Func<bool>? cloudlogUploadEnabled = null, Func<bool>? clubLogUploadEnabled = null,
+                                       Func<string?>? meterComment = null) : ISessionLog
 {
     /// <summary>Raised after a contact is stored, with its row.</summary>
     public event Action<QsoRecord>? Stored;
@@ -72,6 +75,7 @@ public sealed class DatabaseSessionLog(QsoRepository qsos, UploadQueueRepository
                 if (Core.Encoding.ContestTables.RoundupMults.Contains(rcvd.Split(' ')[^1])) q.State ??= rcvd.Split(' ')[^1];
             }
         }
+        q.Comment = LogComment.WithMeters(q.Comment, meterComment?.Invoke());
         var (id, _) = qsos.Upsert(q);
         q.Id = id;
         var due = hold?.Add(id) ?? DateTime.UtcNow;

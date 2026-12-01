@@ -312,7 +312,11 @@
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="Logging" />
-              <CheckBox Grid.Column="1" Content="Log each contact automatically when it completes" IsChecked="{Binding AutoLog}" />
+              <StackPanel Grid.Column="1" Spacing="4">
+                <CheckBox Content="Log each contact automatically when it completes" IsChecked="{Binding AutoLog}" />
+                <CheckBox Content="Add the radio's power and SWR to the comment" IsChecked="{Binding MetersInComment}" Margin="0,6,0,0" />
+                <TextBlock Classes="help" Text="Adds what the radio reported during your last transmission of the contact, such as Pwr: 50W SWR: 1.2, to the end of the comment, so every logbook you send to shows it. A meter the radio does not report over CAT is left out." TextWrapping="Wrap" />
+              </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="Station is busy" />
@@ -363,9 +367,9 @@
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
-              <TextBlock Classes="label" Text="Macros" />
+              <TextBlock Classes="label" Text="{Binding MacrosHeading}" />
               <StackPanel Grid.Column="1" Spacing="6">
-                <ItemsControl ItemsSource="{Binding Macros}">
+                <ItemsControl ItemsSource="{Binding Macros}" AutomationProperties.Name="{Binding MacrosHeading}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MacroEditViewModel">
                       <Grid ColumnDefinitions="36,130,*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
@@ -385,6 +389,34 @@
                 </StackPanel>
                 <TextBlock Classes="help" TextWrapping="Wrap"
                            Text="{Binding MacroFields, StringFormat='F1 calls CQ, F2 answers a CQ, F3 sends your exchange and F4 signs off: the contact strip moves on when they are sent. A macro can hold {0}. A macro with a field that has no value is not sent; Costas says which field is missing. Remove empties a key; with every key empty the defaults come back.'}" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="RTTY macros" />
+              <StackPanel Grid.Column="1" Spacing="6">
+                <CheckBox Content="Give RTTY its own macros" IsChecked="{Binding SeparateRttyMacros}" />
+                <TextBlock Classes="help" TextWrapping="Wrap"
+                           Text="Off: PSK and RTTY send the same macros. On: the list above is for PSK and this one for RTTY, so RTTY can use capitals and a RYRY lead-in while PSK keeps lower case. It starts as a copy of the PSK macros. Every key works the same way in both: F1 CQ, F2 answer, F3 exchange, F4 sign-off." />
+                <StackPanel Spacing="6" IsVisible="{Binding SeparateRttyMacros}">
+                  <ItemsControl ItemsSource="{Binding RttyMacros}" AutomationProperties.Name="RTTY macros">
+                    <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MacroEditViewModel">
+                      <Grid ColumnDefinitions="36,130,*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                        <TextBlock Text="{Binding KeyName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding Label}" PlaceholderText="Name" />
+                        <TextBox Grid.Column="2" Text="{Binding Text}" PlaceholderText="Text" FontFamily="{StaticResource MessageFont}" />
+                        <Button Grid.Column="3" Content="Remove" CommandParameter="{Binding}"
+                                Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveMacroCommand}"
+                                AutomationProperties.Name="{Binding KeyName, StringFormat='Remove the RTTY {0} macro'}" />
+                      </Grid>
+                    </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Add a key" Command="{Binding AddRttyMacroCommand}" AutomationProperties.Name="Add an RTTY key" />
+                    <Button Content="Restore the defaults" Command="{Binding RestoreRttyMacrosCommand}" AutomationProperties.Name="Restore the default RTTY macros" />
+                  </StackPanel>
+                </StackPanel>
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
