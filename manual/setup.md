@@ -210,6 +210,6 @@ Press **Finish**. If a logbook key was given, the first sync with QRZ starts and
 
 ## After setup
 
-The main window opens on [the Operate screen](operate.md). Within a slot or two you should see decodes. The bottom
-right shows **Radio**, **Audio**, **QRZ** and **PSK Reporter** indicators: green for working, with a word for each.
-Click any of them to open Diagnostics.
+The main window opens on [the Operate screen](operate.md). Within a slot or two you should see decodes. The status
+lights in the top bar, beside the clock, show one dot each for **Radio**, **Audio**, **QRZ**, **PSK Reporter** and the
+other connections: green for working. Hover for their names; click for the details and Diagnostics.

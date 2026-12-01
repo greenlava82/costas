@@ -14,6 +14,7 @@ should not need Settings while operating.
 | Frequency | The dial frequency read from the radio, in MHz. Click it to type another frequency or use one you saved ([below](#typing-a-frequency)). Locked while transmitting |
 | **Operate**, **Raw decodes**, **Reach**, **Log**, **Awards** | The five views. ++ctrl+1++ to ++ctrl+5++, or ++ctrl+tab++ for the next one |
 | Callsign | Only when you have more than one [station profile](settings.md): the callsign and profile in use, such as **K1UTA · Ash**, so everyone at the desk can see whose callsign is on the air. It is also in the window title. It turns amber for a minute after someone [switched to their own profile from the phone](phone.md). Click it to switch profiles; that works only while the station is idle (not transmitting, no contact in progress, CQ and Auto-call off). **Edit profiles…** opens Settings |
+| Status lights | One dot per connection: **Radio**, **Audio**, **QRZ**, **eQSL**, **PSK Reporter**, **RBN**, **POTA**, and **MQTT**, **Club Log**, **Wavelog/Cloudlog** or **DX cluster** once set up. Green is working, amber retrying, red down, grey off. When one is retrying or down its words show beside the dots, such as *eQSL retrying* (*+1* when another needs a look too). Hover to see them all; click for a list with each one's detail and **Open Diagnostics**. On a narrow window the words go first, then the dots fold into one dot in the worst colour |
 | Clock | UTC, corrected from internet time when your PC clock is off (the tooltip says by how much). Turns amber with a tooltip when the clock is still off by more than 0.5 s, red above 2 s |
 | **☰** | Mini mode, Settings, Station setup, Diagnostics, Keyboard shortcuts, About |
 
@@ -374,15 +375,17 @@ between 200 and 2900 Hz to move your offset there.
 
 ## Bottom bar
 
+The status lights are in the [top bar](#top-bar). There is no Halt Tx button here: while you transmit, the red
+**ON AIR** bar at the top has **Halt (Esc)**; on Operate the contact card has **Stop CQ** and **Abandon**; and ++esc++
+halts from anywhere.
+
 | Item | What it does |
 | --- | --- |
 | Status text | One line: *Not in a contact. Enter calls NT2A, the top of the line.*, *Transmitting to F5RXL.*, *Waiting for F5RXL.*, or a fault in red |
 | **Call CQ** | Starts calling CQ in the next slot. Becomes **Stop CQ** while running. ++ctrl+q++. Shown away from Operate, where the contact card has it |
 | Radio controls | Power, amp and tuner, **Tune**, transmit offset and **Auto-select**, as described in [Radio controls](#radio-controls). Shown away from Operate, where the contact card's Radio row has them |
-| **Halt Tx** | Always available. Drops PTT at once and stops sequencing. ++esc++ does the same |
 | Slot progress | *Receiving* or *Transmitting*, seconds to the next slot, and a bar. Shown away from Operate, where the contact card has it. Hidden with an instrument skin, whose faceplate shows it |
 | Meter warning | Appears after a transmission whose SWR or ALC was high, for example *SWR 3.4 · ALC 70%*. Hover for advice. The live meters are in the red **ON AIR** bar at the top |
-| Indicators | **Radio**, **Audio**, **QRZ**, **eQSL**, **PSK Reporter**, **RBN**, **POTA**: a dot and a word each. Click to open Diagnostics |
 
 
 ### A bigger waterfall
