@@ -417,6 +417,19 @@ The page is called **PSK Reporter and RBN** in Settings.
 - **Also send to a second program**: off, `127.0.0.1` port `2238`. Two programs cannot listen on one port, so to run
   DXLab SpotCollector alongside JTAlert or GridTracker, set one of them to `2237` and the other to `2238`, here and in
   each program. Both get the same decodes, status and logged contacts, and either can call a station or halt transmit.
+- **ADIF over UDP › Send each logged contact as ADIF**: off, `127.0.0.1` port `2333`. For loggers that take a plain
+  ADIF record over UDP rather than WSJT-X messages: **HRD Logbook** (QSO Forwarding, UDP receive port 2333),
+  **N1MM Logger+** and **Log4OM**. It is what WSJT-X calls its secondary UDP server. Only logged contacts are sent,
+  one record per contact. If JTAlert already forwards your contacts to the same logger, leave this off, or each
+  contact is logged twice.
+- **N3FJP › Add each logged contact to N3FJP**: off, `127.0.0.1` port `1100`. Adds each contact to the log open in
+  N3FJP's AC Log or contest logs through N3FJP's API. In N3FJP, open **Settings › Application Program Interface** and
+  tick **TCP API Enabled**. N3FJP adds the record as it is, without its own callbook lookup. Change **Computer** if
+  N3FJP runs on another PC on your network.
+
+If a contact cannot be sent (N3FJP closed, or a wrong address), logging still works. The bottom bar shows **Loggers**
+in red with the reason. Once it is fixed, select the contact in the [Log](log.md) and press **Send to loggers
+again**. Turning both off clears the warning.
 - **ALL.TXT › Write every decode and transmission to ALL.TXT, one folder per month**: off. When on, Costas also writes
   each decode and transmission in WSJT-X's `ALL.TXT` line layout to a folder for each month, such as
   `Documents\Costas\2026-11\ALL.TXT`, for programs and scripts that read it. **Folder** changes where the month

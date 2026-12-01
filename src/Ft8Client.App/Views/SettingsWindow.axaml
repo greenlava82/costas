@@ -995,7 +995,7 @@
         <ScrollViewer>
           <StackPanel>
             <TextBlock Classes="page" Text="Other programs" />
-            <TextBlock Classes="intro" Text="Share decodes and logged contacts with GridTracker, JTAlert, N1MM+ and loggers that understand WSJT-X." />
+            <TextBlock Classes="intro" Text="Share decodes and logged contacts with GridTracker, JTAlert, N1MM+, HRD Logbook, N3FJP and other loggers." />
             <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="WSJT-X UDP" />
               <StackPanel Grid.Column="1" Spacing="6">
@@ -1015,6 +1015,32 @@
                   <TextBox Text="{Binding UdpSecondPort}" Width="80" AutomationProperties.Name="Second program port" />
                 </StackPanel>
                 <TextBlock Classes="help" Text="Two programs cannot listen on the same port. To use DXLab SpotCollector and JTAlert or GridTracker together, give each its own port here and in that program, for example 2237 and 2238. Both get the same decodes, status and logged contacts." />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="ADIF over UDP" />
+              <StackPanel Grid.Column="1" Spacing="6">
+                <CheckBox Content="Send each logged contact as ADIF" IsChecked="{Binding AdifUdpEnabled}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding AdifUdpEnabled}">
+                  <TextBlock Text="Address" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding AdifUdpAddress}" Width="150" AutomationProperties.Name="ADIF over UDP address" />
+                  <TextBlock Text="Port" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding AdifUdpPort}" Width="80" AutomationProperties.Name="ADIF over UDP port" />
+                </StackPanel>
+                <TextBlock Classes="help" Text="For loggers that take plain ADIF over UDP instead of WSJT-X messages: HRD Logbook (QSO Forwarding, port 2333), N1MM Logger+ and Log4OM. The same as WSJT-X's secondary UDP server. Only logged contacts are sent. Do not also forward from JTAlert to the same logger, or contacts are logged twice." />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="N3FJP" />
+              <StackPanel Grid.Column="1" Spacing="6">
+                <CheckBox Content="Add each logged contact to N3FJP" IsChecked="{Binding N3fjpEnabled}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding N3fjpEnabled}">
+                  <TextBlock Text="Computer" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding N3fjpHost}" Width="150" AutomationProperties.Name="N3FJP computer" />
+                  <TextBlock Text="Port" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding N3fjpPort}" Width="80" AutomationProperties.Name="N3FJP port" />
+                </StackPanel>
+                <TextBlock Classes="help" Text="In N3FJP (AC Log or a contest log), open Settings › Application Program Interface and tick TCP API Enabled. The default port is 1100. If N3FJP is not running when you log, the bottom bar says so; send the contact again from the Log view." />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">

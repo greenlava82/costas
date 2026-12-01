@@ -71,6 +71,9 @@ public sealed class AppSettings
     /// <summary>Publishing station events to an MQTT broker.</summary>
     public MqttOptions Mqtt { get; set; } = new();
 
+    /// <summary>Logged contacts sent to loggers as plain ADIF over UDP or through N3FJP's API.</summary>
+    public LoggerLinkOptions Loggers { get; set; } = new();
+
     /// <summary>Files.</summary>
     public FilesOptions Files { get; set; } = new();
 

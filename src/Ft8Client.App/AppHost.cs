@@ -289,6 +289,24 @@ public sealed class AppHost : IAsyncDisposable
     /// <summary>WSJT-X UDP interop.</summary>
     public UdpInteropService Udp { get; private set; } = null!;
 
+    /// <summary>Logged contacts sent to loggers as ADIF over UDP or through N3FJP's API.</summary>
+    public LoggerLinkService Loggers { get; private set; } = null!;
+
+    /// <summary>
+    /// Sends a contact from the log to every logger that is set up again (Log view, "Send to loggers again"): WSJT-X UDP,
+    /// ADIF over UDP and N3FJP. Returns what was sent, or why nothing was.
+    /// </summary>
+    /// <param name="q">The contact.</param>
+    public async Task<string> ResendToLoggersAsync(QsoRecord q)
+    {
+        var lines = new List<string>();
+        if (Settings.Current.Udp.Enabled && Udp is not null) lines.Add(Udp.Resend(q));
+        if (Loggers is not null && await Loggers.ResendAsync(q).ConfigureAwait(false) is { Length: > 0 } other) lines.Add(other);
+        return lines.Count > 0
+            ? string.Join(" ", lines)
+            : "Nothing is set up to receive logged contacts. Turn on WSJT-X UDP, ADIF over UDP or N3FJP in Settings › Other programs, then try again.";
+    }
+
     /// <summary>The read-only shared CAT port for other programs.</summary>
     public CatShareService CatShare { get; private set; } = null!;
 
@@ -609,6 +627,8 @@ public sealed class AppHost : IAsyncDisposable
         Udp = new UdpInteropService(Session, Settings, offAir: Simulating);
         LogHold.Released += Udp.OnLogged;
         Udp.Start();
+        Loggers = new LoggerLinkService(Settings, st => Session.SetService(ServiceNames.Loggers, st), () => Clock.UtcNow);
+        LogHold.Released += Loggers.OnLogged;
 
         CatShare = new CatShareService(Settings, () => _rig);
         CatShare.Start();
@@ -1828,6 +1848,7 @@ public sealed class AppHost : IAsyncDisposable
         if (Wsprnet is not null) await Wsprnet.DisposeAsync().ConfigureAwait(false);
         if (Mqtt is not null) await Mqtt.DisposeAsync().ConfigureAwait(false);
         Udp?.Dispose();
+        Loggers?.Dispose();
         Updates?.Dispose();
         if (Usage is not null)
         {

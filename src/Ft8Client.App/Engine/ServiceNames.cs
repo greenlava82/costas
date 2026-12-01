@@ -61,4 +61,10 @@ public static class ServiceNames
 
     /// <summary>The ADIF log copy in the backups folder; shown in the bottom bar only when it cannot be written.</summary>
     public const string LogCopy = "logcopy";
+
+    /// <summary>
+    /// Logged contacts sent to loggers as ADIF over UDP or through N3FJP's API; shown in the bottom bar only when a send
+    /// failed.
+    /// </summary>
+    public const string Loggers = "loggers";
 }
