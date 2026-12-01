@@ -350,7 +350,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     public event Action<int, bool>? PanelOutChanged;
 
     /// <summary>The tab names used for popped-out views, by tab number.</summary>
-    public static readonly string[] PanelNames = ["Operate", Loc.T("Raw decodes"), "Reach", "Log", "Awards"];
+    public static readonly string[] PanelNames = ["Operate", "Raw decodes", "Reach", "Log", "Awards"];
 
     /// <summary>True for a view that can be popped out into its own window: every view except Operate.</summary>
     public static bool CanPop(int tab) => tab > 0 && tab < PanelNames.Length;
@@ -365,7 +365,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     public bool CanPopOut => CanPop(Tab) && !CurrentTabOut;
 
     /// <summary>The selected view's name, for the placeholder and the pop-out button.</summary>
-    public string CurrentTabName => Tab >= 0 && Tab < PanelNames.Length ? PanelNames[Tab] : string.Empty;
+    public string CurrentTabName => Tab >= 0 && Tab < PanelNames.Length ? Loc.T(PanelNames[Tab]) : string.Empty;
 
     /// <summary>Opens the selected view in its own window.</summary>
     [RelayCommand]
@@ -549,7 +549,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     /// <summary>"Tune", or "Stop tune" while the tone is on the air.</summary>
     [ObservableProperty]
-    public partial string TuneText { get; set; } = "Tune";
+    public partial string TuneText { get; set; } = Loc.T("Tune");
 
     /// <summary>True when Tune can be pressed: nothing else is being sent, or the tone is on and can be stopped.</summary>
     [ObservableProperty]
@@ -557,7 +557,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     /// <summary>"Receiving" or "Transmitting".</summary>
     [ObservableProperty]
-    public partial string SlotLabel { get; set; } = "Receiving";
+    public partial string SlotLabel { get; set; } = Loc.T("Receiving");
 
     /// <summary>"2 s to next slot".</summary>
     [ObservableProperty]
@@ -659,7 +659,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         UpdateRemote(); // a sign-in notice on the remote indicator clears after a minute
         FollowBand(s.Band);
         Transmitting = s.Transmitting;
-        OnAirText = s.TransmittingMessage is { Length: > 0 } msg ? $"ON AIR · {msg}" : "ON AIR";
+        OnAirText = s.TransmittingMessage is { Length: > 0 } msg ? Loc.F("ON AIR · {0}", msg) : Loc.T("ON AIR");
         var radio = s.Services.TryGetValue(ServiceNames.Radio, out var r) ? r : null;
         NoRadio = !s.Transmitting && radio is not null && radio.Health != ServiceHealth.Ok;
         NoRadioText = radio is null ? string.Empty : Loc.F("Radio not connected · {0}", radio.Message);
@@ -747,13 +747,13 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             SlotProgress = into / len;
             var left = (int)Math.Ceiling((len - into).TotalSeconds);
             SlotRemaining = Loc.F("{0} s to next slot", left);
-            SlotLabel = _host.Session.Snapshot.InTransmitSlot(now) ? "Transmitting" : "Receiving";
+            SlotLabel = _host.Session.Snapshot.InTransmitSlot(now) ? Loc.T("Transmitting") : Loc.T("Receiving");
         }
         else
         {
             SlotProgress = 0;
             SlotRemaining = Loc.T("Reading continuously");
-            SlotLabel = Transmitting ? "Transmitting" : "Receiving";
+            SlotLabel = Transmitting ? Loc.T("Transmitting") : Loc.T("Receiving");
         }
         UpdateTune(_host.Session.Snapshot);
         Operate.Tick();
@@ -1010,7 +1010,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var here = string.Equals(h.Heard.Band, _host.Session.Config.Band, StringComparison.OrdinalIgnoreCase)
                    && h.Heard.ModeKey == ModeInfo.Name(_host.Session.Config.Mode);
         HuntCanGo = !here && CanChangeBand;
-        HuntGoText = $"Go to {BandPlan.Display(h.Heard.Band)}" + (h.Heard.ModeKey == SelectedMode ? string.Empty : $" {h.Heard.ModeKey}");
+        HuntGoText = Loc.F("Go to {0}", BandPlan.Display(h.Heard.Band)) + (h.Heard.ModeKey == SelectedMode ? string.Empty : $" {h.Heard.ModeKey}");
     }
 
     /// <summary>Changes to the band (and mode) the hunted station was heard on. Nothing is sent.</summary>
@@ -1154,7 +1154,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     private void UpdateTune(SessionSnapshot s)
     {
-        TuneText = Tuning(s) ? Loc.T("Stop tune") : "Tune";
+        TuneText = Tuning(s) ? Loc.T("Stop tune") : Loc.T("Tune");
         CanTune = TuneState.CanTune(s, _host.Clock.UtcNow);
     }
 
@@ -1648,12 +1648,12 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var st = s.Services.TryGetValue(key, out var v) ? v : ServiceStatus.Off();
         var word = st.Health switch
         {
-            ServiceHealth.Ok => "ok",
-            ServiceHealth.Degraded => "retrying",
-            ServiceHealth.Down => "down",
-            _ => "off",
+            ServiceHealth.Ok => Loc.T("ok"),
+            ServiceHealth.Degraded => Loc.T("retrying"),
+            ServiceHealth.Down => Loc.T("down"),
+            _ => Loc.T("off"),
         };
-        return new IndicatorViewModel(label, word, st.Health, st.Message);
+        return new IndicatorViewModel(Loc.T(label), word, st.Health, st.Message);
     }
 
     /// <summary>Tunes to the frequency typed in the frequency menu.</summary>

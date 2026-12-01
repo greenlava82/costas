@@ -9,7 +9,7 @@
              x:DataType="vm:LoggedNoticeViewModel">
   <Border x:Name="Card" IsVisible="{Binding IsOpen}" Width="300" CornerRadius="8" Padding="14,12,14,10" BorderThickness="1"
           Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource SuccessBrush}" BoxShadow="0 6 24 0 #55000000"
-          AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Call, StringFormat='Logged {0}'}">
+          AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Call, StringFormat={l:Tr 'Logged {0}'}}">
     <StackPanel>
       <DockPanel>
         <Border DockPanel.Dock="Left" Width="26" Height="26" CornerRadius="13" Background="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,2,10,0">

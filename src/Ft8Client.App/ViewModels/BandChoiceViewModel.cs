@@ -123,7 +123,7 @@ public sealed partial class BandChoiceViewModel : ObservableObject
         HuntText = names.Count switch
         {
             0 => string.Empty,
-            1 => "Hunting: " + names[0],
+            1 => Loc.F("Hunting: {0}", names[0]),
             _ => Loc.F("Hunting: {0} +{1}", names[0], names.Count - 1),
         };
         HuntTip = tip;

@@ -11,7 +11,7 @@
              x:DataType="vm:MainViewModel">
   <WrapPanel x:Name="Row" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
     <!-- The radio's power setting, when the radio reports it over CAT. Changes the setting only, never keys. -->
-    <Button x:Name="PowerButton" AutomationProperties.Name="{Binding PowerText, StringFormat='Radio power {0}'}" VerticalAlignment="Center" IsVisible="{Binding HasPower}"
+    <Button x:Name="PowerButton" AutomationProperties.Name="{Binding PowerText, StringFormat={l:Tr 'Radio power {0}'}}" VerticalAlignment="Center" IsVisible="{Binding HasPower}"
             ToolTip.Tip="{l:Tr 'The radio\'s power setting. Click to change it.'}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <TextBlock Text="{Binding PowerText}" Classes="num" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -45,7 +45,7 @@
          Shown only when the radio reports one; nothing switches without a click, and never while on the air. -->
     <!-- A real button with a menu arrow, like the profile chip, so it reads as the way into the controls rather
          than a status label. -->
-    <Button x:Name="AccessoryButton" AutomationProperties.Name="{Binding Accessory.BarText, StringFormat='Amplifier and tuner: {0}'}" VerticalAlignment="Center" IsVisible="{Binding Accessory.Any}"
+    <Button x:Name="AccessoryButton" AutomationProperties.Name="{Binding Accessory.BarText, StringFormat={l:Tr 'Amplifier and tuner: {0}'}}" VerticalAlignment="Center" IsVisible="{Binding Accessory.Any}"
             ToolTip.Tip="{l:Tr 'The amplifier and tuner paired with your FlexRadio. Click for Operate, Standby and Bypass.'}">
       <!-- "Amp: Standby  Tuner: Operate": the device as a quiet label, its state in bold (owner, 2026-11-18). -->
       <StackPanel Orientation="Horizontal" Spacing="12">
@@ -108,7 +108,7 @@
     <StackPanel Orientation="Horizontal" Spacing="8">
     <TextBlock Text="Tx" Classes="secondary" VerticalAlignment="Center" Margin="8,0,0,0" />
     <Button x:Name="OffsetButton" AutomationProperties.Name="{l:Tr 'Transmit offset'}" VerticalAlignment="Center"
-            ToolTip.Tip="{Binding TxOffsetText, StringFormat='{}{0}. Where in the passband you transmit: click to set it, or click the waterfall.'}">
+            ToolTip.Tip="{Binding TxOffsetText, StringFormat={l:Tr '{}{0}. Where in the passband you transmit: click to set it, or click the waterfall.'}}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <TextBlock Text="{Binding TxOffsetShort}" Classes="num" VerticalAlignment="Center" />
         <TextBlock Text="▾" VerticalAlignment="Center" />

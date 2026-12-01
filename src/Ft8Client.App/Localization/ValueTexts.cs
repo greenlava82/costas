@@ -26,6 +26,10 @@ internal static class ValueTexts
         Loc.N("miles"), Loc.N("km"),
         Loc.N("automatic"), Loc.N("roomy"), Loc.N("compact"),
         Loc.N("Not US / don't check"),
+        // Setup: the steps down the side and the automatic baud rate.
+        Loc.N("Station"), Loc.N("Radio"), Loc.N("Audio"), Loc.N("Transmit test"), Loc.N("Clock check"), Loc.N("Automatic"),
+        // Settings sidebar groups and pages.
+        Loc.N("STATION"), Loc.N("FINDING STATIONS"), Loc.N("CONNECTIONS"), Loc.N("COSTAS"),
         // Hunt list and blocked calls.
         Loc.N("Country"), Loc.N("Call"), Loc.N("US state"), Loc.N("Grid"), Loc.N("Any new country"),
         Loc.N("Any band"), Loc.N("Every band"), Loc.N("Every mode"),

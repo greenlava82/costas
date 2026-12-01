@@ -24,4 +24,10 @@ public sealed class AppearanceOptions
     /// Operate layout: <c>automatic</c> (compact on a small window, roomy on a big one), <c>roomy</c> or <c>compact</c>.
     /// </summary>
     public string Layout { get; set; } = "automatic";
+
+    /// <summary>
+    /// The language of the app's own text: <c>system</c> (follow the computer's language, English when Costas has no
+    /// translation for it), <c>en</c>, <c>de</c>, <c>nl</c> or <c>es</c>. Read once at start.
+    /// </summary>
+    public string Language { get; set; } = "system";
 }

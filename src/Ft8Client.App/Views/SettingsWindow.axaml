@@ -379,7 +379,7 @@
                         <TextBox Grid.Column="2" Text="{Binding Text}" PlaceholderText="{l:Tr 'Text'}" FontFamily="{StaticResource MessageFont}" />
                         <Button Grid.Column="3" Content="{l:Tr 'Remove'}" CommandParameter="{Binding}"
                                 Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveMacroCommand}"
-                                AutomationProperties.Name="{Binding KeyName, StringFormat='Remove the {0} macro'}" />
+                                AutomationProperties.Name="{Binding KeyName, StringFormat={l:Tr 'Remove the {0} macro'}}" />
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -389,7 +389,7 @@
                   <Button Content="{l:Tr 'Restore the defaults'}" Command="{Binding RestoreMacrosCommand}" />
                 </StackPanel>
                 <TextBlock Classes="help" TextWrapping="Wrap"
-                           Text="{Binding MacroFields, StringFormat='F1 calls CQ, F2 answers a CQ, F3 sends your exchange and F4 signs off: the contact strip moves on when they are sent. A macro can hold {0}. A macro with a field that has no value is not sent; Costas says which field is missing. Remove empties a key; with every key empty the defaults come back.'}" />
+                           Text="{Binding MacroFields, StringFormat={l:Tr 'F1 calls CQ, F2 answers a CQ, F3 sends your exchange and F4 signs off: the contact strip moves on when they are sent. A macro can hold {0}. A macro with a field that has no value is not sent; Costas says which field is missing. Remove empties a key; with every key empty the defaults come back.'}}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
@@ -408,7 +408,7 @@
                         <TextBox Grid.Column="2" Text="{Binding Text}" PlaceholderText="{l:Tr 'Text'}" FontFamily="{StaticResource MessageFont}" />
                         <Button Grid.Column="3" Content="{l:Tr 'Remove'}" CommandParameter="{Binding}"
                                 Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveMacroCommand}"
-                                AutomationProperties.Name="{Binding KeyName, StringFormat='Remove the RTTY {0} macro'}" />
+                                AutomationProperties.Name="{Binding KeyName, StringFormat={l:Tr 'Remove the RTTY {0} macro'}}" />
                       </Grid>
                     </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -572,7 +572,7 @@
                       <DockPanel Margin="0,2">
                         <Button DockPanel.Dock="Right" Content="{l:Tr 'Remove'}" Padding="8,2" Margin="12,0,0,0" HorizontalAlignment="Right"
                                 Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveHuntCommand}" CommandParameter="{Binding}"
-                                AutomationProperties.Name="{Binding Text, StringFormat='Remove {0}'}" />
+                                AutomationProperties.Name="{Binding Text, StringFormat={l:Tr 'Remove {0}'}}" />
                         <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                       </DockPanel>
                     </DataTemplate>
@@ -1090,6 +1090,18 @@
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="{l:Tr 'Language'}" />
+              <StackPanel Grid.Column="1">
+                <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="200" AutomationProperties.Name="{l:Tr 'Language'}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="l:LanguageChoice"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="help" Text="{l:Tr 'The language of Costas\'s own screens. Messages on the air, logbooks and files stay as they are.'}" />
+                <TextBlock Classes="help" Text="{Binding LanguageNote}" IsVisible="{Binding LanguageNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="{l:Tr 'Theme'}" />
               <StackPanel Grid.Column="1">
                 <ComboBox Classes="tr" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="120" />
@@ -1262,7 +1274,7 @@
                       <DockPanel Margin="0,2">
                         <Button DockPanel.Dock="Right" Content="{l:Tr 'Remove'}" Padding="8,2" Margin="12,0,0,0" HorizontalAlignment="Right"
                                 Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveBlockCommand}" CommandParameter="{Binding}"
-                                AutomationProperties.Name="{Binding Text, StringFormat='Remove {0}'}" />
+                                AutomationProperties.Name="{Binding Text, StringFormat={l:Tr 'Remove {0}'}}" />
                         <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                       </DockPanel>
                     </DataTemplate>
@@ -1298,7 +1310,7 @@
               <TextBlock Classes="label" Text="{l:Tr 'Publishing'}" />
               <StackPanel Grid.Column="1" Spacing="4">
                 <CheckBox Content="{l:Tr 'Publish station events to an MQTT broker'}" IsChecked="{Binding MqttEnabled}" />
-                <TextBlock Classes="help" Text="{Binding MqttTopicBase, StringFormat='Topics start with {0}/. The manual lists every topic and what is in it.'}" />
+                <TextBlock Classes="help" Text="{Binding MqttTopicBase, StringFormat={l:Tr 'Topics start with {0}/. The manual lists every topic and what is in it.'}}" />
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*" IsEnabled="{Binding MqttEnabled}">

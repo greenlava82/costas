@@ -31,7 +31,7 @@
                 AutomationProperties.Name="{l:Tr 'Halt transmit'}" ToolTip.Tip="{l:Tr 'Stop transmitting (Esc)'}"
                 Classes="halt" Classes.onair="{Binding Transmitting}" />
         <Button DockPanel.Dock="Right" Content="{l:Tr 'Call'}" Classes="accent" Command="{Binding CallTopCommand}" MinWidth="60" Margin="8,0,0,0"
-                IsVisible="{Binding HasTop}" AutomationProperties.Name="{Binding Call, StringFormat='Call {0}'}" />
+                IsVisible="{Binding HasTop}" AutomationProperties.Name="{Binding Call, StringFormat={l:Tr 'Call {0}'}}" />
         <Panel>
           <!-- Idle: the station at the top of the line. -->
           <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasTop}" VerticalAlignment="Center">

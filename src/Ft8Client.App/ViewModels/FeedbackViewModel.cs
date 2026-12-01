@@ -106,7 +106,7 @@ public sealed partial class FeedbackViewModel : ObservableObject
     {
         if (_client is null) return;
         Sending = true;
-        Status = "Sending…";
+        Status = Loc.T("Sending…");
         try
         {
             var error = await _client.SendAsync(Build(), CancellationToken.None);

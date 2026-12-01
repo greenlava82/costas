@@ -57,7 +57,7 @@ public sealed partial class LoggedNoticeViewModel : ObservableObject
     public bool ShowSummary => !IsEditing;
 
     /// <summary>"Logged", or "Edit" while the editor is open.</summary>
-    public string Title => IsEditing ? "Edit" : "Logged";
+    public string Title => IsEditing ? Loc.T("Edit") : Loc.T("Logged");
 
     /// <summary>The contact is in the log, so clicking the notice can edit it.</summary>
     [ObservableProperty]

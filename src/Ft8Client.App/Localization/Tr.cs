@@ -12,12 +12,14 @@ namespace Ft8Client.App.Localization;
 
 /// <summary>
 /// XAML text in the operator's language: <c>Text="{l:Tr 'Clock limit'}"</c>. The English text is the key, so the
-/// markup still reads as the screen does in English.
+/// markup still reads as the screen does in English. A text that starts with a brace, such as a
+/// <c>StringFormat</c> beginning with <c>{0}</c>, is written with a leading <c>{}</c> so XAML does not read it as markup:
+/// <c>StringFormat={l:Tr '{}{0} is open'}</c>. The <c>{}</c> is not part of the key.
 /// </summary>
 internal sealed class Tr : MarkupExtension
 {
     /// <summary>Creates the extension for one English text.</summary>
-    public Tr(string text) => Text = text;
+    public Tr(string text) => Text = text.StartsWith("{}", StringComparison.Ordinal) ? text[2..] : text;
 
     /// <summary>The English text.</summary>
     public string Text { get; set; }

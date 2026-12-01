@@ -9,7 +9,6 @@
 using System.Security;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Notifications;
-using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services.Notifications;
 
@@ -23,9 +22,9 @@ public static class ToastXml
 
     /// <summary>The toast XML for <paramref name="n"/>.</summary>
     public static string For(DesktopNotification n) =>
-        Loc.F("<toast launch=\"{0}\"><visual><binding template=\"ToastGeneric\">", Escape(Prefix + n.Call)) +
+        $"<toast launch=\"{Escape(Prefix + n.Call)}\"><visual><binding template=\"ToastGeneric\">" +
         $"<text>{Escape(n.Title)}</text><text>{Escape(n.Body)}</text>" +
-        Loc.T("</binding></visual><audio silent=\"true\"/></toast>");
+        "</binding></visual><audio silent=\"true\"/></toast>";
 
     /// <summary>The call in a toast's launch string, or null when it names none.</summary>
     public static string? CallOf(string arguments)

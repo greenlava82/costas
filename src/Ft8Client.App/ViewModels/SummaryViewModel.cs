@@ -70,7 +70,8 @@ public sealed class SummaryViewModel
     public string LogLine { get; }
 
     /// <summary>The log on this band in full, for the tooltip over <see cref="LogLine"/>.</summary>
-    public string LogTip => $"{LogTitle}{Environment.NewLine}Countries: {LogCountries}{Environment.NewLine}US states: {LogStates}{Environment.NewLine}Grid squares: {LogGrids}";
+    public string LogTip => LogTitle + Environment.NewLine + Loc.F("Countries: {0}", LogCountries) + Environment.NewLine + Loc.F("US states: {0}", LogStates)
+        + Environment.NewLine + Loc.F("Grid squares: {0}", LogGrids);
 
     /// <summary>"Your log on 20 m".</summary>
     public string LogTitle { get; }

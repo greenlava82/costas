@@ -99,9 +99,9 @@ public sealed class QrzService : IDisposable
     /// <summary>Starts the background loops.</summary>
     public void Start()
     {
-        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("QRZ sync"), () => SyncLoopAsync(_cts.Token), _cts.Token));
-        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("QRZ upload"), () => UploadLoopAsync(_cts.Token), _cts.Token));
-        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("QRZ lookup"), () => LookupLoopAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync("QRZ sync", () => SyncLoopAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync("QRZ upload", () => UploadLoopAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync("QRZ lookup", () => LookupLoopAsync(_cts.Token), _cts.Token));
     }
 
     /// <summary>Tests the logbook key with STATUS.</summary>

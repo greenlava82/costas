@@ -22,7 +22,7 @@ public sealed class LogDayViewModel
     public LogDayViewModel(DateTime dayUtc, IReadOnlyList<LogRowViewModel> rows, DateTime todayUtc)
     {
         var inv = CultureInfo.InvariantCulture;
-        var date = dayUtc.ToString(dayUtc.Year == todayUtc.Year ? "ddd d MMM" : "ddd d MMM yyyy", Loc.Culture);
+        var date = Loc.Date(dayUtc, dayUtc.Year == todayUtc.Year ? "ddd d MMM" : "ddd d MMM yyyy");
         Heading = dayUtc.Date == todayUtc.Date ? Loc.F("Today · {0}", date) : dayUtc.Date == todayUtc.Date.AddDays(-1) ? Loc.F("Yesterday · {0}", date) : date;
         var parts = new List<string> { rows.Count == 1 ? Loc.T("1 contact") : Loc.F("{0} contacts", rows.Count) };
         var countries = rows.Select(r => r.Country).Where(c => c.Length > 0).Distinct(StringComparer.Ordinal).Count();

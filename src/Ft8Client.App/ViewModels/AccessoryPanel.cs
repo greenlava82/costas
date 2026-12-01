@@ -54,9 +54,9 @@ public sealed record AccessoryPanel(
         };
         var starting = amp?.State is FlexAmpState.Unknown or FlexAmpState.PowerUp or FlexAmpState.SelfCheck;
         var tunerState = tuner is null ? string.Empty
-            : tuner.Tuning ? "Tuning"
-            : !tuner.Operate ? "Standby"
-            : tuner.Bypass ? "Bypass" : "Operate";
+            : tuner.Tuning ? Loc.T("Tuning")
+            : !tuner.Operate ? Loc.T("Standby")
+            : tuner.Bypass ? Loc.T("Bypass") : Loc.T("Operate");
         var tunerFree = canChange && tuner is { Tuning: false };
         var parts = new List<string>(2);
         if (amp is not null) parts.Add(Loc.F("Amp: {0}", ampState));
@@ -77,12 +77,12 @@ public sealed record AccessoryPanel(
 
     private static string AmpText(FlexAmpState s) => s switch
     {
-        FlexAmpState.Standby => "Standby",
-        FlexAmpState.Idle => "Operate",
-        FlexAmpState.TransmitA or FlexAmpState.TransmitB => "Transmitting",
-        FlexAmpState.Fault => "Fault",
-        FlexAmpState.PowerUp => "Starting",
+        FlexAmpState.Standby => Loc.T("Standby"),
+        FlexAmpState.Idle => Loc.T("Operate"),
+        FlexAmpState.TransmitA or FlexAmpState.TransmitB => Loc.T("Transmitting"),
+        FlexAmpState.Fault => Loc.T("Fault"),
+        FlexAmpState.PowerUp => Loc.T("Starting"),
         FlexAmpState.SelfCheck => "Self-check",
-        _ => "Unknown",
+        _ => Loc.T("Unknown"),
     };
 }

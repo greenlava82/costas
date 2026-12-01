@@ -123,7 +123,7 @@ public sealed partial class SettingsViewModel
             return;
         }
         MqttTesting = true;
-        MqttTestResult = "Testing…";
+        MqttTestResult = Loc.T("Testing…");
         try
         {
             var o = new MqttOptions

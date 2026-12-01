@@ -209,7 +209,7 @@ public sealed class StationDetailsViewModel
             Dxpedition = Core.Dxpeditions.DxpeditionText.Details(dxpedition, nowUtc),
             Spotted = Core.Cluster.ClusterText.Details(spot, nowUtc),
             Zones = Join(" · ", q?.CqZone is { } cq ? $"CQ {cq}" : null, q?.ItuZone is { } itu ? $"ITU {itu}" : null),
-            LookupNote = q is null && name is null ? "No QRZ details yet. They appear here when QRZ lookups are set up." : string.Empty,
+            LookupNote = q is null && name is null ? Loc.T("No QRZ details yet. They appear here when QRZ lookups are set up.") : string.Empty,
             QrzUrl = "https://www.qrz.com/db/" + Uri.EscapeDataString(call),
             PhotoUrl = q?.ImageUrl,
             Past = (log?.ContactsWith(call) ?? []).OrderByDescending(c => c.DateUtc)
@@ -251,7 +251,7 @@ public sealed class StationDetailsViewModel
     private static string QslText(CallsignCacheEntry? q, DateTime? lotwUpload, DateTime nowUtc)
     {
         var lotw = lotwUpload is { } up && nowUtc - up <= LotwUsers.ActiveWithin
-            ? $"LoTW (last upload {up.ToString("d MMM yyyy", CultureInfo.InvariantCulture)})"
+            ? Loc.F("LoTW (last upload {0})", Loc.Date(up, "d MMM yyyy"))
             : q?.Lotw == true ? "LoTW" : null;
         if (q is null) return lotw ?? string.Empty;
         var ways = Join(" · ", lotw, q.Eqsl == true ? "eQSL" : null, q.PaperQsl == true ? "paper" : null);

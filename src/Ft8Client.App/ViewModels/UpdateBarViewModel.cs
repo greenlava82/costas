@@ -78,7 +78,9 @@ public sealed partial class UpdateBarViewModel : ObservableObject
 
     /// <summary>The old copy notice: where it is, and that its shortcuts reinstall Costas the slow way.</summary>
     internal static string OldCopyMessage(OldClassicInstall old) =>
-        $"An old copy of Costas{(old.Version.Length > 0 ? $" ({old.Version})" : string.Empty)} is still installed in {old.Folder}. "
+        (old.Version.Length > 0
+            ? Loc.F("An old copy of Costas ({0}) is still installed in {1}. ", old.Version, old.Folder)
+            : Loc.F("An old copy of Costas is still installed in {0}. ", old.Folder))
         + Loc.T("Its shortcuts open that old version, which reinstalls Costas in full each time, without the update screen.");
 
     private void Refresh()
@@ -139,7 +141,7 @@ public sealed partial class UpdateBarViewModel : ObservableObject
                 Detail = Loc.T("Downloaded. Finish the contact, then press Update again.");
                 return;
             }
-            Detail = "Updating; Costas will reopen when the update has installed…";
+            Detail = Loc.T("Updating; Costas will reopen when the update has installed…");
             stage = "apply";
             // The splash stays up from here until the new Costas is on screen, so the app does not just vanish.
             var splash = _updates.ShowsSplash && _showSplash is not null && _updates.Available is { } target

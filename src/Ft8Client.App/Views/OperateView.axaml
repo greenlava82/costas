@@ -193,13 +193,13 @@
                      caller's call room beside it. -->
                 <Button Grid.Column="1" VerticalAlignment="Center" IsEnabled="{Binding !Queued}" MaxWidth="200"
                         Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).AnswerRowCommand}" CommandParameter="{Binding}"
-                        AutomationProperties.Name="{Binding Call, StringFormat='Answer {0}'}">
+                        AutomationProperties.Name="{Binding Call, StringFormat={l:Tr 'Answer {0}'}}">
                   <TextBlock Text="{Binding ButtonText}" TextWrapping="Wrap" TextAlignment="Center" />
                 </Button>
                 <!-- Dismiss: takes the caller off without answering; nothing is sent. It comes back only if it calls again after going quiet. -->
                 <Button Grid.Column="2" Content="✕" Classes="link" Padding="6,0" Margin="6,0,0,0" VerticalAlignment="Center"
                         Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).DismissRowCommand}" CommandParameter="{Binding}"
-                        AutomationProperties.Name="{Binding Call, StringFormat='Dismiss {0}'}"
+                        AutomationProperties.Name="{Binding Call, StringFormat={l:Tr 'Dismiss {0}'}}"
                         ToolTip.Tip="{l:Tr 'Don\'t answer. Takes this station off Calling you without sending anything. It comes back if it calls you again after 2 minutes without calling.'}" />
               </Grid>
             </DataTemplate>
@@ -716,7 +716,7 @@
                                      ToolTip.Tip="{Binding LastWorkedTip}" />
                           <Button Grid.Column="11" Content="{Binding CallText}" VerticalAlignment="Center" HorizontalAlignment="Right"
                                   Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).CallRowCommand}" CommandParameter="{Binding}"
-                                  AutomationProperties.Name="{Binding Call, StringFormat='Call or answer {0}'}" />
+                                  AutomationProperties.Name="{Binding Call, StringFormat={l:Tr 'Call or answer {0}'}}" />
                         </Grid>
                         <!-- The selected station's details, across the row under it. Clicking the row again or Esc closes them. -->
                         <Border IsVisible="{Binding DetailsOpen}" Margin="14,2,14,12"
@@ -799,7 +799,7 @@
                                    ToolTip.Tip="{Binding LastWorkedTip}" />
                         <Button Grid.Column="11" Content="{Binding CallText}" VerticalAlignment="Center" HorizontalAlignment="Right"
                                 Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).CallRepeatCommand}" CommandParameter="{Binding}"
-                                AutomationProperties.Name="{Binding Call, StringFormat='Call or answer {0} again'}" />
+                                AutomationProperties.Name="{Binding Call, StringFormat={l:Tr 'Call or answer {0} again'}}" />
                       </Grid>
                       <!-- The clicked station's details, as in Next in line. Clicking the row again or Esc closes them. -->
                       <Border IsVisible="{Binding DetailsOpen}" Margin="14,2,14,12" AutomationProperties.Name="{l:Tr 'Station details'}">

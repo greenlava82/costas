@@ -11,6 +11,7 @@ using Ft8Client.Core;
 using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -48,7 +49,7 @@ public sealed partial class RepeatRowViewModel : ObservableObject
         HistoryTip = StationRowViewModel.HistoryText(r.Station.SnrHistory);
         LastWorked = StationText.LastWorked(last, nowUtc);
         LastWorkedTip = last is null ? string.Empty : StationRowViewModel.LastWorkedText(last, contacts);
-        CallText = r.CallingMe ? "Answer" : "Call";
+        CallText = r.CallingMe ? Loc.T("Answer") : Loc.T("Call");
         IsFox = r.Station.RunsFox;
         _heardEndUtc = r.Station.LastHeardEndUtc;
         Refresh(nowUtc);

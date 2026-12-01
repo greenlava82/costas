@@ -89,7 +89,7 @@ public sealed partial class ContestExchangeViewModel : ObservableObject
     private void Refresh()
     {
         Problem = ContestExchange.Problem(Contest, Exchange, _myGrid);
-        if (_myCall.Length == 0) Problem ??= "Set your callsign in Settings first.";
+        if (_myCall.Length == 0) Problem ??= Loc.T("Set your callsign in Settings first.");
         if (Problem is not null)
         {
             Preview = [];

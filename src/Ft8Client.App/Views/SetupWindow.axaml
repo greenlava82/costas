@@ -12,7 +12,7 @@
     <Border Grid.RowSpan="2" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
       <ListBox ItemsSource="{Binding Steps}" SelectedIndex="{Binding Step}" Background="Transparent" Margin="8,16" IsEnabled="False">
         <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="8,6" /></DataTemplate>
+          <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding Converter={x:Static l:TrConverter.Instance}}" Margin="8,6" /></DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
     </Border>
@@ -67,7 +67,7 @@
             <TextBlock Grid.Row="2" Text="{Binding ServerLabel}" IsVisible="{Binding IsNetwork}" VerticalAlignment="Center" TextWrapping="Wrap" />
             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding NetworkAddress}" IsVisible="{Binding IsNetwork}" Width="300" HorizontalAlignment="Left" PlaceholderText="{Binding AddressPlaceholder}" />
             <TextBlock Grid.Row="3" IsVisible="{Binding !IsNetwork}" Text="{l:Tr 'Speed (baud)'}" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding !IsNetwork}" ItemsSource="{Binding BaudChoices}" SelectedItem="{Binding BaudChoice}" Width="300" />
+            <ComboBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding !IsNetwork}" Classes="tr" ItemsSource="{Binding BaudChoices}" SelectedItem="{Binding BaudChoice}" Width="300" />
             <TextBlock Grid.Row="4" Text="{l:Tr 'Transmit (PTT)'}" VerticalAlignment="Center" />
             <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding PttChoices}" SelectedItem="{Binding PttChoice}" Width="300" />
             <TextBlock Grid.Row="5" Text="{l:Tr 'PTT port'}" VerticalAlignment="Center" IsVisible="{Binding UsesPttLine}" />

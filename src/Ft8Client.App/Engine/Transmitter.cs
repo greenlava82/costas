@@ -686,7 +686,7 @@ public sealed class Transmitter
         return false;
     }
 
-    private const string HaltedText = "Transmission halted.";
+    private static string HaltedText => Loc.T("Transmission halted.");
 
     /// <summary>Sets PTT. When asserting fails, halts and returns why (also raised as <see cref="Fault"/>).</summary>
     private async Task<string?> SetPttSafe(bool on)

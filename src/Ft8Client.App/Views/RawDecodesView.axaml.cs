@@ -36,7 +36,7 @@ public partial class RawDecodesView : UserControl
                 e.Cancel = true;
                 return;
             }
-            CallItem.Header = line.Sender is null ? "Call" : Loc.F("Call {0}", line.Sender);
+            CallItem.Header = line.Sender is null ? Loc.T("Call") : Loc.F("Call {0}", line.Sender);
             OnlyItem.Header = line.Sender is null ? Loc.T("Show only") : Loc.F("Show only {0}", line.Sender);
             CallItem.IsVisible = OnlyItem.IsVisible = line.Sender is not null;
         };

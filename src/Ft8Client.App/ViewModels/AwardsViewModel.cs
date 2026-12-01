@@ -176,7 +176,7 @@ public sealed partial class AwardsViewModel : ObservableObject
         HasDxpeditionsSoon = DxpeditionsSoon.Count > 0;
         var newCount = onAir.Count(r => r.NewCountry);
         DxpeditionText = Loc.F("{0} on the air", onAir.Count) + (newCount > 0 ? Loc.F(", {0} of them new DXCC for you", newCount) : string.Empty)
-            + Loc.F(". From NG3K's announced DX operations, read {0} UTC. ", _dxpeditions.FetchedUtc.ToString("d MMM HH:mm", Loc.Culture))
+            + Loc.F(". From NG3K's announced DX operations, read {0} UTC. ", Loc.Date(_dxpeditions.FetchedUtc, "d MMM HH:mm"))
             + Loc.T("Dates and calls are as announced; not every operation runs FT8.");
     }
 

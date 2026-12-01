@@ -59,7 +59,7 @@ public sealed partial class RawDecodesViewModel(Action<string> call) : Observabl
     /// <summary>The show choices as chips with counts.</summary>
     public IReadOnlyList<ShowOptionViewModel> ShowOptions { get; } =
     [
-        new(ShowAll, "All"), new(ShowCq, "CQs"), new(ShowMine, Loc.T("To or from me")), new(ShowNeeded, Loc.T("New for me")),
+        new(ShowAll, Loc.T("All")), new(ShowCq, "CQs"), new(ShowMine, Loc.T("To or from me")), new(ShowNeeded, Loc.T("New for me")),
     ];
 
     /// <summary>Chip click.</summary>

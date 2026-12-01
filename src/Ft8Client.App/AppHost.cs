@@ -364,6 +364,8 @@ public sealed class AppHost : IAsyncDisposable
         var store = new SettingsStore(paths.Settings);
         var settings = new AppSettingsAccessor(store, store.Load());
         if (store.LoadProblem is { } settingsProblem) Log.Warning("{Problem}", settingsProblem);
+        // The app's text language, before any text is made: it is read once, so a change in Settings takes a restart.
+        Loc.Use(Translations.Load(UiLanguage.Resolve(settings.Current.Appearance.Language, SystemLanguage.Code())));
         // Before anything else can fail, so a crash while starting is reported too. Simulation is known for sure only
         // once the host has read its plan; until then the command line says.
         AppHost? started = null;
@@ -496,11 +498,11 @@ public sealed class AppHost : IAsyncDisposable
         Session.SetLogIndex(LogIndexBuilder.Build(Qsos, config.MyCall, Countries, SettingsMapper.ConfirmationSource(s)));
         Session.SetService(ServiceNames.Decoder, Jt9Path is null
             ? new ServiceStatus(ServiceHealth.Down, Loc.T("jt9 not found"), Clock.UtcNow)
-            : new ServiceStatus(ServiceHealth.Ok, "Ready", Clock.UtcNow));
+            : new ServiceStatus(ServiceHealth.Ok, Loc.T("Ready"), Clock.UtcNow));
         Session.SetService(ServiceNames.Audio, _output is NullAudioOutput
-            ? new ServiceStatus(ServiceHealth.Ok, "Simulation", Clock.UtcNow)
+            ? new ServiceStatus(ServiceHealth.Ok, Loc.T("Simulation"), Clock.UtcNow)
             : _input is null ? new ServiceStatus(ServiceHealth.Down, _audioProblem ?? Loc.T("No input device configured"), Clock.UtcNow)
-            : new ServiceStatus(ServiceHealth.Ok, "Receiving", Clock.UtcNow));
+            : new ServiceStatus(ServiceHealth.Ok, Loc.T("Receiving"), Clock.UtcNow));
 
         await OpenRigAsync().ConfigureAwait(false);
 
@@ -1093,7 +1095,7 @@ public sealed class AppHost : IAsyncDisposable
             return;
         }
         Log.Information("Audio input changed; receiving from the new device");
-        Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Ok, "Receiving", Clock.UtcNow));
+        Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Ok, Loc.T("Receiving"), Clock.UtcNow));
     }
 
     /// <summary>
@@ -1307,7 +1309,7 @@ public sealed class AppHost : IAsyncDisposable
             return;
         }
         Log.Information("Audio input is back; receiving again");
-        Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Ok, "Receiving", Clock.UtcNow));
+        Session.SetService(ServiceNames.Audio, new ServiceStatus(ServiceHealth.Ok, Loc.T("Receiving"), Clock.UtcNow));
     }
 
     private void RecoverOutput()

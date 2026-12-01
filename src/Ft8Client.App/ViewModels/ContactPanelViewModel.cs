@@ -162,7 +162,7 @@ public sealed class ContactPanelViewModel
         for (var i = 0; i < c.Steps.Count; i++)
         {
             var st = c.Steps[i];
-            var who = st.Mine ? "You" : c.DxCall;
+            var who = st.Mine ? Loc.T("You") : c.DxCall;
             var count = st.Count > 1 ? $" ×{st.Count}" : string.Empty;
             StepLook look;
             string time;
@@ -182,7 +182,7 @@ public sealed class ContactPanelViewModel
                     case StepState.Done:
                         look = StepLook.Done;
                         time = Time(st.TimeUtc);
-                        status = (st.Mine ? "Sent" : "Received") + count;
+                        status = (st.Mine ? Loc.T("Sent") : Loc.T("Received")) + count;
                         break;
                     case StepState.Now when st.Mine:
                         look = StepLook.Waiting;
@@ -267,13 +267,13 @@ public sealed class ContactPanelViewModel
         for (var i = 0; i < c.Steps.Count; i++)
         {
             var st = c.Steps[i];
-            var who = st.Mine ? "You" : c.DxCall;
+            var who = st.Mine ? Loc.T("You") : c.DxCall;
             StepLook look;
             string status;
             if (st.State == StepState.Done)
             {
                 look = StepLook.Done;
-                status = st.Mine ? "Sent" : "Received";
+                status = st.Mine ? Loc.T("Sent") : Loc.T("Received");
             }
             else if (i == mineNext && s.KeyboardTx.Active)
             {

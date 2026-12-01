@@ -27,7 +27,7 @@ namespace Ft8Client.App.ViewModels;
 public sealed partial class SetupViewModel : ObservableObject
 {
     /// <summary>Step names for the left rail.</summary>
-    public static readonly IReadOnlyList<string> StepNames = ["Station", "Radio", "Audio", Loc.T("Transmit test"), Loc.T("Clock check"), "QRZ"];
+    public static readonly IReadOnlyList<string> StepNames = ["Station", "Radio", "Audio", "Transmit test", "Clock check", "QRZ"];
 
     private readonly AppHost _host;
     private IReadOnlyList<HamlibModel> _allModels = [];
@@ -313,9 +313,9 @@ public sealed partial class SetupViewModel : ObservableObject
     [System.Text.RegularExpressions.GeneratedRegex(@"^\s*[A-Za-z_][A-Za-z0-9_]*=[^,=\s]+(\s*,\s*[A-Za-z_][A-Za-z0-9_]*=[^,=\s]+)*\s*$")]
     private static partial System.Text.RegularExpressions.Regex HamlibConfigPattern();
 
-    private const string SameAsCatPort = "Same as the CAT port";
+    private static string SameAsCatPort => Loc.T("Same as the CAT port");
 
-    private const string ConfigProblem = "Enter the Hamlib settings as name=value pairs separated by commas, for example civaddr=0x94.";
+    private static string ConfigProblem => Loc.T("Enter the Hamlib settings as name=value pairs separated by commas, for example civaddr=0x94.");
 
     private void RefreshPttPortChoices()
     {
@@ -488,10 +488,10 @@ public sealed partial class SetupViewModel : ObservableObject
         string Name(string? n) => string.IsNullOrEmpty(n) ? Loc.T("the saved device") : $"\"{n}\"";
         if (input is null && output is null) return string.Empty;
         var what = input is not null && output is not null
-            ? Loc.F("Input {0} and output {1} are", Name(input), Name(output))
-            : input is not null ? Loc.F("Input {0} is", Name(input)) : Loc.F("Output {0} is", Name(output));
-        return $"{what} not connected right now, so the list is blank. Costas keeps your choice and uses it again when "
-               + Loc.T("the device is back: check the radio is on and its USB cable is plugged in. Or pick another device.");
+            ? Loc.F("Input {0} and output {1} are not connected right now, so the list is blank.", Name(input), Name(output))
+            : input is not null ? Loc.F("Input {0} is not connected right now, so the list is blank.", Name(input))
+            : Loc.F("Output {0} is not connected right now, so the list is blank.", Name(output));
+        return what + " " + Loc.T("Costas keeps your choice and uses it again when the device is back: check the radio is on and its USB cable is plugged in. Or pick another device.");
     }
 
     /// <summary>Input.</summary>
@@ -804,9 +804,11 @@ public sealed partial class SetupViewModel : ObservableObject
                     Track("setup_radio_test", RadioTestProps(ports.Count == 0 && busy.Count == 0 ? "no_ports" : busy.Count > 0 ? "port_busy" : "not_found"));
                     await ApplyDevicesAsync();
                     if (busy.Count > 0)
-                        Check(false, $"{string.Join(", ", busy)} {(busy.Count == 1 ? "is" : "are")} in use by another program. Close WSJT-X, JTDX, Flrig, OmniRig or the radio's own software, then test again.");
-                    Check(false, (ports.Count == 0 && busy.Count == 0 ? "No serial ports were found. Check the radio's USB cable and its driver. "
-                        : ports.Count == 0 ? string.Empty : "No answer from the radio on " + (busy.Count == 0 ? "any port. " : "the other ports. ")) + NoAnswerAdvice);
+                        Check(false, busy.Count == 1
+                            ? Loc.F("{0} is in use by another program. Close WSJT-X, JTDX, Flrig, OmniRig or the radio's own software, then test again.", busy[0])
+                            : Loc.F("{0} are in use by another program. Close WSJT-X, JTDX, Flrig, OmniRig or the radio's own software, then test again.", string.Join(", ", busy)));
+                    Check(false, (ports.Count == 0 && busy.Count == 0 ? Loc.T("No serial ports were found. Check the radio's USB cable and its driver. ")
+                        : ports.Count == 0 ? string.Empty : busy.Count == 0 ? Loc.T("No answer from the radio on any port. ") : Loc.T("No answer from the radio on the other ports. ")) + NoAnswerAdvice);
                     return;
                 }
                 Port = h.Port;
@@ -999,9 +1001,9 @@ public sealed partial class SetupViewModel : ObservableObject
         TestRadio = radio.Health == Core.Services.ServiceHealth.Down
             ? Loc.F("No radio is open, so the test cannot key it: {0}", radio.Message)
             : AudioOnly ? Loc.T("Audio only: the radio keys on the tone by VOX.")
-            : IsNetwork ? $"The tone keys the radio through {ServerName} at {NetworkAddress.Trim()} ({PttChoice?.Label ?? Ptt})."
+            : IsNetwork ? Loc.F("The tone keys the radio through {0} at {1} ({2}).", ServerName, NetworkAddress.Trim(), PttChoice?.Label ?? Ptt)
             : UsesPttLine && !string.IsNullOrEmpty(PttPort) ? Loc.F("The tone keys the radio with the {0} line on {1}; CAT is on {2}.", Ptt.ToUpperInvariant(), PttPort, Port)
-            : $"The tone keys the radio on {Port} ({PttChoice?.Label ?? Ptt}).";
+            : Loc.F("The tone keys the radio on {0} ({1}).", Port, PttChoice?.Label ?? Ptt);
     }
 
     /// <summary>Tests the logbook key.</summary>
@@ -1133,7 +1135,7 @@ public sealed partial class SetupViewModel : ObservableObject
             OutputResult = Loc.T("There is no audio hardware in simulation.");
             return;
         }
-        OutputResult = "Checking…";
+        OutputResult = Loc.T("Checking…");
         try
         {
             using var output = _host.AudioBackend.OpenOutput(Output.Id, 48_000);
@@ -1162,7 +1164,7 @@ public sealed partial class SetupViewModel : ObservableObject
             LevelText = string.Empty;
             return;
         }
-        LevelText = "Listening…";
+        LevelText = Loc.T("Listening…");
         try
         {
             _monitor = InputLevelMonitor.Start(_host.AudioBackend, Input.Id, _host.Clock, r => MainViewModel.Dispatch(() => ShowLevel(r)));
@@ -1187,7 +1189,7 @@ public sealed partial class SetupViewModel : ObservableObject
         InputPassed = r.Passed;
         LevelText = r.State switch
         {
-            InputLevelState.Waiting => "Listening…",
+            InputLevelState.Waiting => Loc.T("Listening…"),
             InputLevelState.NoAudio => Loc.T("No audio is arriving from this device. It may be unplugged, or another program may be using it exclusively.")
                                        + (r.StoppedReason is null ? string.Empty : $" ({r.StoppedReason})"),
             InputLevelState.Silence => Loc.T("The device sends only silence. Check that this is the radio's USB audio device and that the radio's USB audio output is turned up."),
@@ -1215,7 +1217,7 @@ public sealed partial class SetupViewModel : ObservableObject
 
     private async Task MeasureClockAsync()
     {
-        ClockResult = "Measuring…";
+        ClockResult = Loc.T("Measuring…");
         var r = await new Integrations.Time.SntpClient().MeasureAsync(CancellationToken.None);
         ClockResult = r is null
             ? Loc.T("No time server answered (offline is fine; the decodes will estimate the offset).")

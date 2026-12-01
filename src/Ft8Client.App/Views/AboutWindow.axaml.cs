@@ -90,7 +90,7 @@ public partial class AboutWindow : Window
     {
         if (_updates is null) return;
         CheckUpdates.IsEnabled = false;
-        UpdateStatus.Text = "Checking…";
+        UpdateStatus.Text = Loc.T("Checking…");
         _settings?.Update(s => s.Updates.SkippedTag = null);
         var r = await _updates.CheckAsync(CancellationToken.None, manual: true);
         UpdateStatus.Text = r is not null ? (_bar is not null ? UpdateBarViewModel.BarText(r, AppInfo.Version, UpdateBarViewModel.DownloadSize(r.InstallerSize))

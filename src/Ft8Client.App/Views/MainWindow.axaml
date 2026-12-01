@@ -127,13 +127,13 @@
           </StackPanel>
         </Button>
         <Button Content="{l:Tr 'Pop out'}" Padding="8,3" Margin="2,0,0,0" VerticalAlignment="Center" Command="{Binding PopOutCommand}" IsVisible="{Binding CanPopOut}"
-                ToolTip.Tip="{Binding CurrentTabName, StringFormat='Open {0} in its own window, for example on a second monitor'}"
+                ToolTip.Tip="{Binding CurrentTabName, StringFormat={l:Tr 'Open {0} in its own window, for example on a second monitor'}}"
                 AutomationProperties.Name="{l:Tr 'Pop this view out into its own window'}" />
         <!-- Whose callsign is on the air, when the station has more than one profile (D25): amber for a minute after a phone
              switched it, and a menu to switch at the desk (only while idle). -->
         <Button x:Name="ProfileButton" Classes="profile" Classes.flagged="{Binding ProfileFlagged}" IsVisible="{Binding HasProfiles}"
                 Margin="12,0,0,0" Padding="10,3" VerticalAlignment="Center" ToolTip.Tip="{Binding ProfileTip}"
-                AutomationProperties.Name="{Binding ProfileText, StringFormat='Station profile in use: {0}'}">
+                AutomationProperties.Name="{Binding ProfileText, StringFormat={l:Tr 'Station profile in use: {0}'}}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <TextBlock Text="{Binding ProfileText}" FontWeight="SemiBold" VerticalAlignment="Center" />
             <TextBlock Text="▾" VerticalAlignment="Center" />
@@ -160,7 +160,7 @@
                     <DataTemplate x:DataType="vm:ProfileMenuItem">
                       <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,1" Click="OnProfileChosen"
                               Command="{Binding Switch}" CommandParameter="{Binding Id}"
-                              AutomationProperties.Name="{Binding Label, StringFormat='Operate as {0}'}">
+                              AutomationProperties.Name="{Binding Label, StringFormat={l:Tr 'Operate as {0}'}}">
                         <DockPanel>
                           <TextBlock DockPanel.Dock="Left" Text="{Binding Tick}" Width="18" />
                           <TextBlock Text="{Binding Label}" />
@@ -364,7 +364,7 @@
       </Panel>
       <!-- The selected view is in its own window: say where it went and offer to bring it back. -->
       <StackPanel IsVisible="{Binding CurrentTabOut}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
-        <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding CurrentTabName, StringFormat='{}{0} is open in its own window.'}" />
+        <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding CurrentTabName, StringFormat={l:Tr '{}{0} is open in its own window.'}}" />
         <TextBlock HorizontalAlignment="Center" Classes="secondary" Text="{l:Tr 'Click its tab again to bring that window to the front.'}" />
         <Button HorizontalAlignment="Center" Content="{l:Tr 'Pop in'}" Command="{Binding PopInCommand}"
                 ToolTip.Tip="{l:Tr 'Close the separate window and show this view here again'}" />

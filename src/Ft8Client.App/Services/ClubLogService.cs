@@ -29,7 +29,7 @@ public sealed class ClubLogService(Session session, AppSettingsAccessor settings
     private string? _httpCall;
 
     /// <summary>Starts the background worker.</summary>
-    public void Start() => _loop ??= Task.Run(() => LoopSupervisor.RunAsync(Loc.T("Club Log upload"), () => RunAsync(_cts.Token), _cts.Token));
+    public void Start() => _loop ??= Task.Run(() => LoopSupervisor.RunAsync("Club Log upload", () => RunAsync(_cts.Token), _cts.Token));
 
     private async Task RunAsync(CancellationToken ct)
     {

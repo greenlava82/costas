@@ -99,12 +99,12 @@ public sealed partial class RemoteUserEditViewModel : ObservableObject
 
     /// <summary>The state on the collapsed line: may they sign in, and is there a password.</summary>
     public string Summary =>
-        (Enabled ? "Allowed" : Loc.T("Not allowed")) + " · "
-        + (NewPassword.Length > 0 ? "new password when you save" : HasPassword ? "password set" : "no password yet")
+        (Enabled ? Loc.T("Allowed") : Loc.T("Not allowed")) + " · "
+        + (NewPassword.Length > 0 ? Loc.T("new password when you save") : HasPassword ? Loc.T("password set") : Loc.T("no password yet"))
         + (SelectedProfileChoice is { Id: not null } p ? Loc.T(" · operates as ") + p.Label : string.Empty);
 
     /// <summary>The edit button's text.</summary>
-    public string EditLabel => IsEditing ? "Done" : "Edit";
+    public string EditLabel => IsEditing ? Loc.T("Done") : Loc.T("Edit");
 
     /// <summary>What the empty password box says.</summary>
     public string PasswordPlaceholder => HasPassword ? Loc.T("Password set (type to change)") : Loc.T("Password (10 characters or more)");

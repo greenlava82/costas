@@ -177,6 +177,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Skin = AppSkin.Find(s.Appearance.Skin);
         Units = s.Appearance.Units;
         Layout = Layouts.Contains(s.Appearance.Layout) ? s.Appearance.Layout : "automatic";
+        Language = Languages.FirstOrDefault(l => string.Equals(l.Setting, s.Appearance.Language, StringComparison.OrdinalIgnoreCase)) ?? Languages[0];
         Jt9Path = s.Paths.Jt9 ?? string.Empty;
         HamlibDir = s.Paths.HamlibDir ?? string.Empty;
         CheckUpdates = s.Updates.CheckEnabled;
@@ -222,7 +223,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             KeyStatus = Loc.T("Paste the key first.");
             return;
         }
-        KeyStatus = "Testing…";
+        KeyStatus = Loc.T("Testing…");
         var (_, msg) = await _host.Qrz.TestKeyAsync(LogbookKey.Trim(), CancellationToken.None);
         KeyStatus = msg;
     }
@@ -240,7 +241,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             LookupStatus = Loc.T("Enter your QRZ username and password first.");
             return;
         }
-        LookupStatus = "Testing…";
+        LookupStatus = Loc.T("Testing…");
         var (_, msg) = await _host.Qrz.TestLookupAsync(QrzUser.Trim(), QrzPassword, CancellationToken.None);
         LookupStatus = msg;
     }
@@ -550,18 +551,20 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (me.Length == 0) me = "MYCALL";
             var grid = Core.Messages.Grid.Grid4(Grid.Trim().ToUpperInvariant()) ?? string.Empty;
             const string dx = "THEIRCALL";
-            var lines = new List<string>
+            // Labels in the operator's language, padded to one width so the messages line up in the monospace preview.
+            var rows = new List<(string Label, string Message)?>
             {
-                Loc.F("Calling CQ:        {0}", OutgoingMessages.Cq(me, grid, s)),
-                $"Report:            {OutgoingMessages.Report(dx, me, "-10")}",
-                Loc.F("Sign-off:          {0}", OutgoingMessages.Signoff(dx, me, s.Signoff)),
-                string.Empty,
-                Loc.F("Answering a CQ:    {0}", OutgoingMessages.Reply(dx, me, grid, s)),
-                $"Roger and report:  {OutgoingMessages.Report(dx, me, "R-10")}",
-                Loc.F("Last message:      {0}", OutgoingMessages.Final(dx, me, s)),
+                (Loc.T("Calling CQ:"), OutgoingMessages.Cq(me, grid, s)),
+                (Loc.T("Report:"), OutgoingMessages.Report(dx, me, "-10")),
+                (Loc.T("Sign-off:"), OutgoingMessages.Signoff(dx, me, s.Signoff)),
+                null,
+                (Loc.T("Answering a CQ:"), OutgoingMessages.Reply(dx, me, grid, s)),
+                (Loc.T("Roger and report:"), OutgoingMessages.Report(dx, me, "R-10")),
+                (Loc.T("Last message:"), OutgoingMessages.Final(dx, me, s)),
             };
-            if (OutgoingMessages.FreeTextAfter(s) is { } free) lines.Add(Loc.F("Then:              {0}", free));
-            return string.Join('\n', lines);
+            if (OutgoingMessages.FreeTextAfter(s) is { } free) rows.Add((Loc.T("Then:"), free));
+            var width = rows.Max(r => r?.Label.Length ?? 0) + 2;
+            return string.Join('\n', rows.Select(r => r is { } v ? v.Label.PadRight(width) + v.Message : string.Empty));
         }
     }
 
@@ -652,7 +655,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial bool SeparateRttyMacros { get; set; }
 
     /// <summary>The heading over the first macro list: "Macros" when shared, "PSK macros" when RTTY has its own.</summary>
-    public string MacrosHeading => SeparateRttyMacros ? Loc.T("PSK macros") : "Macros";
+    public string MacrosHeading => SeparateRttyMacros ? Loc.T("PSK macros") : Loc.T("Macros");
 
     partial void OnSeparateRttyMacrosChanged(bool value)
     {
@@ -732,7 +735,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             return list == "RTTY"
                 ? (Loc.T("Every RTTY macro is empty, so RTTY will use the PSK macros. Press Save again to do that, or type at least one RTTY macro."), false)
-                : ($"Every {(list is null ? string.Empty : list + " ")}macro is empty, so the default macros will come back. Press Save again to use the defaults, or type at least one macro.", false);
+                : (list is null
+                    ? Loc.T("Every macro is empty, so the default macros will come back. Press Save again to use the defaults, or type at least one macro.")
+                    : Loc.F("Every {0} macro is empty, so the default macros will come back. Press Save again to use the defaults, or type at least one macro.", list), false);
         }
         var all = Core.Keyboard.MacroText.Fields.ToDictionary(f => f, _ => (string?)"X", StringComparer.Ordinal);
         string Name(MacroEditViewModel m) => (list is null ? string.Empty : list + " ")
@@ -742,11 +747,16 @@ public sealed partial class SettingsViewModel : ObservableObject
             var text = Core.Keyboard.MacroText.Expand(m.Text, all, out var unknown);
             if (unknown.Count > 0)
             {
-                return ($"{Name(m)}: {string.Join(" ", unknown.Select(u => "{" + u + "}"))} {(unknown.Count == 1 ? "is not a field" : "are not fields")}. "
-                    + $"A macro can hold {string.Join(" ", all.Keys.Select(f => "{" + f + "}"))}.", true);
+                var fields = string.Join(" ", unknown.Select(u => "{" + u + "}"));
+                var allFields = string.Join(" ", all.Keys.Select(f => "{" + f + "}"));
+                return (unknown.Count == 1
+                    ? Loc.F("{0}: {1} is not a field. A macro can hold {2}.", Name(m), fields, allFields)
+                    : Loc.F("{0}: {1} are not fields. A macro can hold {2}.", Name(m), fields, allFields), true);
             }
             var never = KeyboardCharacters.Unsendable(false, text);
-            if (never.Count > 0) return ($"{Name(m)}: PSK and RTTY cannot send {KeyboardCharacters.Show(never)}. Remove {(never.Count == 1 ? "it" : "them")}.", true);
+            if (never.Count > 0)
+                return (never.Count == 1 ? Loc.F("{0}: PSK and RTTY cannot send {1}. Remove it.", Name(m), KeyboardCharacters.Show(never))
+                    : Loc.F("{0}: PSK and RTTY cannot send {1}. Remove them.", Name(m), KeyboardCharacters.Show(never)), true);
         }
         // PSK's own macros are never sent in RTTY.
         foreach (var m in list == "PSK" ? [] : used)
@@ -754,8 +764,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             var rtty = KeyboardCharacters.Unsendable(true, Core.Keyboard.MacroText.Expand(m.Text, all, out _));
             if (rtty.Count > 0)
             {
-                return (Loc.F("{0}: RTTY cannot send {1}, so in RTTY that key will be refused. ", Name(m), KeyboardCharacters.Show(rtty))
-                    + $"Press Save again to keep it, or remove {(rtty.Count == 1 ? "it" : "them")}.", false);
+                return (rtty.Count == 1
+                    ? Loc.F("{0}: RTTY cannot send {1}, so in RTTY that key will be refused. Press Save again to keep it, or remove it.", Name(m), KeyboardCharacters.Show(rtty))
+                    : Loc.F("{0}: RTTY cannot send {1}, so in RTTY that key will be refused. Press Save again to keep it, or remove them.", Name(m), KeyboardCharacters.Show(rtty)), false);
             }
         }
         return null;
@@ -783,7 +794,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial string LicenceChoice { get; set; } = string.Empty;
 
     /// <summary>"Amateur Extra", "General"… or "Not US / don't check".</summary>
-    public static string LicenceName(UsLicenceClass c) => c == UsLicenceClass.NotUs ? "Not US / don't check" : UsDataSegments.Name(c);
+    public static string LicenceName(UsLicenceClass c) => c == UsLicenceClass.NotUs ? Loc.N("Not US / don't check") : UsDataSegments.Name(c);
 
     /// <summary>The class a <see cref="LicenceChoices"/> name stands for; Extra for anything else.</summary>
     public static UsLicenceClass LicenceOf(string? name) =>
@@ -1477,7 +1488,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private async Task CheckPhoneAsync()
     {
         PhoneChecking = true;
-        PhoneCheck = "Checking…";
+        PhoneCheck = Loc.T("Checking…");
         try
         {
             var r = _host.Settings.Current.Remote;
@@ -1621,9 +1632,9 @@ public sealed partial class SettingsViewModel : ObservableObject
               + Loc.T("If it was a browser on this computer, all is well.")
             : string.Empty;
         RemoteStatus = r.Problem is { } p ? p
-            : !r.Running ? (RemoteEnabled ? "Starting…" : "Off.")
-            : urls.Count == 0 ? "On, but this computer has no address on a home network."
-            : $"On. Phones open {string.Join(" or ", urls)}" + (r.Connected > 0 ? $" · {r.Connected} connected now" : string.Empty);
+            : !r.Running ? (RemoteEnabled ? Loc.T("Starting…") : Loc.T("Off."))
+            : urls.Count == 0 ? Loc.T("On, but this computer has no address on a home network.")
+            : Loc.F("On. Phones open {0}", string.Join(Loc.T(" or "), urls)) + (r.Connected > 0 ? Loc.F(" · {0} connected now", r.Connected) : string.Empty);
     }
 
     /// <summary>Check for newer builds.</summary>
@@ -1669,15 +1680,15 @@ public sealed partial class SettingsViewModel : ObservableObject
             TestReportStatus = Loc.T("Nothing is sent while Costas replays recordings.");
             return;
         }
-        TestReportStatus = "Sending…";
+        TestReportStatus = Loc.T("Sending…");
         var (outcome, id) = await CrashReporter.SendTestAsync(TimeSpan.FromSeconds(10));
         var shortId = id is { Length: >= 8 } ? id[..8] : id;
         TestReportStatus = outcome switch
         {
             CrashReportTestOutcome.Sent => $"Sent (report {shortId}). In Sentry it shows under Issues as CrashReportTestException.",
-            CrashReportTestOutcome.Waiting => $"This computer is offline: the test report ({shortId}) waits and goes out when it is back online.",
+            CrashReportTestOutcome.Waiting => Loc.F("This computer is offline: the test report ({0}) waits and goes out when it is back online.", shortId),
             CrashReportTestOutcome.Off => Loc.T("Not sent: crash reports are switched off."),
-            _ => "Crash reports start when Costas opens with the box ticked. Save, restart Costas, then try again.",
+            _ => Loc.T("Crash reports start when Costas opens with the box ticked. Save, restart Costas, then try again."),
         };
     }
 
@@ -1689,7 +1700,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task CheckNow()
     {
-        UpdateStatus = "Checking…";
+        UpdateStatus = Loc.T("Checking…");
         _host.Settings.Update(s =>
         {
             s.Updates.CheckEnabled = true;
@@ -1805,6 +1816,31 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string Layout { get; set; } = "automatic";
 
+    /// <summary>Language choices: the computer's language, then each language by its own name.</summary>
+    public IReadOnlyList<LanguageChoice> Languages { get; } = LanguageChoice.All();
+
+    /// <summary>The language of the app's text.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LanguageNote))]
+    public partial LanguageChoice Language { get; set; }
+
+    /// <summary>
+    /// Under the language list: that a different language waits for a restart, and that a machine translation has not
+    /// been checked by a native speaker yet.
+    /// </summary>
+    public string LanguageNote
+    {
+        get
+        {
+            var chosen = UiLanguage.Resolve(Language?.Setting, SystemLanguage.Code());
+            var notes = new List<string>();
+            if (chosen != Loc.Language) notes.Add(Loc.F("Costas switches to {0} the next time it starts.", chosen.Name));
+            if (chosen.MachineTranslated)
+                notes.Add(Loc.F("{0} is a machine translation that a native speaker has not checked yet. Report a wrong or odd word with ☰ › Report a problem.", chosen.Name));
+            return string.Join(" ", notes);
+        }
+    }
+
     /// <summary>jt9 path.</summary>
     [ObservableProperty]
     public partial string Jt9Path { get; set; }
@@ -1893,9 +1929,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         // profile now in use rather than switching back to the one shown at the start.
         var inUse = chosen.Id == _loadedProfile ? Profiles.FirstOrDefault(d => d.Id == current.Id) ?? chosen : chosen;
         var activeId = inUse.Id;
-        var what = activeId != current.Id ? "the station profile"
-            : !string.Equals(inUse.Callsign.Trim().ToUpperInvariant(), current.Callsign, StringComparison.Ordinal) ? "your callsign"
-            : !string.Equals(inUse.Grid.Trim().ToUpperInvariant(), current.Grid.Trim().ToUpperInvariant(), StringComparison.Ordinal) ? "your grid square"
+        var what = activeId != current.Id ? Loc.T("the station profile")
+            : !string.Equals(inUse.Callsign.Trim().ToUpperInvariant(), current.Callsign, StringComparison.Ordinal) ? Loc.T("your callsign")
+            : !string.Equals(inUse.Grid.Trim().ToUpperInvariant(), current.Grid.Trim().ToUpperInvariant(), StringComparison.Ordinal) ? Loc.T("your grid square")
             : null;
         if (what is not null && ProfileSwitch.Refusal(_host.Session.Snapshot, what) is { } busy)
         {
@@ -2021,6 +2057,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.Appearance.Skin = Skin.Id;
             s.Appearance.Units = Units;
             s.Appearance.Layout = Layout;
+            s.Appearance.Language = Language.Setting;
             s.Paths.Jt9 = string.IsNullOrWhiteSpace(Jt9Path) ? null : Jt9Path.Trim();
             s.Paths.HamlibDir = string.IsNullOrWhiteSpace(HamlibDir) ? null : HamlibDir.Trim();
             s.Updates.CheckEnabled = CheckUpdates;

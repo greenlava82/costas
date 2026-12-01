@@ -1,3 +1,4 @@
+using Ft8Client.App.Localization;
 // Costas - a station-centric FT8/FT4 client.
 // Copyright (C) 2026 Costas contributors
 //
@@ -14,7 +15,7 @@ namespace Ft8Client.App.ViewModels;
 public sealed record ProfileChoice(string? Id, string Label)
 {
     /// <summary>The entry for a user who operates as whichever profile is in use.</summary>
-    public const string NoneLabel = "The profile in use";
+    public static string NoneLabel => Loc.T("The profile in use");
 
     /// <inheritdoc />
     public override string ToString() => Label;

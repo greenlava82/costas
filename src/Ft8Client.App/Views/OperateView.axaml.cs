@@ -25,7 +25,7 @@ namespace Ft8Client.App.Views;
 public partial class OperateView : UserControl
 {
     /// <summary>"Show all" while Watching is folded, "Fold" once opened.</summary>
-    public static readonly IValueConverter WatchingToggleText = new FuncValueConverter<bool, string>(open => open ? "Fold" : Loc.T("Show all"));
+    public static readonly IValueConverter WatchingToggleText = new FuncValueConverter<bool, string>(open => open ? Loc.T("Fold") : Loc.T("Show all"));
 
     /// <summary>Creates the view.</summary>
     public OperateView()

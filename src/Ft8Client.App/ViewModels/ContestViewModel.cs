@@ -136,7 +136,7 @@ public sealed partial class ContestViewModel : ObservableObject
         }
         var now = _now();
         var hours = Math.Max(0, (now - c.SinceUtc).TotalHours);
-        Since = $"Since {c.SinceUtc.ToLocalTime():MMM d HH:mm} · {(hours < 1 ? "under an hour" : $"{hours:0} h")} in";
+        Since = Loc.F("Since {0} · {1} in", Loc.Date(c.SinceUtc.ToLocalTime(), "MMM d HH:mm"), hours < 1 ? Loc.T("under an hour") : Loc.F("{0:0} h", hours));
         Rate = c.RatePerHour.ToString(CultureInfo.InvariantCulture);
         RateDetail = Loc.F("last 10 min: {0} /h", c.RateLast10);
         if (_shown is { } old && old.Score.All.Count == c.Score.All.Count && old.Info == c.Info && old.SinceUtc == c.SinceUtc)
@@ -209,7 +209,7 @@ public sealed partial class ContestViewModel : ObservableObject
             var mult = dupe ? null : c.Score.MultOf(q.Call, q.Band, q.Received);
             var isNew = mult is not null && mults.Add(mult);
             rows.Add(new ContestLogRowViewModel(q.TimeUtc.ToString("HH:mm", CultureInfo.InvariantCulture), q.Band, q.Call, q.Sent, q.Received,
-                dupe ? "Dupe" : isNew ? Loc.T("New mult") : string.Empty, dupe));
+                dupe ? Loc.T("Dupe") : isNew ? Loc.T("New mult") : string.Empty, dupe));
         }
         rows.Reverse();
         return rows;

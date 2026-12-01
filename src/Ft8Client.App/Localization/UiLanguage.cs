@@ -6,8 +6,6 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
-using System.Globalization;
-
 namespace Ft8Client.App.Localization;
 
 /// <summary>A language the app's own text can be shown in.</summary>
@@ -36,10 +34,11 @@ internal sealed record UiLanguage(string Code, string Name, bool MachineTranslat
 
     /// <summary>
     /// The language for a setting: a code picks that language, <see cref="SystemSetting"/> (or anything unknown) follows
-    /// <paramref name="system"/>, and a computer in a language Costas has no translation for gets English.
+    /// the computer's language <paramref name="systemCode"/> (see <see cref="SystemLanguage"/>), and a computer in a
+    /// language Costas has no translation for gets English.
     /// </summary>
-    public static UiLanguage Resolve(string? setting, CultureInfo system) =>
-        Find(setting) ?? Find(system.TwoLetterISOLanguageName) ?? English;
+    public static UiLanguage Resolve(string? setting, string? systemCode) =>
+        Find(setting) ?? Find(systemCode) ?? English;
 
     private static UiLanguage? Find(string? code) =>
         All.FirstOrDefault(l => string.Equals(l.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));

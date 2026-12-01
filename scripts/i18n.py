@@ -99,7 +99,8 @@ def used_keys():
     keys = set()
     for path in axaml_files():
         for m in TR_RE.finditer(html.unescape(path.read_text(encoding="utf-8"))):
-            keys.add(markup_unescape(m.group(1)))
+            text = markup_unescape(m.group(1))
+            keys.add(text[2:] if text.startswith("{}") else text)
     for path in code_files():
         for m in CODE_RE.finditer(path.read_text(encoding="utf-8")):
             keys.add(json.loads('"' + m.group(1) + '"'))

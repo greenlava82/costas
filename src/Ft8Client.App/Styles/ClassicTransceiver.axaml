@@ -22,7 +22,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12"><TextBlock Text="{Binding SelectedMode}" Foreground="#A8CF68" FontFamily="{StaticResource MessageFont}" FontSize="10" /><TextBlock Text="{Binding SelectedBandChoice.Name}" Foreground="#A8CF68" FontFamily="{StaticResource MessageFont}" FontSize="10" /></StackPanel>
                 <TextBlock Text="{l:Tr 'FREQUENCY'}" Foreground="#819D54" FontFamily="{StaticResource MessageFont}" FontSize="9" LetterSpacing="2" />
               </DockPanel>
-              <Button Classes="instrument-dial" IsEnabled="{Binding CanChangeBand}" ToolTip.Tip="{l:Tr 'Edit dial frequency'}" AutomationProperties.Name="{Binding Frequency, StringFormat='Dial frequency {0}'}">
+              <Button Classes="instrument-dial" IsEnabled="{Binding CanChangeBand}" ToolTip.Tip="{l:Tr 'Edit dial frequency'}" AutomationProperties.Name="{Binding Frequency, StringFormat={l:Tr 'Dial frequency {0}'}}">
                 <StackPanel Orientation="Horizontal" Spacing="12">
                   <v:SegmentedDisplay Text="{Binding Frequency}" DigitHeight="48" SegmentBrush="#BDF462" InactiveBrush="#263B17" />
                   <TextBlock Text="MHz" Foreground="#A8CF68" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,0,3" FontFamily="{StaticResource MessageFont}" />

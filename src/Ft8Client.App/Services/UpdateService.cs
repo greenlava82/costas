@@ -460,7 +460,7 @@ public sealed class UpdateService : IDisposable
     internal static ProcessStartInfo VelopackSetupCommand(string setup, string log, string installed, string classic, string workingDirectory)
     {
         var cmd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
-        var script = Loc.F("start \"\" /wait \"{0}\" --silent --log \"{1}\" && start \"\" \"{2}\" || start \"\" \"{3}\"", setup, log, installed, classic);
+        var script = $"start \"\" /wait \"{setup}\" --silent --log \"{log}\" && start \"\" \"{installed}\" || start \"\" \"{classic}\"";
         return new ProcessStartInfo(cmd, $"/d /s /c \"{script}\"")
         {
             UseShellExecute = false,
