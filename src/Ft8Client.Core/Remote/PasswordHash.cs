@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using System.Security.Cryptography;
 
@@ -32,8 +33,8 @@ public static class PasswordHash
 
     /// <summary>Why <paramref name="password"/> cannot be used, or null when it can.</summary>
     public static string? Problem(string? password) =>
-        string.IsNullOrEmpty(password) || password.Length < MinLength ? $"Use at least {MinLength} characters."
-        : password.Length > MaxLength ? $"Use at most {MaxLength} characters."
+        string.IsNullOrEmpty(password) || password.Length < MinLength ? Loc.F("Use at least {0} characters.", MinLength)
+        : password.Length > MaxLength ? Loc.F("Use at most {0} characters.", MaxLength)
         : null;
 
     /// <summary>Hashes a password with a new salt. Throws ArgumentException when <see cref="Problem"/> objects.</summary>

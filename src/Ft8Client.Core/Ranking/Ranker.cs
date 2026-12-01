@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Stations;
 
@@ -40,7 +41,7 @@ public static class Ranker
                 UsesLotw = input.Lotw?.IsUser(s.Call, input.NowUtc) == true,
                 NewPark = settings.PreferNewParks && input.Parks?.Match(s.Call, input.Band, s.CqModifier) is { NewPark: true },
                 ContestDupe = dupe,
-                ContestTag = dupe ? "Dupe" : mult is null ? null : $"New mult · {mult}",
+                ContestTag = dupe ? Loc.T("Dupe") : mult is null ? null : Loc.F("New mult · {0}", mult),
             };
 
             if (s.State == StationState.CallingMe && s.HeardInLastOwnSlot) callingMe.Add(ranked);

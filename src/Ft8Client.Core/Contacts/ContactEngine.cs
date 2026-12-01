@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using Ft8Client.Core.Contests;
 using Ft8Client.Core.Encoding;
 using Ft8Client.Core.Messages;
@@ -479,7 +480,7 @@ public sealed class ContactEngine
             _cqRunning = false;
             _extraMessage = null;
             if (_c is not null) End(ContactOutcome.Watchdog, nowUtc, resume: false);
-            StopReason = "Stopped by watchdog";
+            StopReason = Loc.T("Stopped by watchdog");
             return null;
         }
 
@@ -911,7 +912,7 @@ public sealed class ContactEngine
         if (_lastBeforeWatchdog)
         {
             resume = false;
-            StopReason = "Stopped by watchdog";
+            StopReason = Loc.T("Stopped by watchdog");
         }
         if (!resume) return;
         var next = _waiting.FirstOrDefault(w => w.AnswerAfter) ?? (outcome == ContactOutcome.Logged ? NextInTurn() : null);
@@ -1107,17 +1108,17 @@ public sealed class ContactEngine
             s.Message.Contains(isContest ? c.ExchangeSent ?? "\u0000" : Report.Format(c.ReportSent), StringComparison.Ordinal));
         var status = c.Outcome switch
         {
-            ContactOutcome.InProgress when c.Held => $"Transmitting stopped. Still listening to {c.DxCall}; Ctrl+R carries on, Esc abandons.",
-            ContactOutcome.InProgress when c.AwaitingReply => $"Waiting for {c.DxCall}.",
-            ContactOutcome.InProgress => $"Transmitting to {c.DxCall}.",
-            ContactOutcome.Logged => $"Logged {c.DxCall}.",
+            ContactOutcome.InProgress when c.Held => Loc.F("Transmitting stopped. Still listening to {0}; Ctrl+R carries on, Esc abandons.", c.DxCall),
+            ContactOutcome.InProgress when c.AwaitingReply => Loc.F("Waiting for {0}.", c.DxCall),
+            ContactOutcome.InProgress => Loc.F("Transmitting to {0}.", c.DxCall),
+            ContactOutcome.Logged => Loc.F("Logged {0}.", c.DxCall),
             ContactOutcome.NoReply when c.Flow == ContactFlow.Hound && c.Phase == 0 =>
-                $"{c.DxCall} did not answer in {HoundCallLimit.TotalMinutes:0} minutes. Call it again to keep trying.",
-            ContactOutcome.NoReply => $"No reply from {c.DxCall}.",
-            ContactOutcome.Watchdog => "Stopped by watchdog.",
-            ContactOutcome.AnsweredOther when c.BusyAtStart => $"{c.DxCall} is in a contact with {c.OtherCall}. Not calling.",
-            ContactOutcome.AnsweredOther => c.OtherCall is null ? $"{c.DxCall} answered someone else. Stopped calling." : $"{c.DxCall} answered {c.OtherCall} instead. Stopped calling.",
-            _ => $"Stopped calling {c.DxCall}.",
+                Loc.F("{0} did not answer in {1:0} minutes. Call it again to keep trying.", c.DxCall, HoundCallLimit.TotalMinutes),
+            ContactOutcome.NoReply => Loc.F("No reply from {0}.", c.DxCall),
+            ContactOutcome.Watchdog => Loc.T("Stopped by watchdog."),
+            ContactOutcome.AnsweredOther when c.BusyAtStart => Loc.F("{0} is in a contact with {1}. Not calling.", c.DxCall, c.OtherCall),
+            ContactOutcome.AnsweredOther => c.OtherCall is null ? Loc.F("{0} answered someone else. Stopped calling.", c.DxCall) : Loc.F("{0} answered {1} instead. Stopped calling.", c.DxCall, c.OtherCall),
+            _ => Loc.F("Stopped calling {0}.", c.DxCall),
         };
         var received = isContest ? c.ExchangeReceived is not null : c.ReportReceived is not null;
         return new ContactView(c.DxCall, c.DxGrid, c.Flow, c.Outcome, sentAny && !isContest ? c.ReportSent : null, c.ReportReceived, steps, c.Logged,

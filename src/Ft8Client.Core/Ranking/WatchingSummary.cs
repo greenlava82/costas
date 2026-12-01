@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using Ft8Client.Core.Logbook;
 
@@ -32,17 +33,17 @@ public static class WatchingSummary
         foreach (var (tag, one, many) in Names)
         {
             var n = watching.Count(w => w.Need.Tag == tag);
-            if (n > 0) parts.Add(string.Create(CultureInfo.InvariantCulture, $"{n} {(n == 1 ? one : many)}"));
+            if (n > 0) parts.Add(Loc.F(n == 1 ? one : many, n));
         }
-        var head = watching.Count == 1 ? "1 needed station busy" : string.Create(CultureInfo.InvariantCulture, $"{watching.Count} needed stations busy");
+        var head = watching.Count == 1 ? Loc.T("1 needed station busy") : Loc.F("{0} needed stations busy", watching.Count);
         return parts.Count == 0 ? head : $"{head}: {string.Join(", ", parts)}";
     }
 
     private static readonly (NeedTag Tag, string One, string Many)[] Names =
     [
-        (NeedTag.NewCountry, "new DXCC", "new DXCC"),
-        (NeedTag.NewBand, "new band DXCC", "new band DXCC"),
-        (NeedTag.NewGrid, "new grid", "new grids"),
-        (NeedTag.NewCall, "new call", "new calls"),
+        (NeedTag.NewCountry, Loc.N("{0} new DXCC"), Loc.N("{0} new DXCC")),
+        (NeedTag.NewBand, Loc.N("{0} new band DXCC"), Loc.N("{0} new band DXCC")),
+        (NeedTag.NewGrid, Loc.N("1 new grid"), Loc.N("{0} new grids")),
+        (NeedTag.NewCall, Loc.N("1 new call"), Loc.N("{0} new calls")),
     ];
 }

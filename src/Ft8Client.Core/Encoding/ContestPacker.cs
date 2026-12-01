@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 
 namespace Ft8Client.Core.Encoding;
@@ -24,24 +25,24 @@ public static class ContestPacker
     public static PackResult PackRoundup(IReadOnlyList<string> tokens)
     {
         var n = tokens.Count;
-        if (n is < 4 or > 6) return PackResult.Fail("Not a Roundup exchange.");
+        if (n is < 4 or > 6) return PackResult.Fail(Loc.T("Not a Roundup exchange."));
         var tu = tokens[0] == "TU;" ? 1 : 0;
-        if (n - tu is < 4 or > 5) return PackResult.Fail("Not a Roundup exchange.");
+        if (n - tu is < 4 or > 5) return PackResult.Fail(Loc.T("Not a Roundup exchange."));
         var ir = n - tu == 5 ? 1 : 0;
-        if (ir == 1 && tokens[2 + tu] != "R") return PackResult.Fail("Not a Roundup exchange.");
+        if (ir == 1 && tokens[2 + tu] != "R") return PackResult.Fail(Loc.T("Not a Roundup exchange."));
         var rpt = tokens[n - 2];
         if (rpt.Length != 3 || rpt[0] != '5' || rpt[1] is < '2' or > '9' || rpt[2] != '9')
-            return PackResult.Fail("The Roundup report must be 529 to 599.");
+            return PackResult.Fail(Loc.T("The Roundup report must be 529 to 599."));
         var exch = tokens[n - 1];
         int nexch;
         var mult = IndexOf(ContestTables.RoundupMults, exch);
         if (mult > 0) nexch = 8000 + mult;
         else if (exch.Length == 4 && exch.All(char.IsAsciiDigit) && int.Parse(exch, CultureInfo.InvariantCulture) is >= 1 and <= 7999 and var s)
             nexch = s;
-        else return PackResult.Fail($"'{exch}' is not a state, province or 4-digit serial number.");
+        else return PackResult.Fail(Loc.F("'{0}' is not a state, province or 4-digit serial number.", exch));
 
         if (!StandardCall(tokens[tu], out var a) || !StandardCall(tokens[tu + 1], out var b))
-            return PackResult.Fail("A Roundup exchange needs two standard calls.");
+            return PackResult.Fail(Loc.T("A Roundup exchange needs two standard calls."));
         var irpt = rpt[1] - '2';
 
         var w = new BitWriter();
@@ -60,18 +61,18 @@ public static class ContestPacker
     public static PackResult PackFieldDay(IReadOnlyList<string> tokens)
     {
         var n = tokens.Count;
-        if (n is < 4 or > 5) return PackResult.Fail("Not a Field Day exchange.");
+        if (n is < 4 or > 5) return PackResult.Fail(Loc.T("Not a Field Day exchange."));
         var ir = n == 5 ? 1 : 0;
-        if (ir == 1 && tokens[2] != "R") return PackResult.Fail("Not a Field Day exchange.");
+        if (ir == 1 && tokens[2] != "R") return PackResult.Fail(Loc.T("Not a Field Day exchange."));
         var isec = IndexOf(ContestTables.Sections, tokens[n - 1]);
-        if (isec < 1) return PackResult.Fail($"'{tokens[n - 1]}' is not an ARRL or RAC section.");
+        if (isec < 1) return PackResult.Fail(Loc.F("'{0}' is not an ARRL or RAC section.", tokens[n - 1]));
         var cls = tokens[n - 2];
         if (cls.Length is < 2 or > 3 || cls[^1] is < 'A' or > 'F' || !cls[..^1].All(char.IsAsciiDigit))
-            return PackResult.Fail($"'{cls}' is not a Field Day class (1A to 32F).");
+            return PackResult.Fail(Loc.F("'{0}' is not a Field Day class (1A to 32F).", cls));
         var ntx = int.Parse(cls[..^1], CultureInfo.InvariantCulture);
-        if (ntx is < 1 or > 32 || cls[0] == '0') return PackResult.Fail("Field Day allows 1 to 32 transmitters.");
+        if (ntx is < 1 or > 32 || cls[0] == '0') return PackResult.Fail(Loc.T("Field Day allows 1 to 32 transmitters."));
         if (!StandardCall(tokens[0], out var a) || !StandardCall(tokens[1], out var b))
-            return PackResult.Fail("A Field Day exchange needs two standard calls.");
+            return PackResult.Fail(Loc.T("A Field Day exchange needs two standard calls."));
 
         var n3 = ntx > 16 ? 4 : 3;
         var intx = ntx > 16 ? ntx - 17 : ntx - 1;

@@ -3,7 +3,8 @@
 # Copyright (C) 2026 Costas contributors. GPLv3; see LICENSE.
 #
 # Keeps the app's translations in step with its English text. The English text is the key (gettext style): XAML writes
-# Text="{l:Tr 'Clock limit'}" and code writes Loc.T("Clock limit") or Loc.F("{0} stations", n); Loc.N("even") marks
+# Text="{l:Tr 'Clock limit'}" and code writes Loc.T("Clock limit") or Loc.F("{0} stations", n) (the app's Loc, or
+# Ft8Client.Core.Localization.Loc in the other projects); Loc.N("even") marks
 # a setting value shown through TrConverter. Each language has
 # src/Ft8Client.App/Localization/<code>.json, one object of English text to translated text.
 #
@@ -72,7 +73,8 @@ def axaml_files():
 
 
 def code_files():
-    return sorted(p for p in APP.rglob("*.cs") if "/obj/" not in p.as_posix() and "/bin/" not in p.as_posix())
+    # Every project: Core and the others wrap their screen text in Ft8Client.Core.Localization.Loc the same way.
+    return sorted(p for p in (ROOT / "src").rglob("*.cs") if "/obj/" not in p.as_posix() and "/bin/" not in p.as_posix())
 
 
 def wrap():

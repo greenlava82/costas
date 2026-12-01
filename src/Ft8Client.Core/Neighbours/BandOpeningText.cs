@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 
 namespace Ft8Client.Core.Neighbours;
@@ -16,7 +17,7 @@ public static class BandOpeningText
 {
     /// <summary>"1,240 spots", "1 spot"; estimated: "~1,240 spots".</summary>
     public static string Spots(int spots, bool estimated = false) =>
-        string.Create(CultureInfo.InvariantCulture, $"{(estimated ? "~" : "")}{spots:N0} {(spots == 1 ? "spot" : "spots")}");
+        (estimated ? "~" : "") + (spots == 1 ? Loc.F("{0} spot", 1) : Loc.F("{0} spots", spots.ToString("N0", CultureInfo.InvariantCulture)));
 
     /// <summary>
     /// The receivers' countries I need on the band: "You need Mongolia", "You need Brazil +2", or empty when there are none.
@@ -24,8 +25,8 @@ public static class BandOpeningText
     public static string Need(IReadOnlyList<string> needed) => needed.Count switch
     {
         0 => string.Empty,
-        1 => $"You need {needed[0]}",
-        _ => string.Create(CultureInfo.InvariantCulture, $"You need {needed[0]} +{needed.Count - 1}"),
+        1 => Loc.F("You need {0}", needed[0]),
+        _ => Loc.F("You need {0} +{1}", needed[0], needed.Count - 1),
     };
 
     /// <summary>The need text for a narrow column: "Mongolia", "Brazil +2", or empty when there are none.</summary>
@@ -50,13 +51,13 @@ public static class BandOpeningText
     public static string Quiet(IReadOnlyList<string> bands) => bands.Count switch
     {
         0 => string.Empty,
-        1 => $"No spots on {bands[0]}.",
-        _ => $"No spots on {string.Join(", ", bands.Take(bands.Count - 1))} and {bands[^1]}.",
+        1 => Loc.F("No spots on {0}.", bands[0]),
+        _ => Loc.F("No spots on {0} and {1}.", string.Join(", ", bands.Take(bands.Count - 1)), bands[^1]),
     };
 
     /// <summary>The tooltip for the need text: every country, most spots first.</summary>
     public static string NeedTip(IReadOnlyList<string> needed) =>
-        needed.Count == 0 ? string.Empty : $"Stations near you are heard in these countries, which you have no contact with on this band: {string.Join(", ", needed)}.";
+        needed.Count == 0 ? string.Empty : Loc.F("Stations near you are heard in these countries, which you have no contact with on this band: {0}.", string.Join(", ", needed));
 
     /// <summary>
     /// What a band's row says when it has no reports to show yet: "Checking soon" while it waits for its turn to be sampled,
@@ -67,8 +68,8 @@ public static class BandOpeningText
     public static string NotFollowed(BandActivityFeed feed, bool followed) => feed switch
     {
         _ when followed => string.Empty,
-        BandActivityFeed.WaitingForGrid => "Set your grid in Settings",
-        BandActivityFeed.CurrentBandOnly or BandActivityFeed.Stopped => "Checking soon",
+        BandActivityFeed.WaitingForGrid => Loc.T("Set your grid in Settings"),
+        BandActivityFeed.CurrentBandOnly or BandActivityFeed.Stopped => Loc.T("Checking soon"),
         _ => string.Empty,
     };
 
@@ -77,10 +78,9 @@ public static class BandOpeningText
     public static string NotFollowedTip(BandActivityFeed feed) => feed switch
     {
         BandActivityFeed.WaitingForGrid =>
-            "Set a valid grid square in Settings › Station. Band activity uses stations within 300 miles of that grid and follows changes to it.",
+            Loc.T("Set a valid grid square in Settings › Station. Band activity uses stations within 300 miles of that grid and follows changes to it."),
         BandActivityFeed.CurrentBandOnly or BandActivityFeed.Stopped =>
-            "PSK Reporter sends too many reports to follow every band at once, so Costas listens to the other bands one at a time, "
-            + "30 seconds each. This band's turn comes within a few minutes.",
+            Loc.T("PSK Reporter sends too many reports to follow every band at once, so Costas listens to the other bands one at a time, 30 seconds each. This band's turn comes within a few minutes."),
         _ => string.Empty,
     };
 
@@ -88,12 +88,11 @@ public static class BandOpeningText
     /// <param name="units">For the radius.</param>
     /// <param name="sampledFor">How long the band was listened to, when its numbers are estimated from samples.</param>
     public static string Basis(DistanceUnit units, TimeSpan? sampledFor = null) =>
-        $"PSK Reporter spots of stations within {(units == DistanceUnit.Miles ? "300 miles" : "480 km")} of you, last 15 minutes. "
+        Loc.F("PSK Reporter spots of stations within {0} of you, last 15 minutes. ", (units == DistanceUnit.Miles ? Loc.T("300 miles") : Loc.T("480 km")))
         + (sampledFor is { } t
-            ? "Estimated: PSK Reporter sends too many reports to follow every band at once, so Costas listens to each band in turn "
-              + string.Create(CultureInfo.InvariantCulture, $"and scales up what it heard (this band: {Listened(t)} in the last 15 minutes). ")
+            ? Loc.F("Estimated: PSK Reporter sends too many reports to follow every band at once, so Costas listens to each band in turn and scales up what it heard (this band: {0} in the last 15 minutes). ", Listened(t))
             : string.Empty)
-        + "Darker continents heard them more. \"You need\" means no contact with that country on that band in your log.";
+        + Loc.T("Darker continents heard them more. \"You need\" means no contact with that country on that band in your log.");
 
     // "45 seconds", "1 minute 30 seconds".
     private static string Listened(TimeSpan t)

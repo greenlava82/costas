@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using Ft8Client.Core.Time;
 
 namespace Ft8Client.Core.Contacts;
@@ -27,12 +28,12 @@ public sealed record ContactView(string DxCall, string? DxGrid, ContactFlow Flow
     /// <summary>"Contact in progress", "Calling", "Logged", "No reply", "Stopped by watchdog", "Abandoned", "In another contact".</summary>
     public string Caption => Outcome switch
     {
-        ContactOutcome.Logged => Logged ? "Logged" : "Complete, not logged",
-        ContactOutcome.NoReply => "No reply",
-        ContactOutcome.Watchdog => "Stopped by watchdog",
-        ContactOutcome.Abandoned => "Abandoned",
-        ContactOutcome.AnsweredOther => "In another contact",
-        _ => Logged ? "Logged" : ReportReceived is null && ExchangeReceived is null && Steps.Count(s => !s.Mine && s.State == StepState.Done) == 0 ? "Calling" : "Contact in progress",
+        ContactOutcome.Logged => Logged ? Loc.T("Logged") : Loc.T("Complete, not logged"),
+        ContactOutcome.NoReply => Loc.T("No reply"),
+        ContactOutcome.Watchdog => Loc.T("Stopped by watchdog"),
+        ContactOutcome.Abandoned => Loc.T("Abandoned"),
+        ContactOutcome.AnsweredOther => Loc.T("In another contact"),
+        _ => Logged ? Loc.T("Logged") : ReportReceived is null && ExchangeReceived is null && Steps.Count(s => !s.Mine && s.State == StepState.Done) == 0 ? Loc.T("Calling") : Loc.T("Contact in progress"),
     };
 
     /// <summary>The slot parity I transmit in during this contact.</summary>

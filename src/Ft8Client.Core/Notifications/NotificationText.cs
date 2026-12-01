@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Contacts;
@@ -27,8 +28,8 @@ public static class NotificationText
     {
         var h = s.Heard;
         var call = Callsign.Normalize(h.Call);
-        var title = $"{call} on {BandPlan.Display(h.Band)} {h.ModeKey}";
-        var what = s.Target.Kind == HuntTargetKind.Call ? "On your Hunt list" : HuntText.Label(s, countries);
+        var title = Loc.F("{0} on {1} {2}", call, BandPlan.Display(h.Band), h.ModeKey);
+        var what = s.Target.Kind == HuntTargetKind.Call ? Loc.T("On your Hunt list") : HuntText.Label(s, countries);
         return new AttentionEvent(AttentionKind.Hunt, call, title, $"{what}, {HuntText.HeardWhere(h, units)}.", title);
     }
 
@@ -42,9 +43,9 @@ public static class NotificationText
     public static AttentionEvent Caller(WaitingCaller w, string band, string modeKey)
     {
         var call = Callsign.Normalize(w.Call);
-        var title = w.AfterStop ? $"{call} replied after you stopped" : $"{call} is calling you";
+        var title = w.AfterStop ? Loc.F("{0} replied after you stopped", call) : Loc.F("{0} is calling you", call);
         var db = w.Snr.ToString("+0;-0", CultureInfo.InvariantCulture);
-        var body = $"{BandPlan.Display(band)} {modeKey} · {db} dB" + (w.LastMessage is { Length: > 0 } m ? $" · {m}" : string.Empty);
+        var body = Loc.F("{0} {1} · {2} dB", BandPlan.Display(band), modeKey, db) + (w.LastMessage is { Length: > 0 } m ? $" · {m}" : string.Empty);
         return new AttentionEvent(AttentionKind.Caller, call, title, body, call);
     }
 }

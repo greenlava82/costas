@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Transmit;
 
 /// <summary>Clock offset estimated from decodes and the transmit clock guard (docs/04-domain-logic.md, section 10).</summary>
@@ -42,7 +44,7 @@ public static class ClockEstimate
     {
         if (offsetSeconds is { } o && Math.Abs(o) > blockAboveSeconds)
         {
-            reason = $"Your clock is off by {Math.Abs(o):0.0} s. Transmitting is blocked above {blockAboveSeconds:0.#} s.";
+            reason = Loc.F("Your clock is off by {0:0.0} s. Transmitting is blocked above {1:0.#} s.", Math.Abs(o), blockAboveSeconds);
             return false;
         }
         reason = string.Empty;

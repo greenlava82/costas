@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 
 namespace Ft8Client.Core.Encoding;
@@ -37,7 +38,7 @@ public static class MessagePacker
     public static PackResult Pack(string text)
     {
         var msg = Normalize(text);
-        if (msg.Length == 0) return PackResult.Fail("The message is empty.");
+        if (msg.Length == 0) return PackResult.Fail(Loc.T("The message is empty."));
         var tokens = msg.Split(' ');
 
         string callTo, callDe, extra = string.Empty;
@@ -100,27 +101,27 @@ public static class MessagePacker
         callDe = Strip(callDe);
         var n28a = Pack28(callTo, out var ipa);
         var n28b = Pack28(callDe, out var ipb);
-        if (n28a < 0) return PackResult.Fail($"'{callTo}' cannot be sent in a standard message.");
-        if (n28b < 0) return PackResult.Fail($"'{callDe}' cannot be sent in a standard message.");
+        if (n28a < 0) return PackResult.Fail(Loc.F("'{0}' cannot be sent in a standard message.", callTo));
+        if (n28b < 0) return PackResult.Fail(Loc.F("'{0}' cannot be sent in a standard message.", callDe));
 
         var i3 = 1;
         if (callTo.EndsWith("/P", StringComparison.Ordinal) || callDe.EndsWith("/P", StringComparison.Ordinal))
         {
             i3 = 2;
             if (callTo.EndsWith("/R", StringComparison.Ordinal) || callDe.EndsWith("/R", StringComparison.Ordinal))
-                return PackResult.Fail("/P and /R cannot be combined.");
+                return PackResult.Fail(Loc.T("/P and /R cannot be combined."));
         }
 
         var slash = callDe.IndexOf('/', StringComparison.Ordinal);
         var icq = callTo == "CQ" || callTo.StartsWith("CQ ", StringComparison.Ordinal);
         if (slash >= 2 && icq && !(callDe[slash..] is "/P" or "/R"))
-            return PackResult.Fail("A CQ from a compound call needs a nonstandard message.");
+            return PackResult.Fail(Loc.T("A CQ from a compound call needs a nonstandard message."));
         // A hashed call in a standard message: only when the other call is standard (WSJT-X rule).
         if (n28a >= NTokens && n28a < NTokens + Max22 && n28b >= NTokens && n28b < NTokens + Max22)
-            return PackResult.Fail("Two nonstandard calls cannot share a message.");
+            return PackResult.Fail(Loc.T("Two nonstandard calls cannot share a message."));
 
         var g = PackGrid(extra);
-        if (g < 0) return PackResult.Fail($"'{extra}' is not a grid, report, RRR, RR73 or 73.");
+        if (g < 0) return PackResult.Fail(Loc.F("'{0}' is not a grid, report, RRR, RR73 or 73.", extra));
         var igrid4 = (uint)g;
 
         var n29a = ((uint)n28a << 1) | (uint)ipa;
@@ -143,14 +144,14 @@ public static class MessagePacker
     public static PackResult PackNonstandard(string callTo, string callDe, string extra)
     {
         var icq = callTo == "CQ";
-        if (callTo.StartsWith("CQ ", StringComparison.Ordinal)) return PackResult.Fail("A CQ modifier cannot be sent with a nonstandard call.");
-        if (!icq && Strip(callTo).Length < 3) return PackResult.Fail($"'{callTo}' is too short.");
-        if (Strip(callDe).Length < 3) return PackResult.Fail($"'{callDe}' is too short.");
+        if (callTo.StartsWith("CQ ", StringComparison.Ordinal)) return PackResult.Fail(Loc.T("A CQ modifier cannot be sent with a nonstandard call."));
+        if (!icq && Strip(callTo).Length < 3) return PackResult.Fail(Loc.F("'{0}' is too short.", callTo));
+        if (Strip(callDe).Length < 3) return PackResult.Fail(Loc.F("'{0}' is too short.", callDe));
 
         int nrpt;
         if (icq)
         {
-            if (extra.Length > 0) return PackResult.Fail("A grid cannot be sent in a CQ from a nonstandard call.");
+            if (extra.Length > 0) return PackResult.Fail(Loc.T("A grid cannot be sent in a CQ from a nonstandard call."));
             nrpt = 0;
         }
         else
@@ -163,7 +164,7 @@ public static class MessagePacker
                 "73" => 3,
                 _ => -1,
             };
-            if (nrpt < 0) return PackResult.Fail("A nonstandard-call message can carry only RRR, RR73 or 73.");
+            if (nrpt < 0) return PackResult.Fail(Loc.T("A nonstandard-call message can carry only RRR, RR73 or 73."));
         }
 
         uint n12 = 0;
@@ -181,7 +182,7 @@ public static class MessagePacker
             var call12 = Strip(iflip == 0 ? callTo : callDe);
             call58 = Strip(iflip == 0 ? callDe : callTo);
             var h = CallHash.Hash12(call12);
-            if (h is null) return PackResult.Fail($"'{call12}' has characters that cannot be sent.");
+            if (h is null) return PackResult.Fail(Loc.F("'{0}' has characters that cannot be sent.", call12));
             n12 = h.Value;
         }
         else
@@ -191,12 +192,12 @@ public static class MessagePacker
             n12 = CallHash.Hash12(call58) ?? 0;
         }
 
-        if (call58.Length > 11) return PackResult.Fail($"'{call58}' is longer than 11 characters.");
+        if (call58.Length > 11) return PackResult.Fail(Loc.F("'{0}' is longer than 11 characters.", call58));
         ulong n58 = 0;
         foreach (var c in call58)
         {
             var j = CharTables.Index(c, CharTables.AlnumSpaceSlash);
-            if (j < 0) return PackResult.Fail($"'{call58}' has characters that cannot be sent.");
+            if (j < 0) return PackResult.Fail(Loc.F("'{0}' has characters that cannot be sent.", call58));
             n58 = n58 * 38 + (ulong)j;
         }
 
@@ -219,7 +220,7 @@ public static class MessagePacker
     /// <summary>Free text: up to 13 characters of A-Z 0-9 space + - . / ?</summary>
     public static PackResult PackFreeText(string text)
     {
-        if (text.Length > 13) return PackResult.Fail("Free text is limited to 13 characters.");
+        if (text.Length > 13) return PackResult.Fail(Loc.T("Free text is limited to 13 characters."));
         var b71 = new byte[9];
         // Right-justified in 13 characters, as WSJT-X packs free text.
         var padded = text.PadLeft(13);
@@ -227,7 +228,7 @@ public static class MessagePacker
         {
             var c = padded[idx];
             var cid = CharTables.Index(c, CharTables.Full);
-            if (cid < 0) return PackResult.Fail($"'{c}' cannot be sent in free text.");
+            if (cid < 0) return PackResult.Fail(Loc.F("'{0}' cannot be sent in free text.", c));
             var rem = cid;
             for (var i = 8; i >= 0; i--)
             {

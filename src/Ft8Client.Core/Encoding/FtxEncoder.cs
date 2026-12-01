@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Encoding;
 
 /// <summary>
@@ -24,9 +26,9 @@ public static class FtxEncoder
 
         var calls = norm.Split(' ').Where(t => t.Length >= 3 && t.Any(char.IsAsciiDigit)).ToList();
         var back = MessageUnpacker.Unpack(packed.Payload, calls);
-        if (back is null) return new TxEncodeResult([], norm, "The message could not be checked after encoding.", packed.Bits);
+        if (back is null) return new TxEncodeResult([], norm, Loc.T("The message could not be checked after encoding."), packed.Bits);
         if (!SameMessage(back, norm))
-            return new TxEncodeResult([], back, $"It would be received as \"{back}\", not as shown.", packed.Bits);
+            return new TxEncodeResult([], back, Loc.F("It would be received as \"{0}\", not as shown.", back), packed.Bits);
 
         var tones = ModeInfo.Slotted(mode) == Mode.Ft8 ? Ft8Tones(packed.Payload) : Ft4Tones(packed.Payload);
         return new TxEncodeResult(tones, back, null, packed.Bits);

@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Services;
 
 /// <summary>A service's health with a plain message, shown in the bottom bar and Diagnostics.</summary>
@@ -15,5 +17,5 @@ namespace Ft8Client.Core.Services;
 public sealed record ServiceStatus(ServiceHealth Health, string Message, DateTime SinceUtc)
 {
     /// <summary>An "off" status.</summary>
-    public static ServiceStatus Off(string message = "Off") => new(ServiceHealth.Off, message, DateTime.UtcNow);
+    public static ServiceStatus Off(string? message = null) => new(ServiceHealth.Off, message ?? Loc.T("Off"), DateTime.UtcNow);
 }

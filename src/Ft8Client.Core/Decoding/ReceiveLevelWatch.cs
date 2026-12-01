@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Decoding;
 
 /// <summary>
@@ -61,9 +63,9 @@ public sealed class ReceiveLevelWatch
     /// <summary>The status line text for a problem, or null for none.</summary>
     public static string? Text(ReceiveLevelProblem p) => p switch
     {
-        ReceiveLevelProblem.NoAudio => "No audio is arriving from the radio's sound device. It may be unplugged or asleep, or another program may be holding it.",
-        ReceiveLevelProblem.Silence => "The radio's sound device sends only silence. Check that the radio's USB audio output is turned up and not muted.",
-        ReceiveLevelProblem.Clipping => "The receive audio is clipping. Turn down the radio's USB audio output level or the computer's recording level.",
+        ReceiveLevelProblem.NoAudio => Loc.T("No audio is arriving from the radio's sound device. It may be unplugged or asleep, or another program may be holding it."),
+        ReceiveLevelProblem.Silence => Loc.T("The radio's sound device sends only silence. Check that the radio's USB audio output is turned up and not muted."),
+        ReceiveLevelProblem.Clipping => Loc.T("The receive audio is clipping. Turn down the radio's USB audio output level or the computer's recording level."),
         _ => null,
     };
 }

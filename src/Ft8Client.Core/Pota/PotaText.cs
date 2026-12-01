@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Pota;
 
 /// <summary>Display texts for a station activating a park. Every value comes straight from the spot or the log.</summary>
@@ -16,15 +18,15 @@ public static class PotaText
     {
         null => string.Empty,
         { Reference: null } => "POTA",
-        { NewPark: true } => $"New park {p.Reference}",
-        _ => $"Park {p.Reference}",
+        { NewPark: true } => Loc.F("New park {0}", p.Reference),
+        _ => Loc.F("Park {0}", p.Reference),
     };
 
     /// <summary>Park name and location: "Example Lake State Park, US-WI"; blank when the spot gave neither.</summary>
     public static string Tip(ParkInfo? p)
     {
         if (p is null) return string.Empty;
-        if (p.Reference is null) return "Calling CQ POTA; no spot for this band yet";
+        if (p.Reference is null) return Loc.T("Calling CQ POTA; no spot for this band yet");
         var parts = new[] { p.ParkName, p.Location }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim());
         return string.Join(", ", parts);
     }

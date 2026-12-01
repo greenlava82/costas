@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Time;
 
 /// <summary>
@@ -43,5 +45,5 @@ public static class ClockCorrection
 
     /// <summary>"Corrected by +1.24 s", for display.</summary>
     public static string Text(TimeSpan correction) =>
-        correction == TimeSpan.Zero ? "Not corrected" : $"Corrected by {correction.TotalSeconds:+0.00;-0.00} s";
+        correction == TimeSpan.Zero ? Loc.T("Not corrected") : Loc.F("Corrected by {0:+0.00;-0.00} s", correction.TotalSeconds);
 }

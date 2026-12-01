@@ -6,6 +6,8 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
+
 namespace Ft8Client.Core.Geo;
 
 /// <summary>A five-step rarity meter from a most-wanted rank (docs/04-domain-logic.md, section 15). Pure.</summary>
@@ -27,13 +29,13 @@ public static class Rarity
     /// <summary>"Very rare", "Rare", "Uncommon", "Fairly common", "Common".</summary>
     public static string Label(int level) => level switch
     {
-        5 => "Very rare",
-        4 => "Rare",
-        3 => "Uncommon",
-        2 => "Fairly common",
-        _ => "Common",
+        5 => Loc.T("Very rare"),
+        4 => Loc.T("Rare"),
+        3 => Loc.T("Uncommon"),
+        2 => Loc.T("Fairly common"),
+        _ => Loc.T("Common"),
     };
 
     /// <summary>"Rare: #61 on Club Log's most-wanted list".</summary>
-    public static string Describe(int rank) => $"{Label(Level(rank))}: #{rank} on Club Log's most-wanted list";
+    public static string Describe(int rank) => Loc.F("{0}: #{1} on Club Log's most-wanted list", Label(Level(rank)), rank);
 }

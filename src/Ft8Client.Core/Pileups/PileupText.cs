@@ -6,6 +6,7 @@
 // License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
 // see the GNU General Public License in LICENSE for details.
 
+using Ft8Client.Core.Localization;
 using System.Globalization;
 
 namespace Ft8Client.Core.Pileups;
@@ -22,8 +23,8 @@ public static class PileupText
         if (p.Callers.Count == 0 || p.CallersSlotUtc is not { } slot) return string.Empty;
         var at = slot.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         return p.Callers.Count == 1
-            ? $"{p.Callers[0].Call} called {p.Target} at {at}."
-            : $"{p.Callers.Count} stations called {p.Target} at {at}.";
+            ? Loc.F("{0} called {1} at {2}.", p.Callers[0].Call, p.Target, at)
+            : Loc.F("{0} stations called {1} at {2}.", p.Callers.Count, p.Target, at);
     }
 
     /// <summary>
@@ -35,7 +36,7 @@ public static class PileupText
         var judged = p.JudgedPicks;
         if (judged.Count < MinJudgedPicks) return string.Empty;
         var strongest = judged.Count(x => x.PickedStrongest);
-        return $"Answered the strongest caller you heard in {strongest} of its last {judged.Count} contacts.";
+        return Loc.F("Answered the strongest caller you heard in {0} of its last {1} contacts.", strongest, judged.Count);
     }
 
     /// <summary>
@@ -49,8 +50,8 @@ public static class PileupText
         var nearest = p.Callers.OrderBy(c => Math.Abs(c.OffsetHz - myOffsetHz)).First();
         var diff = Math.Abs(nearest.OffsetHz - myOffsetHz);
         return diff < bw
-            ? $"{nearest.Call} is calling {diff} Hz from your offset."
-            : $"Your offset, {myOffsetHz} Hz, is clear of them.";
+            ? Loc.F("{0} is calling {1} Hz from your offset.", nearest.Call, diff)
+            : Loc.F("Your offset, {0} Hz, is clear of them.", myOffsetHz);
     }
 
     /// <summary>
@@ -58,7 +59,7 @@ public static class PileupText
     /// callers. Picks alone do not mark a row: they say how a station chooses, not that anyone is calling it now.
     /// </summary>
     public static string RowBadge(Pileup? p) =>
-        p is null || p.Callers.Count == 0 ? string.Empty : $"{p.Callers.Count} calling";
+        p is null || p.Callers.Count == 0 ? string.Empty : Loc.F("{0} calling", p.Callers.Count);
 
     /// <summary>
     /// Tooltip for <see cref="RowBadge"/>: "Calling JA6VQA at 20:29:30: W7XQ -06, K1ABC -12." with at most
@@ -69,7 +70,7 @@ public static class PileupText
         if (p is null || p.Callers.Count == 0 || p.CallersSlotUtc is not { } slot) return string.Empty;
         var at = slot.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         var named = string.Join(", ", p.Callers.Take(max).Select(c => $"{c.Call} {Messages.Report.Format(c.Snr)}"));
-        var more = p.Callers.Count > max ? $" and {p.Callers.Count - max} more" : string.Empty;
-        return $"Calling {p.Target} at {at}: {named}{more}.";
+        var more = p.Callers.Count > max ? Loc.F(" and {0} more", p.Callers.Count - max) : string.Empty;
+        return Loc.F("Calling {0} at {1}: {2}{3}.", p.Target, at, named, more);
     }
 }

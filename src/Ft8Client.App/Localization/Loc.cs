@@ -23,14 +23,38 @@ internal static class Loc
 {
     private static Translations _current = Translations.English;
 
+    // Core's text (station list, contact status, band activity and the like) goes through the same translations.
+    static Loc() => Core.Localization.Loc.Translator = T;
+
     /// <summary>The translations in use.</summary>
     public static Translations Current => _current;
 
     /// <summary>The language in use.</summary>
     public static UiLanguage Language => _current.Language;
 
-    /// <summary>Switches the app's text to <paramref name="translations"/>. Called once at start.</summary>
+    private static bool _pinned;
+
+    /// <summary>Switches the app's text to <paramref name="translations"/>.</summary>
     public static void Use(Translations translations) => _current = translations;
+
+    /// <summary>
+    /// The language chosen at start-up (<see cref="AppHost"/>): <paramref name="translations"/>, unless the language has
+    /// been pinned with <see cref="PinForTests"/>.
+    /// </summary>
+    public static void UseAtStart(Translations translations)
+    {
+        if (!_pinned) _current = translations;
+    }
+
+    /// <summary>
+    /// Keeps the text in English whatever settings the app starts with, so tests that start the app in parallel all read
+    /// English on any computer. Only <see cref="Use"/> changes it after this.
+    /// </summary>
+    internal static void PinForTests()
+    {
+        _pinned = true;
+        _current = Translations.English;
+    }
 
     /// <summary>The operator's language's version of <paramref name="english"/>.</summary>
     public static string T(string english) => _current.Get(english);
@@ -50,20 +74,7 @@ internal static class Loc
 
     /// <summary>
     /// <paramref name="value"/> in a date <paramref name="format"/> such as <c>"ddd d MMM"</c>, with the short day
-    /// (<c>ddd</c>) and month (<c>MMM</c>) names in the operator's language. Costas runs without the system's culture data
-    /// (invariant globalization), so the names come from the translations ("Mon", "Jan") rather than from .NET.
+    /// (<c>ddd</c>) and month (<c>MMM</c>) names in the operator's language (see <see cref="Core.Localization.Loc.Date"/>).
     /// </summary>
-    public static string Date(DateTime value, string format)
-    {
-        var f = format.Replace("ddd", "'" + T(Days[(int)value.DayOfWeek]) + "'", StringComparison.Ordinal)
-            .Replace("MMM", "'" + T(Months[value.Month - 1]) + "'", StringComparison.Ordinal);
-        return value.ToString(f, CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>Short day names, Sunday first as <see cref="DayOfWeek"/> counts.</summary>
-    internal static IReadOnlyList<string> Days { get; } = [Loc.N("Sun"), Loc.N("Mon"), Loc.N("Tue"), Loc.N("Wed"), Loc.N("Thu"), Loc.N("Fri"), Loc.N("Sat")];
-
-    /// <summary>Short month names, January first.</summary>
-    internal static IReadOnlyList<string> Months { get; } =
-        [Loc.N("Jan"), Loc.N("Feb"), Loc.N("Mar"), Loc.N("Apr"), Loc.N("May"), Loc.N("Jun"), Loc.N("Jul"), Loc.N("Aug"), Loc.N("Sep"), Loc.N("Oct"), Loc.N("Nov"), Loc.N("Dec")];
+    public static string Date(DateTime value, string format) => Core.Localization.Loc.Date(value, format);
 }
