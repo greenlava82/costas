@@ -618,11 +618,11 @@ public sealed class AppHost : IAsyncDisposable
             Recording.Start();
         }
 
-        Supervise(Loc.T("Clock check"), ClockCheckLoopAsync);
-        Supervise(Loc.T("Radio poll"), RigPollLoopAsync);
-        Supervise(Loc.T("Audio device recovery"), DeviceRecoveryLoopAsync);
-        Supervise(Loc.T("Receive level"), ReceiveLevelLoopAsync);
-        if (!Simulating) Supervise(Loc.T("Log backup"), BackupLoopAsync);
+        Supervise("Clock check", ClockCheckLoopAsync);
+        Supervise("Radio poll", RigPollLoopAsync);
+        Supervise("Audio device recovery", DeviceRecoveryLoopAsync);
+        Supervise("Receive level", ReceiveLevelLoopAsync);
+        if (!Simulating) Supervise("Log backup", BackupLoopAsync);
         StartLogCopy();
         var confirmedBy = SettingsMapper.ConfirmationSource(s);
         var rttyPower = s.Operating.RttyPowerPercent;
@@ -1676,7 +1676,7 @@ public sealed class AppHost : IAsyncDisposable
             ? new ServiceStatus(ServiceHealth.Ok, Loc.T("ADIF log copy written"), Clock.UtcNow)
             : new ServiceStatus(ServiceHealth.Down, st.NextTryUtc is { } t ? Loc.F("Could not write the ADIF log copy: {0} Trying again at {1:HH:mm}.", st.Error, t.ToLocalTime()) : Loc.F("Could not write the ADIF log copy: {0} Trying again later.", st.Error), Clock.UtcNow));
         Qsos.Changed += copy.Request;
-        Supervise(Loc.T("Log copy"), () => copy.RunAsync(_cts.Token));
+        Supervise("Log copy", () => copy.RunAsync(_cts.Token));
     }
 
     // Measures the PC clock against internet time at start and then hourly, every 15 minutes while correcting (a PC
