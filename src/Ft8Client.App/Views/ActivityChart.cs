@@ -11,6 +11,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Ft8Client.Core.Stations;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -89,7 +90,7 @@ public sealed class ActivityChart : Control
             if (hNeed > 0) ctx.DrawRectangle(accent, null, new Rect(x + 0.5, plotH - hNeed, Math.Max(1, barW - 1), hNeed));
         }
         Label(ctx, top.ToString(CultureInfo.InvariantCulture), new Point(0, 0), text, false);
-        Label(ctx, "60 min ago", new Point(0, plotH + 1), text, false);
+        Label(ctx, Loc.T("60 min ago"), new Point(0, plotH + 1), text, false);
         Label(ctx, "30", new Point(Bounds.Width / 2, plotH + 1), text, true);
         Label(ctx, "now", new Point(Bounds.Width, plotH + 1), text, null);
     }

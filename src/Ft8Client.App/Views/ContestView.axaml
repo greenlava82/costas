@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ft8Client.App.ViewModels"
              xmlns:v="using:Ft8Client.App.Views"
@@ -21,8 +22,8 @@
     <Border Classes="card" Padding="18,12">
       <StackPanel Spacing="12">
         <DockPanel>
-          <Button DockPanel.Dock="Right" Content="Export Cabrillo…" Command="{Binding ExportCommand}" VerticalAlignment="Center"
-                  ToolTip.Tip="Save the contest log as a Cabrillo file to send to the contest sponsor. Dupes are included, as the rules ask." />
+          <Button DockPanel.Dock="Right" Content="{l:Tr 'Export Cabrillo…'}" Command="{Binding ExportCommand}" VerticalAlignment="Center"
+                  ToolTip.Tip="{l:Tr 'Save the contest log as a Cabrillo file to send to the contest sponsor. Dupes are included, as the rules ask.'}" />
           <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
             <Run Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding Since}" Classes="secondary" />
           </TextBlock>
@@ -30,28 +31,28 @@
         <UniformGrid Rows="1" ColumnSpacing="12">
           <Border Classes="tile">
             <StackPanel>
-              <TextBlock Text="Contacts" Classes="secondary" />
+              <TextBlock Text="{l:Tr 'Contacts'}" Classes="secondary" />
               <TextBlock Text="{Binding Contacts}" Classes="big num" />
               <TextBlock Text="{Binding ContactsDetail}" Classes="secondary" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
           <Border Classes="tile" IsVisible="{Binding HasMults}">
             <StackPanel>
-              <TextBlock Text="Mults" Classes="secondary" />
+              <TextBlock Text="{l:Tr 'Mults'}" Classes="secondary" />
               <TextBlock Text="{Binding Mults}" Classes="big num" />
               <TextBlock Text="{Binding MultsDetail}" Classes="secondary" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
           <Border Classes="tile">
             <StackPanel>
-              <TextBlock Text="Claimed score" Classes="secondary" />
+              <TextBlock Text="{l:Tr 'Claimed score'}" Classes="secondary" />
               <TextBlock Text="{Binding Score}" Classes="big num" />
               <TextBlock Text="{Binding ScoreDetail}" Classes="secondary" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
           <Border Classes="tile">
             <StackPanel>
-              <TextBlock Text="Rate" Classes="secondary" />
+              <TextBlock Text="{l:Tr 'Rate'}" Classes="secondary" />
               <TextBlock><Run Text="{Binding Rate}" FontSize="32" FontWeight="Bold" /><Run Text=" /h" Classes="secondary" /></TextBlock>
               <TextBlock Text="{Binding RateDetail}" Classes="secondary" TextWrapping="Wrap" />
             </StackPanel>
@@ -59,9 +60,9 @@
         </UniformGrid>
         <StackPanel MaxWidth="520" HorizontalAlignment="Left">
           <Grid ColumnDefinitions="140,140,140" Margin="4,0">
-            <TextBlock Text="Band" Classes="secondary" />
-            <TextBlock Grid.Column="1" Text="Contacts" Classes="secondary" />
-            <TextBlock Grid.Column="2" Text="Mults" Classes="secondary" IsVisible="{Binding HasMults}" />
+            <TextBlock Text="{l:Tr 'Band'}" Classes="secondary" />
+            <TextBlock Grid.Column="1" Text="{l:Tr 'Contacts'}" Classes="secondary" />
+            <TextBlock Grid.Column="2" Text="{l:Tr 'Mults'}" Classes="secondary" IsVisible="{Binding HasMults}" />
           </Grid>
           <ItemsControl ItemsSource="{Binding Bands}">
             <ItemsControl.ItemTemplate>
@@ -83,7 +84,7 @@
 
     <Border Grid.Column="1" Classes="card" Padding="18,12" Width="420">
       <StackPanel Spacing="10">
-        <TextBlock><Run Text="Multipliers" FontWeight="SemiBold" FontSize="16" /><Run Text=" · worked in green" Classes="secondary" /></TextBlock>
+        <TextBlock><Run Text="{l:Tr 'Multipliers'}" FontWeight="SemiBold" FontSize="16" /><Run Text="{l:Tr ' · worked in green'}" Classes="secondary" /></TextBlock>
         <ItemsControl ItemsSource="{Binding MultChips}">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -104,20 +105,20 @@
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <StackPanel DockPanel.Dock="Right" Width="320" Spacing="4">
-            <TextBox Text="{Binding DupeCheck}" PlaceholderText="Dupe check: type a call…" AutomationProperties.Name="Dupe check" />
+            <TextBox Text="{Binding DupeCheck}" PlaceholderText="{l:Tr 'Dupe check: type a call…'}" AutomationProperties.Name="{l:Tr 'Dupe check'}" />
             <TextBlock Text="{Binding DupeAnswer}" TextWrapping="Wrap" FontWeight="SemiBold"
                        Foreground="{Binding DupeFound, Converter={x:Static v:Converters.DupeBrush}}"
                        IsVisible="{Binding DupeAnswer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
-          <TextBlock Text="Contest log" Classes="title" VerticalAlignment="Top" />
+          <TextBlock Text="{l:Tr 'Contest log'}" Classes="title" VerticalAlignment="Top" />
         </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding LogNote}" Classes="secondary" TextWrapping="Wrap" Margin="0,8,0,0" />
         <Grid DockPanel.Dock="Top" ColumnDefinitions="90,90,160,160,160,*" Margin="4,0,4,4">
           <TextBlock Text="UTC" Classes="secondary" />
-          <TextBlock Grid.Column="1" Text="Band" Classes="secondary" />
-          <TextBlock Grid.Column="2" Text="Call" Classes="secondary" />
-          <TextBlock Grid.Column="3" Text="Sent" Classes="secondary" />
-          <TextBlock Grid.Column="4" Text="Received" Classes="secondary" />
+          <TextBlock Grid.Column="1" Text="{l:Tr 'Band'}" Classes="secondary" />
+          <TextBlock Grid.Column="2" Text="{l:Tr 'Call'}" Classes="secondary" />
+          <TextBlock Grid.Column="3" Text="{l:Tr 'Sent'}" Classes="secondary" />
+          <TextBlock Grid.Column="4" Text="{l:Tr 'Received'}" Classes="secondary" />
         </Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <ItemsControl ItemsSource="{Binding Log}">

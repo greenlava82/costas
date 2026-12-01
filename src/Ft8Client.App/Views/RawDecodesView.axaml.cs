@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -35,8 +36,8 @@ public partial class RawDecodesView : UserControl
                 e.Cancel = true;
                 return;
             }
-            CallItem.Header = line.Sender is null ? "Call" : $"Call {line.Sender}";
-            OnlyItem.Header = line.Sender is null ? "Show only" : $"Show only {line.Sender}";
+            CallItem.Header = line.Sender is null ? "Call" : Loc.F("Call {0}", line.Sender);
+            OnlyItem.Header = line.Sender is null ? Loc.T("Show only") : Loc.F("Show only {0}", line.Sender);
             CallItem.IsVisible = OnlyItem.IsVisible = line.Sender is not null;
         };
         List.DoubleTapped += (_, _) =>

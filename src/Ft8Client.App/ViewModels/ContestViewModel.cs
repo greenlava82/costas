@@ -12,6 +12,7 @@ using Ft8Client.App.Engine;
 using Ft8Client.Core.Contests;
 using Ft8Client.Core.Encoding;
 using Ft8Client.Core.Messages;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -137,7 +138,7 @@ public sealed partial class ContestViewModel : ObservableObject
         var hours = Math.Max(0, (now - c.SinceUtc).TotalHours);
         Since = $"Since {c.SinceUtc.ToLocalTime():MMM d HH:mm} · {(hours < 1 ? "under an hour" : $"{hours:0} h")} in";
         Rate = c.RatePerHour.ToString(CultureInfo.InvariantCulture);
-        RateDetail = $"last 10 min: {c.RateLast10} /h";
+        RateDetail = Loc.F("last 10 min: {0} /h", c.RateLast10);
         if (_shown is { } old && old.Score.All.Count == c.Score.All.Count && old.Info == c.Info && old.SinceUtc == c.SinceUtc)
         {
             _shown = c;
@@ -150,16 +151,16 @@ public sealed partial class ContestViewModel : ObservableObject
         Badge = c.Info.CqModifier;
         HasMults = s.HasMults;
         Contacts = s.Contacts.ToString(CultureInfo.InvariantCulture);
-        ContactsDetail = s.Dupes == 0 ? string.Empty : $"{s.Dupes} dupe{(s.Dupes == 1 ? "" : "s")} not counted";
+        ContactsDetail = s.Dupes == 0 ? string.Empty : s.Dupes == 1 ? Loc.T("1 dupe not counted") : Loc.F("{0} dupes not counted", s.Dupes);
         Mults = s.Mults.Count.ToString(CultureInfo.InvariantCulture);
         Score = s.Score.ToString(CultureInfo.InvariantCulture);
-        ScoreDetail = s.HasMults ? $"{s.Points} points × {s.Mults.Count} mults" : $"{s.Points} points";
+        ScoreDetail = s.HasMults ? Loc.F("{0} points × {1} mults", s.Points, s.Mults.Count) : Loc.F("{0} points", s.Points);
         Bands = [.. s.Bands.OrderBy(b => BandOrder(b.Key)).Select(b => new ContestBandRowViewModel(b.Key,
             b.Value.Contacts.ToString(CultureInfo.InvariantCulture), b.Value.Mults.ToString(CultureInfo.InvariantCulture)))];
         BuildMults(c);
         _all = Rows(c);
-        LogNote = "Every contest contact also goes in your normal log and to QRZ as usual." + " A station counts once per band."
-            + " Field Day and WW Digi score points and bonuses this tab cannot see; check the rules before you submit.";
+        LogNote = Loc.T("Every contest contact also goes in your normal log and to QRZ as usual.") + Loc.T(" A station counts once per band.")
+            + Loc.T(" Field Day and WW Digi score points and bonuses this tab cannot see; check the rules before you submit.");
         Filter();
     }
 
@@ -180,19 +181,19 @@ public sealed partial class ContestViewModel : ObservableObject
                 var states = worked.Count(m => ContestTables.UsStates.Contains(m) || m == "DC");
                 var provinces = worked.Count(m => ContestTables.CanadianAreas.Contains(m));
                 MultsDetail = $"{Count(states, "state")}, {Count(provinces, "province")}, {Count(dx.Count, "country", "countries")}";
-                MultsNote = dx.Count == 0 ? "DX countries: none yet" : $"DX countries: {dx.Count} ({string.Join(", ", dx)})";
+                MultsNote = dx.Count == 0 ? Loc.T("DX countries: none yet") : Loc.F("DX countries: {0} ({1})", dx.Count, string.Join(", ", dx));
                 break;
             case ContestId.WwDigi:
                 MultChips = [.. worked.Order(StringComparer.Ordinal).Select(m => new ContestMultChip(m.Replace(":", " ", StringComparison.Ordinal), true))];
-                MultsDetail = "grid fields, counted per band";
-                MultsNote = worked.Count == 0 ? "No fields worked yet." : "Each field counts once on each band.";
+                MultsDetail = Loc.T("grid fields, counted per band");
+                MultsNote = worked.Count == 0 ? Loc.T("No fields worked yet.") : Loc.T("Each field counts once on each band.");
                 break;
             default:
                 MultChips = [];
                 MultsDetail = string.Empty;
                 MultsNote = c.Info.Id == ContestId.FieldDay
-                    ? "Field Day has no multipliers: each digital contact is 2 points, before power and bonus points."
-                    : "ARRL Digi has no multipliers here: points grow with distance.";
+                    ? Loc.T("Field Day has no multipliers: each digital contact is 2 points, before power and bonus points.")
+                    : Loc.T("ARRL Digi has no multipliers here: points grow with distance.");
                 break;
         }
     }
@@ -208,7 +209,7 @@ public sealed partial class ContestViewModel : ObservableObject
             var mult = dupe ? null : c.Score.MultOf(q.Call, q.Band, q.Received);
             var isNew = mult is not null && mults.Add(mult);
             rows.Add(new ContestLogRowViewModel(q.TimeUtc.ToString("HH:mm", CultureInfo.InvariantCulture), q.Band, q.Call, q.Sent, q.Received,
-                dupe ? "Dupe" : isNew ? "New mult" : string.Empty, dupe));
+                dupe ? "Dupe" : isNew ? Loc.T("New mult") : string.Empty, dupe));
         }
         rows.Reverse();
         return rows;
@@ -228,9 +229,9 @@ public sealed partial class ContestViewModel : ObservableObject
         var exact = _all.Where(r => Callsign.EqualsCall(r.Call, q)).ToList();
         var here = exact.FirstOrDefault(r => r.Band == _band);
         DupeFound = here is not null;
-        DupeAnswer = exact.Count == 0 ? $"{q}: not worked yet. Go ahead."
-            : here is not null ? $"{q}: dupe, already worked on {_band} at {here.Time}."
-            : $"{q}: worked on {string.Join(", ", exact.Select(r => r.Band).Distinct())}, not on {_band}. Go ahead.";
+        DupeAnswer = exact.Count == 0 ? Loc.F("{0}: not worked yet. Go ahead.", q)
+            : here is not null ? Loc.F("{0}: dupe, already worked on {1} at {2}.", q, _band, here.Time)
+            : Loc.F("{0}: worked on {1}, not on {2}. Go ahead.", q, string.Join(", ", exact.Select(r => r.Band).Distinct()), _band);
     }
 
     private static string Count(int n, string one, string? many = null) => $"{n} {(n == 1 ? one : many ?? one + "s")}";

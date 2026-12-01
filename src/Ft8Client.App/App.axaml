@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Ft8Client.App.Localization"
              x:Class="Ft8Client.App.App"
              RequestedThemeVariant="Default">
   <Application.Resources>
@@ -60,6 +61,14 @@
   </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+    <!-- A list of setting values (kept in English) shown in the operator's language. -->
+    <Style Selector="ComboBox.tr">
+      <Setter Property="ItemTemplate">
+        <DataTemplate x:DataType="x:String">
+          <TextBlock Text="{Binding Converter={x:Static l:TrConverter.Instance}}" />
+        </DataTemplate>
+      </Setter>
+    </Style>
     <Style Selector="Window">
       <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
       <Setter Property="FontSize" Value="13" />

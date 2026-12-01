@@ -15,6 +15,7 @@ using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Pota;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -51,7 +52,7 @@ public sealed partial class StationRowViewModel : ObservableObject
             RarityTip = Rarity.Describe(mw);
         }
         LastWorked = last is null ? "Never" : StationText.LastWorked(last, nowUtc);
-        LastWorkedTip = last is null ? "Not in your log yet" : LastWorkedText(last, contacts);
+        LastWorkedTip = last is null ? Loc.T("Not in your log yet") : LastWorkedText(last, contacts);
         Source = r;
         Rank = rank;
         Call = r.Station.Call;
@@ -60,7 +61,7 @@ public sealed partial class StationRowViewModel : ObservableObject
         Distance = StationText.Distance(r.Station, units);
         // In a contest the Why column says what the contact is worth to the score: a new multiplier, or a dupe.
         Why = r.ContestTag ?? StationText.Why(r.Need.Tag, r.Station.Grid, band);
-        WhyTip = r.ContestDupe ? "Already worked in this contest on this band: it would not score again"
+        WhyTip = r.ContestDupe ? Loc.T("Already worked in this contest on this band: it would not score again")
             : string.IsNullOrEmpty(whyTip) ? null : whyTip;
         WhyKind = r.ContestDupe ? TextKind.Secondary : r.ContestTag is not null ? TextKind.Success : KindOf(r.Need.Tag);
         DoingNow = StationText.DoingNow(r.Station);
@@ -98,7 +99,7 @@ public sealed partial class StationRowViewModel : ObservableObject
     public static string LastWorkedText(LogContact last, int contacts) =>
         $"{(contacts == 1 ? "1 contact" : $"{contacts} contacts")} in your log. Last: " +
         $"{last.DateUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC on {BandPlan.Display(last.Band)} {last.ModeKey}" +
-        (last.Confirmed ? ", confirmed" : string.Empty);
+        (last.Confirmed ? Loc.T(", confirmed") : string.Empty);
 
     /// <summary>"Answer" for a station calling me (the button answers it from Waiting for you), otherwise "Call".</summary>
     public string CallText { get; }

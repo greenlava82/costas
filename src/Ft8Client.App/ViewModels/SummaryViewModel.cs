@@ -12,6 +12,7 @@ using Ft8Client.Core.Bands;
 using Ft8Client.Core.Neighbours;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Core.Stations;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -33,30 +34,30 @@ public sealed class SummaryViewModel
     public SummaryViewModel(BandSummary s, bool logEmpty, IReadOnlyList<SlotActivity>? keyboardActivity = null)
     {
         var band = BandPlan.Display(s.Band);
-        Title = $"{band} right now";
-        LogTitle = $"Your log on {band}";
+        Title = Loc.F("{0} right now", band);
+        LogTitle = Loc.F("Your log on {0}", band);
         StationsHeard = s.StationsHeard.ToString(CultureInfo.InvariantCulture);
         Countries = s.Countries.ToString(CultureInfo.InvariantCulture);
         CallingCq = s.CallingCq.ToString(CultureInfo.InvariantCulture);
         YouNeed = s.YouNeed.ToString(CultureInfo.InvariantCulture);
         Caption = keyboardActivity is null
-            ? $"{s.DecodesLastSlot} decodes in the last slot · {s.DecodesPerSlotHour} per slot over the past hour"
+            ? Loc.F("{0} decodes in the last slot · {1} per slot over the past hour", s.DecodesLastSlot, s.DecodesPerSlotHour)
             : keyboardActivity.Count == 0
-                ? "Stations read are counted every three minutes."
-                : $"{keyboardActivity[^1].Decodes} stations read in the last three minutes · "
-                  + $"{Math.Round(keyboardActivity.Average(a => a.Decodes)).ToString(CultureInfo.InvariantCulture)} per three minutes over the past hour";
+                ? Loc.T("Stations read are counted every three minutes.")
+                : Loc.F("{0} stations read in the last three minutes · ", keyboardActivity[^1].Decodes)
+                  + Loc.F("{0} per three minutes over the past hour", Math.Round(keyboardActivity.Average(a => a.Decodes)).ToString(CultureInfo.InvariantCulture));
         var max = Math.Max(1, s.HeardFrom.Values.DefaultIfEmpty(0).Max());
         Continents = BandSummary.ContinentOrder.Select(c => new ContinentBar(ContinentNames[c], s.HeardFrom.GetValueOrDefault(c),
             48.0 * s.HeardFrom.GetValueOrDefault(c) / max, c)).ToList();
-        StripTitle = $"{band} now";
-        LogLine = $"{s.LogCountriesWorked} countries · {s.StatesWorked}/50 states · {s.GridsWorked} grids";
-        LogCountries = $"{s.LogCountriesWorked} worked · {s.LogCountriesConfirmed} confirmed";
+        StripTitle = Loc.F("{0} now", band);
+        LogLine = Loc.F("{0} countries · {1}/50 states · {2} grids", s.LogCountriesWorked, s.StatesWorked, s.GridsWorked);
+        LogCountries = Loc.F("{0} worked · {1} confirmed", s.LogCountriesWorked, s.LogCountriesConfirmed);
         var missing = s.StatesMissing.Count == 0 ? string.Empty
-            : " · need " + string.Join(", ", s.StatesMissing) + (s.StatesMoreMissing > 0 ? $" and {s.StatesMoreMissing} more" : string.Empty);
-        LogStates = $"{s.StatesWorked} of 50{missing}";
-        LogGrids = $"{s.GridsWorked} worked";
-        Tonight = $"{s.TonightContacts} contacts · {s.TonightNewCountries} new DXCC · {s.TonightNewBands} new band DXCC";
-        LogNotice = logEmpty ? "Your log is empty, so every station shows as a new call. Set up QRZ or import an ADIF file." : null;
+            : Loc.T(" · need ") + string.Join(", ", s.StatesMissing) + (s.StatesMoreMissing > 0 ? Loc.F(" and {0} more", s.StatesMoreMissing) : string.Empty);
+        LogStates = Loc.F("{0} of 50{1}", s.StatesWorked, missing);
+        LogGrids = Loc.F("{0} worked", s.GridsWorked);
+        Tonight = Loc.F("{0} contacts · {1} new DXCC · {2} new band DXCC", s.TonightContacts, s.TonightNewCountries, s.TonightNewBands);
+        LogNotice = logEmpty ? Loc.T("Your log is empty, so every station shows as a new call. Set up QRZ or import an ADIF file.") : null;
     }
 
     /// <summary>"20 m right now".</summary>

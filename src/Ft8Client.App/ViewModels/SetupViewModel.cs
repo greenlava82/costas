@@ -19,6 +19,7 @@ using Ft8Client.Data.Secrets;
 using Ft8Client.Data.Settings;
 using Ft8Client.Rig;
 using Ft8Client.Rig.Flex;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -26,7 +27,7 @@ namespace Ft8Client.App.ViewModels;
 public sealed partial class SetupViewModel : ObservableObject
 {
     /// <summary>Step names for the left rail.</summary>
-    public static readonly IReadOnlyList<string> StepNames = ["Station", "Radio", "Audio", "Transmit test", "Clock check", "QRZ"];
+    public static readonly IReadOnlyList<string> StepNames = ["Station", "Radio", "Audio", Loc.T("Transmit test"), Loc.T("Clock check"), "QRZ"];
 
     private readonly AppHost _host;
     private IReadOnlyList<HamlibModel> _allModels = [];
@@ -125,7 +126,7 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         if (radio is null || Busy) return;
         AudioOnly = false;
-        FlexNote = $"Asking the {radio.Info.Model} which slice you operate…";
+        FlexNote = Loc.F("Asking the {0} which slice you operate…", radio.Info.Model);
         var slices = await FlexSliceProbe.ProbeAsync(radio.Info.Ip, radio.Info.Port, CancellationToken.None);
         if (ApplyFlex(radio, FlexSlice.Pick(slices))) await ScanAsync();
     }
@@ -137,8 +138,8 @@ public sealed partial class SetupViewModel : ObservableObject
         var model = _allModels.FirstOrDefault(m => m.Number == HamlibModel.SmartSdrSliceA + index);
         if (model is null)
         {
-            FlexNote = "This computer's Hamlib has no SmartSDR Slice models, which talk to the radio directly; they need Hamlib 4.6 or newer."
-                + (OperatingSystem.IsLinux() ? " Update your distribution's Hamlib (libhamlib-utils), then come back." : " Use SmartSDR CAT with Kenwood › TS-2000 instead (see the manual).");
+            FlexNote = Loc.T("This computer's Hamlib has no SmartSDR Slice models, which talk to the radio directly; they need Hamlib 4.6 or newer.")
+                + (OperatingSystem.IsLinux() ? Loc.T(" Update your distribution's Hamlib (libhamlib-utils), then come back.") : Loc.T(" Use SmartSDR CAT with Kenwood › TS-2000 instead (see the manual)."));
             return false;
         }
         Manufacturer = model.Manufacturer;
@@ -154,13 +155,13 @@ public sealed partial class SetupViewModel : ObservableObject
         var output = AudioDeviceMatch.SuggestFlex(Outputs, transmit: true);
         if (input is not null) Input = input;
         if (output is not null) Output = output;
-        var sliceText = slice is null ? "slice A (the radio did not say which slice is open)" : $"slice {(slice.Letter.Length > 0 ? slice.Letter : model.Model[^1..])}";
+        var sliceText = slice is null ? Loc.T("slice A (the radio did not say which slice is open)") : Loc.F("slice {0}", (slice.Letter.Length > 0 ? slice.Letter : model.Model[^1..]));
         var audioText = input is not null && output is not null
-            ? $"Audio: {input.Name} in, {output.Name} out."
+            ? Loc.F("Audio: {0} in, {1} out.", input.Name, output.Name)
             : OperatingSystem.IsLinux()
-                ? "Its audio devices were not found: in RimuDAX choose DAX mode with TX and RX1 on (and turn on DAX on the slice in RimuSDR), then pick rimu.dax.rx1 and rimu.dax.tx on the Audio step."
-                : "Its audio devices were not found: start SmartSDR DAX, then pick DAX Audio RX and DAX Audio TX on the Audio step.";
-        FlexNote = $"Set up for the {radio.Info.Model} at {radio.Info.Address}, {sliceText}, keyed by CAT. {audioText}";
+                ? Loc.T("Its audio devices were not found: in RimuDAX choose DAX mode with TX and RX1 on (and turn on DAX on the slice in RimuSDR), then pick rimu.dax.rx1 and rimu.dax.tx on the Audio step.")
+                : Loc.T("Its audio devices were not found: start SmartSDR DAX, then pick DAX Audio RX and DAX Audio TX on the Audio step.");
+        FlexNote = Loc.F("Set up for the {0} at {1}, {2}, keyed by CAT. {3}", radio.Info.Model, radio.Info.Address, sliceText, audioText);
         return true;
     }
 
@@ -351,7 +352,7 @@ public sealed partial class SetupViewModel : ObservableObject
     public string ServerName => Model?.ServerName ?? "rigctld";
 
     /// <summary>Label for the address box: "Flrig server (host:port)".</summary>
-    public string ServerLabel => $"{char.ToUpperInvariant(ServerName[0])}{ServerName[1..]} server (host:port)";
+    public string ServerLabel => Loc.F("{0}{1} server (host:port)", char.ToUpperInvariant(ServerName[0]), ServerName[1..]);
 
     /// <summary>Existing rigctld, flrig or other server, in host:port form.</summary>
     [ObservableProperty]
@@ -367,24 +368,24 @@ public sealed partial class SetupViewModel : ObservableObject
     internal static string NetworkProblemText(int model, string serverName, string address, bool reachable, string? problem)
     {
         var text = reachable
-            ? $"{address} accepted the connection, but the radio did not answer through it. {problem} The program there may not answer the commands Hamlib starts with, or may not be connected to the radio."
-            : $"Nothing is listening at {address}: the program that should run the {serverName} server is not running, or listens on another address or port.";
+            ? Loc.F("{0} accepted the connection, but the radio did not answer through it. {1} The program there may not answer the commands Hamlib starts with, or may not be connected to the radio.", address, problem)
+            : Loc.F("Nothing is listening at {0}: the program that should run the {1} server is not running, or listens on another address or port.", address, serverName);
         if (HamlibModel.IsDxLabCommander(model))
         {
             return reachable
-                ? $"DXLab Commander accepted the connection at {address}, but did not report the radio's frequency. {problem} Check that Commander itself is connected to the radio (its main window shows the frequency)."
-                : $"Nothing is listening at {address}. Start DXLab Commander first, and check its Network Service settings: the port is Commander's Base Port plus 2 (52002 for the default 52000).";
+                ? Loc.F("DXLab Commander accepted the connection at {0}, but did not report the radio's frequency. {1} Check that Commander itself is connected to the radio (its main window shows the frequency).", address, problem)
+                : Loc.F("Nothing is listening at {0}. Start DXLab Commander first, and check its Network Service settings: the port is Commander's Base Port plus 2 (52002 for the default 52000).", address);
         }
         if (model == 2)
         {
             text += reachable
-                ? " Check the program's own window for errors and which radio or slice its port is for."
-                : " Start it first: rigctld, Hamlib Launcher, or the Hamlib port of an SDR program's CAT helper (such as RimuCAT), and keep it running.";
-            text += " A FlexRadio can also be reached directly, with nothing else running: choose FlexRadio › SmartSDR Slice A (the slice you operate) and the radio's IP address with port 4992.";
+                ? Loc.T(" Check the program's own window for errors and which radio or slice its port is for.")
+                : Loc.T(" Start it first: rigctld, Hamlib Launcher, or the Hamlib port of an SDR program's CAT helper (such as RimuCAT), and keep it running.");
+            text += Loc.T(" A FlexRadio can also be reached directly, with nothing else running: choose FlexRadio › SmartSDR Slice A (the slice you operate) and the radio's IP address with port 4992.");
         }
         else if (reachable)
         {
-            text += $" Check that {serverName} is connected to the radio.";
+            text += Loc.F(" Check that {0} is connected to the radio.", serverName);
         }
         return text;
     }
@@ -424,8 +425,8 @@ public sealed partial class SetupViewModel : ObservableObject
 
     /// <summary>The message shown when the server address is not host:port.</summary>
     public string AddressProblem => Model is { } m && m.IsNetwork && HamlibModel.ExampleAddressFor(m.Number) is null
-        ? $"Enter the {ServerName} server as host:port: the address and TCP port set up in {ServerName}."
-        : $"Enter the {ServerName} server as host:port, for example {AddressPlaceholder}.";
+        ? Loc.F("Enter the {0} server as host:port: the address and TCP port set up in {1}.", ServerName, ServerName)
+        : Loc.F("Enter the {0} server as host:port, for example {1}.", ServerName, AddressPlaceholder);
 
     /// <summary>Example shown in the empty address box: the model's default, or a made-up radio address for SmartSDR.</summary>
     public string AddressPlaceholder => Model is { } m && m.IsNetwork ? HamlibModel.ExampleAddressFor(m.Number) ?? "host:port" : "127.0.0.1:4532";
@@ -484,13 +485,13 @@ public sealed partial class SetupViewModel : ObservableObject
 
     private static string MissingText(string? input, string? output)
     {
-        string Name(string? n) => string.IsNullOrEmpty(n) ? "the saved device" : $"\"{n}\"";
+        string Name(string? n) => string.IsNullOrEmpty(n) ? Loc.T("the saved device") : $"\"{n}\"";
         if (input is null && output is null) return string.Empty;
         var what = input is not null && output is not null
-            ? $"Input {Name(input)} and output {Name(output)} are"
-            : input is not null ? $"Input {Name(input)} is" : $"Output {Name(output)} is";
+            ? Loc.F("Input {0} and output {1} are", Name(input), Name(output))
+            : input is not null ? Loc.F("Input {0} is", Name(input)) : Loc.F("Output {0} is", Name(output));
         return $"{what} not connected right now, so the list is blank. Costas keeps your choice and uses it again when "
-               + "the device is back: check the radio is on and its USB cable is plugged in. Or pick another device.";
+               + Loc.T("the device is back: check the radio is on and its USB cable is plugged in. Or pick another device.");
     }
 
     /// <summary>Input.</summary>
@@ -531,7 +532,7 @@ public sealed partial class SetupViewModel : ObservableObject
 
     /// <summary>Clock result.</summary>
     [ObservableProperty]
-    public partial string ClockResult { get; set; } = "Not measured yet.";
+    public partial string ClockResult { get; set; } = Loc.T("Not measured yet.");
 
     // Step 6 ---------------------------------------------------------------
 
@@ -656,7 +657,7 @@ public sealed partial class SetupViewModel : ObservableObject
             await ScanAsync();
             if (string.IsNullOrEmpty(Port))
             {
-                Message = "Costas could not find the radio. Fix what is listed above and press Test connection, or press Next to set up the radio later.";
+                Message = Loc.T("Costas could not find the radio. Fix what is listed above and press Test connection, or press Next to set up the radio later.");
                 return;
             }
         }
@@ -706,7 +707,7 @@ public sealed partial class SetupViewModel : ObservableObject
         if (Busy) return; // one test at a time: two would fight over the same serial ports
         if (Model is null)
         {
-            Message = "Choose your radio first.";
+            Message = Loc.T("Choose your radio first.");
             return;
         }
         RadioChecks.Clear();
@@ -729,7 +730,7 @@ public sealed partial class SetupViewModel : ObservableObject
             Check(false, HamlibMissing);
             return;
         }
-        if (!commander) Check(true, "Found rigctld (Hamlib).");
+        if (!commander) Check(true, Loc.T("Found rigctld (Hamlib)."));
         Busy = true;
         Readback = string.Empty;
         var scan = new CancellationTokenSource();
@@ -739,7 +740,7 @@ public sealed partial class SetupViewModel : ObservableObject
         {
             if (IsNetwork)
             {
-                Message = $"Connecting to {ServerName} at {NetworkAddress.Trim()}…";
+                Message = Loc.F("Connecting to {0} at {1}…", ServerName, NetworkAddress.Trim());
                 // Costas reaches the server through its own rigctld (or, for Commander, directly), whose errors are about
                 // that hop; a plain connection first tells "nothing there" apart from "there, but not answering".
                 var reachable = await CanConnectAsync(NetworkAddress.Trim(), ct);
@@ -749,7 +750,7 @@ public sealed partial class SetupViewModel : ObservableObject
                     Check(false, NetworkProblemText(Model?.Number ?? 0, ServerName, NetworkAddress.Trim(), reachable: false, null));
                     return;
                 }
-                Message = $"Connected to {NetworkAddress.Trim()}; waiting for the radio to answer through it (up to 40 s)…";
+                Message = Loc.F("Connected to {0}; waiting for the radio to answer through it (up to 40 s)…", NetworkAddress.Trim());
                 await ApplyDevicesAsync();
                 var (networkState, networkProblem) = await _host.CheckRigAsync(ct);
                 Message = string.Empty;
@@ -759,9 +760,9 @@ public sealed partial class SetupViewModel : ObservableObject
                     Check(false, NetworkProblemText(Model?.Number ?? 0, ServerName, NetworkAddress.Trim(), reachable: true, networkProblem));
                     return;
                 }
-                Readback = $"{MainViewModel.FormatFrequency(networkState.FrequencyHz)} MHz {networkState.Mode}";
-                Check(true, $"The radio answered through {ServerName} at {NetworkAddress.Trim()}: {Readback}.");
-                Check(null, "Keying (PTT) is checked on the Transmit test step.");
+                Readback = Loc.F("{0} MHz {1}", MainViewModel.FormatFrequency(networkState.FrequencyHz), networkState.Mode);
+                Check(true, Loc.F("The radio answered through {0} at {1}: {2}.", ServerName, NetworkAddress.Trim(), Readback));
+                Check(null, Loc.T("Keying (PTT) is checked on the Transmit test step."));
                 return;
             }
             if (!string.IsNullOrEmpty(Port) && !await CheckPortAsync())
@@ -795,7 +796,7 @@ public sealed partial class SetupViewModel : ObservableObject
                         }
                     }
                 }
-                var progress = new Progress<(string Port, int Baud)>(t => Message = $"Trying {t.Port} at {t.Baud} baud…");
+                var progress = new Progress<(string Port, int Baud)>(t => Message = Loc.F("Trying {0} at {1} baud…", t.Port, t.Baud));
                 var hit = await RigctldRig.ScanAsync(exe!, Model.Number, ports, bauds, _host.Guard, _host.Clock, ct, progress, NormalizedConfig);
                 Message = string.Empty;
                 if (hit is not { } h)
@@ -810,27 +811,27 @@ public sealed partial class SetupViewModel : ObservableObject
                 }
                 Port = h.Port;
                 Baud = h.Baud.ToString(CultureInfo.InvariantCulture);
-                Check(true, $"Found the radio on {h.Port} at {h.Baud} baud.");
+                Check(true, Loc.F("Found the radio on {0} at {1} baud.", h.Port, h.Baud));
             }
-            Message = $"Connecting to the radio on {Port}…";
+            Message = Loc.F("Connecting to the radio on {0}…", Port);
             await ApplyDevicesAsync();
             var (state, problem) = await _host.CheckRigAsync(ct);
             Message = string.Empty;
             Track("setup_radio_test", RadioTestProps(state is null ? "no_answer" : "ok"));
             if (state is null)
             {
-                Check(false, $"The radio did not answer on {Port} at {Baud} baud. {problem} {NoAnswerAdvice}");
+                Check(false, Loc.F("The radio did not answer on {0} at {1} baud. {2} {3}", Port, Baud, problem, NoAnswerAdvice));
                 return;
             }
-            Readback = $"{MainViewModel.FormatFrequency(state.FrequencyHz)} MHz {state.Mode}";
-            Check(true, $"The radio answered: {Readback}.");
-            Check(null, "Keying (PTT) is checked on the Transmit test step.");
+            Readback = Loc.F("{0} MHz {1}", MainViewModel.FormatFrequency(state.FrequencyHz), state.Mode);
+            Check(true, Loc.F("The radio answered: {0}.", Readback));
+            Check(null, Loc.T("Keying (PTT) is checked on the Transmit test step."));
         }
         catch (OperationCanceledException)
         {
             Message = string.Empty;
             Track("setup_radio_test", RadioTestProps("stopped"));
-            Check(false, "Test stopped.");
+            Check(false, Loc.T("Test stopped."));
             await ApplyDevicesAsync();
         }
         finally
@@ -861,7 +862,7 @@ public sealed partial class SetupViewModel : ObservableObject
         RefreshPttPortChoices();
         if (!present.Contains(Port, StringComparer.OrdinalIgnoreCase))
         {
-            Check(false, $"{Port} is not on this computer now. Check the radio's USB cable and that it is switched on, then choose the port again.");
+            Check(false, Loc.F("{0} is not on this computer now. Check the radio's USB cable and that it is switched on, then choose the port again.", Port));
             return false;
         }
         await _host.ReleaseRigAsync(); // the app's own radio connection would hold the port
@@ -870,16 +871,16 @@ public sealed partial class SetupViewModel : ObservableObject
         switch (result)
         {
             case PortOpenResult.Opened:
-                Check(true, $"{Port} opens.");
+                Check(true, Loc.F("{0} opens.", Port));
                 return await CheckPttPortAsync();
             case PortOpenResult.InUse:
-                Check(false, $"{Port} is in use by another program. Close WSJT-X, JTDX, Flrig, OmniRig or the radio's own software, then test again.");
+                Check(false, Loc.F("{0} is in use by another program. Close WSJT-X, JTDX, Flrig, OmniRig or the radio's own software, then test again.", Port));
                 return false;
             case PortOpenResult.Missing:
-                Check(false, $"{Port} is not on this computer now. Check the radio's USB cable and that it is switched on, then choose the port again.");
+                Check(false, Loc.F("{0} is not on this computer now. Check the radio's USB cable and that it is switched on, then choose the port again.", Port));
                 return false;
             default:
-                Check(false, $"{Port} could not be opened: {detail}");
+                Check(false, Loc.F("{0} could not be opened: {1}", Port, detail));
                 return false;
         }
     }
@@ -893,25 +894,25 @@ public sealed partial class SetupViewModel : ObservableObject
         switch (result)
         {
             case PortOpenResult.Opened:
-                Check(true, $"The PTT port {port} opens.");
+                Check(true, Loc.F("The PTT port {0} opens.", port));
                 return true;
             case PortOpenResult.InUse:
-                Check(false, $"The PTT port {port} is in use by another program. Close it, then test again.");
+                Check(false, Loc.F("The PTT port {0} is in use by another program. Close it, then test again.", port));
                 return false;
             case PortOpenResult.Missing:
-                Check(false, $"The PTT port {port} is not on this computer now. Check the interface's USB cable, then choose the port again.");
+                Check(false, Loc.F("The PTT port {0} is not on this computer now. Check the interface's USB cable, then choose the port again.", port));
                 return false;
             default:
-                Check(false, $"The PTT port {port} could not be opened: {detail}");
+                Check(false, Loc.F("The PTT port {0} could not be opened: {1}", port, detail));
                 return false;
         }
     }
 
-    private const string HamlibMissing =
-        "Hamlib (rigctl and rigctld), which Costas uses to talk to the radio, was not found. Reinstall Costas, or set the Hamlib folder in Settings › Advanced.";
+    private static string HamlibMissing =>
+        Loc.T("Hamlib (rigctl and rigctld), which Costas uses to talk to the radio, was not found. Reinstall Costas, or set the Hamlib folder in Settings › Advanced.");
 
-    private const string NoAnswerAdvice =
-        "Check that the radio is on, the model is right, and the radio's CAT (CI-V) baud rate matches. On Icom radios also check the CI-V address and that CI-V USB Echo Back is off.";
+    private static string NoAnswerAdvice =>
+        Loc.T("Check that the radio is on, the model is right, and the radio's CAT (CI-V) baud rate matches. On Icom radios also check the CI-V address and that CI-V USB Echo Back is off.");
 
     private void Check(bool? ok, string text) => RadioChecks.Add(new CheckLine(ok, text));
 
@@ -939,23 +940,23 @@ public sealed partial class SetupViewModel : ObservableObject
             if (why is not null)
             {
                 Track("setup_tone", "result", "refused");
-                Message = "No tone was sent. " + why;
+                Message = Loc.T("No tone was sent. ") + why;
                 return;
             }
-            Message = "Sending a 2-second tone at 1500 Hz…";
+            Message = Loc.T("Sending a 2-second tone at 1500 Hz…");
             await Task.Delay(500);
             var ptt = await _host.Rig.ReadPttAsync(CancellationToken.None);
             Track("setup_tone", new Dictionary<string, object> { ["result"] = "sent", ["ptt"] = ptt switch { true => "on", false => "off", null => "unknown" } });
             var keyed = ptt switch
             {
-                true => "The radio reported transmit during the tone.",
-                false => "PTT was sent, but the radio reported it was not transmitting. Check the PTT method on the Radio step.",
-                null => "The radio cannot report whether it transmitted; watch its TX light.",
+                true => Loc.T("The radio reported transmit during the tone."),
+                false => Loc.T("PTT was sent, but the radio reported it was not transmitting. Check the PTT method on the Radio step."),
+                null => Loc.T("The radio cannot report whether it transmitted; watch its TX light."),
             };
             var meters = await _host.TxMeters.Idle;
             Message = meters is null
-                ? keyed + " Did the radio transmit?"
-                : $"{keyed} Meters during the tone: {TxMeterText.Summary(meters)}. " + (meters.Warning ?? "Within limits. Did the radio transmit?");
+                ? keyed + Loc.T(" Did the radio transmit?")
+                : Loc.F("{0} Meters during the tone: {1}. ", keyed, TxMeterText.Summary(meters)) + (meters.Warning ?? Loc.T("Within limits. Did the radio transmit?"));
         }
         finally
         {
@@ -996,10 +997,10 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         var radio = _host.Session.Snapshot.Services[Engine.ServiceNames.Radio];
         TestRadio = radio.Health == Core.Services.ServiceHealth.Down
-            ? $"No radio is open, so the test cannot key it: {radio.Message}"
-            : AudioOnly ? "Audio only: the radio keys on the tone by VOX."
+            ? Loc.F("No radio is open, so the test cannot key it: {0}", radio.Message)
+            : AudioOnly ? Loc.T("Audio only: the radio keys on the tone by VOX.")
             : IsNetwork ? $"The tone keys the radio through {ServerName} at {NetworkAddress.Trim()} ({PttChoice?.Label ?? Ptt})."
-            : UsesPttLine && !string.IsNullOrEmpty(PttPort) ? $"The tone keys the radio with the {Ptt.ToUpperInvariant()} line on {PttPort}; CAT is on {Port}."
+            : UsesPttLine && !string.IsNullOrEmpty(PttPort) ? Loc.F("The tone keys the radio with the {0} line on {1}; CAT is on {2}.", Ptt.ToUpperInvariant(), PttPort, Port)
             : $"The tone keys the radio on {Port} ({PttChoice?.Label ?? Ptt}).";
     }
 
@@ -1009,11 +1010,11 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(LogbookKey))
         {
-            Message = "Enter the logbook API key from your QRZ logbook settings.";
+            Message = Loc.T("Enter the logbook API key from your QRZ logbook settings.");
             return;
         }
         var (ok, msg) = await _host.Qrz.TestKeyAsync(LogbookKey.Trim(), CancellationToken.None);
-        Message = ok ? "Key works. " + msg : msg;
+        Message = ok ? Loc.T("Key works. ") + msg : msg;
     }
 
     /// <summary>Tests the QRZ username and password used for callsign lookups.</summary>
@@ -1022,7 +1023,7 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(QrzUser) || string.IsNullOrEmpty(QrzPassword))
         {
-            Message = "Enter your QRZ username and password first.";
+            Message = Loc.T("Enter your QRZ username and password first.");
             return;
         }
         var (_, msg) = await _host.Qrz.TestLookupAsync(QrzUser.Trim(), QrzPassword, CancellationToken.None);
@@ -1042,12 +1043,12 @@ public sealed partial class SetupViewModel : ObservableObject
             case 0:
                 if (!Ft8Client.Core.Messages.Callsign.IsValid(Callsign.Trim().ToUpperInvariant()))
                 {
-                    why = "Enter a valid callsign.";
+                    why = Loc.T("Enter a valid callsign.");
                     return false;
                 }
                 if (!Ft8Client.Core.Messages.Grid.IsGrid4Or6(Grid.Trim()))
                 {
-                    why = "Enter your grid as 4 or 6 characters, for example DN40.";
+                    why = Loc.T("Enter your grid as 4 or 6 characters, for example DN40.");
                     return false;
                 }
                 return true;
@@ -1092,8 +1093,8 @@ public sealed partial class SetupViewModel : ObservableObject
         }
         if (!string.IsNullOrWhiteSpace(LogbookKey))
         {
-            Message = "First sync with QRZ…";
-            _host.Qrz.SyncProgress += n => MainViewModel.Dispatch(() => SyncProgress = $"{n} contacts fetched");
+            Message = Loc.T("First sync with QRZ…");
+            _host.Qrz.SyncProgress += n => MainViewModel.Dispatch(() => SyncProgress = Loc.F("{0} contacts fetched", n));
             Message = await _host.Qrz.SyncNowAsync(CancellationToken.None);
         }
         _finished = true;
@@ -1124,12 +1125,12 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         if (Output is null)
         {
-            OutputResult = "Choose an output first.";
+            OutputResult = Loc.T("Choose an output first.");
             return;
         }
         if (_host.AudioBackend is NullAudioBackend)
         {
-            OutputResult = "There is no audio hardware in simulation.";
+            OutputResult = Loc.T("There is no audio hardware in simulation.");
             return;
         }
         OutputResult = "Checking…";
@@ -1141,13 +1142,13 @@ public sealed partial class SetupViewModel : ObservableObject
             output.Play(new float[output.SampleRate]);
             var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(3);
             while (output.IsPlaying && fault is null && DateTime.UtcNow < deadline) await Task.Delay(50);
-            OutputResult = fault is not null ? $"✗ The output stopped: {fault}"
-                : output.IsPlaying ? "✗ The output device opened but did not play. Another program may be using it exclusively."
-                : "✓ The output device opens and plays. The transmit test checks that the audio reaches the radio.";
+            OutputResult = fault is not null ? Loc.F("✗ The output stopped: {0}", fault)
+                : output.IsPlaying ? Loc.T("✗ The output device opened but did not play. Another program may be using it exclusively.")
+                : Loc.T("✓ The output device opens and plays. The transmit test checks that the audio reaches the radio.");
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException)
         {
-            OutputResult = $"✗ The output device could not be opened: {ex.Message}";
+            OutputResult = Loc.F("✗ The output device could not be opened: {0}", ex.Message);
         }
     }
 
@@ -1168,7 +1169,7 @@ public sealed partial class SetupViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException)
         {
-            LevelText = $"The input device could not be opened: {ex.Message}";
+            LevelText = Loc.F("The input device could not be opened: {0}", ex.Message);
         }
     }
 
@@ -1187,13 +1188,13 @@ public sealed partial class SetupViewModel : ObservableObject
         LevelText = r.State switch
         {
             InputLevelState.Waiting => "Listening…",
-            InputLevelState.NoAudio => "No audio is arriving from this device. It may be unplugged, or another program may be using it exclusively."
+            InputLevelState.NoAudio => Loc.T("No audio is arriving from this device. It may be unplugged, or another program may be using it exclusively.")
                                        + (r.StoppedReason is null ? string.Empty : $" ({r.StoppedReason})"),
-            InputLevelState.Silence => "The device sends only silence. Check that this is the radio's USB audio device and that the radio's USB audio output is turned up.",
-            InputLevelState.TooQuiet => $"Too quiet ({r.RmsDbfs:0} dBFS). Turn up the radio's USB audio output level or the computer's recording level.",
-            InputLevelState.TooLoud => $"Too loud ({r.RmsDbfs:0} dBFS). Turn down the radio's USB audio output level or the computer's recording level.",
-            InputLevelState.Clipping => "Clipping: the audio is being cut off. Turn down the radio's USB audio output level or the computer's recording level.",
-            _ => $"Good level ({r.RmsDbfs:0} dBFS)." + (r.Passed ? " The input passes." : " Hold it there for 5 seconds."),
+            InputLevelState.Silence => Loc.T("The device sends only silence. Check that this is the radio's USB audio device and that the radio's USB audio output is turned up."),
+            InputLevelState.TooQuiet => Loc.F("Too quiet ({0:0} dBFS). Turn up the radio's USB audio output level or the computer's recording level.", r.RmsDbfs),
+            InputLevelState.TooLoud => Loc.F("Too loud ({0:0} dBFS). Turn down the radio's USB audio output level or the computer's recording level.", r.RmsDbfs),
+            InputLevelState.Clipping => Loc.T("Clipping: the audio is being cut off. Turn down the radio's USB audio output level or the computer's recording level."),
+            _ => Loc.F("Good level ({0:0} dBFS).", r.RmsDbfs) + (r.Passed ? Loc.T(" The input passes.") : Loc.T(" Hold it there for 5 seconds.")),
         };
     }
 
@@ -1217,20 +1218,20 @@ public sealed partial class SetupViewModel : ObservableObject
         ClockResult = "Measuring…";
         var r = await new Integrations.Time.SntpClient().MeasureAsync(CancellationToken.None);
         ClockResult = r is null
-            ? "No time server answered (offline is fine; the decodes will estimate the offset)."
+            ? Loc.T("No time server answered (offline is fine; the decodes will estimate the offset).")
             : Math.Abs(r.Offset.TotalSeconds) < 0.5
-                ? $"Your clock is {Math.Abs(r.Offset.TotalSeconds):0.00} s off. That is fine."
+                ? Loc.F("Your clock is {0:0.00} s off. That is fine.", Math.Abs(r.Offset.TotalSeconds))
                 : _host.Settings.Current.Operating.CorrectClock && r.Offset.Duration() <= Core.Time.ClockCorrection.MaxCorrection
-                    ? $"Your clock is {Math.Abs(r.Offset.TotalSeconds):0.00} s off. Costas corrects for it from internet time, so you can carry on. Syncing it in {ClockSettingsName} is still better."
-                    : $"Your clock is {Math.Abs(r.Offset.TotalSeconds):0.00} s off. Sync it in {ClockSettingsName} ({ClockSettingsHow}).";
+                    ? Loc.F("Your clock is {0:0.00} s off. Costas corrects for it from internet time, so you can carry on. Syncing it in {1} is still better.", Math.Abs(r.Offset.TotalSeconds), ClockSettingsName)
+                    : Loc.F("Your clock is {0:0.00} s off. Sync it in {1} ({2}).", Math.Abs(r.Offset.TotalSeconds), ClockSettingsName, ClockSettingsHow);
     }
 
     // Where the operator syncs the computer's clock: the Windows page, or on Linux the network time switch.
-    private static string ClockSettingsName => OperatingSystem.IsWindows() ? "Windows time settings" : "your desktop's date and time settings";
+    private static string ClockSettingsName => OperatingSystem.IsWindows() ? Loc.T("Windows time settings") : Loc.T("your desktop's date and time settings");
 
     private static string ClockSettingsHow => OperatingSystem.IsWindows()
-        ? "Settings › Time & language › Date & time › Sync now"
-        : "turn on network time, or run timedatectl set-ntp true";
+        ? Loc.T("Settings › Time & language › Date & time › Sync now")
+        : Loc.T("turn on network time, or run timedatectl set-ntp true");
 
     private async Task LoadModelsAsync(int? current)
     {
@@ -1246,12 +1247,12 @@ public sealed partial class SetupViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is RigException or System.ComponentModel.Win32Exception or IOException)
         {
-            MainViewModel.Dispatch(() => ModelListProblem = $"The radio list could not be read from Hamlib ({rigctl}): {ex.Message}");
+            MainViewModel.Dispatch(() => ModelListProblem = Loc.F("The radio list could not be read from Hamlib ({0}): {1}", rigctl, ex.Message));
             return;
         }
         if (_allModels.All(m => HamlibModel.IsDxLabCommander(m.Number)))
         {
-            MainViewModel.Dispatch(() => ModelListProblem = $"Hamlib ({rigctl}) listed no radios. Reinstall Costas, or set the Hamlib folder in Settings › Advanced.");
+            MainViewModel.Dispatch(() => ModelListProblem = Loc.F("Hamlib ({0}) listed no radios. Reinstall Costas, or set the Hamlib folder in Settings › Advanced.", rigctl));
             return;
         }
         MainViewModel.Dispatch(() =>

@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 using Ft8Client.App.Services;
 using Ft8Client.Core;
 using Ft8Client.Integrations.Updates;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -78,7 +79,7 @@ public sealed partial class UpdateBarViewModel : ObservableObject
     /// <summary>The old copy notice: where it is, and that its shortcuts reinstall Costas the slow way.</summary>
     internal static string OldCopyMessage(OldClassicInstall old) =>
         $"An old copy of Costas{(old.Version.Length > 0 ? $" ({old.Version})" : string.Empty)} is still installed in {old.Folder}. "
-        + "Its shortcuts open that old version, which reinstalls Costas in full each time, without the update screen.";
+        + Loc.T("Its shortcuts open that old version, which reinstalls Costas in full each time, without the update screen.");
 
     private void Refresh()
     {
@@ -94,9 +95,9 @@ public sealed partial class UpdateBarViewModel : ObservableObject
 
     /// <summary>The bar's sentence: a release, a development build, or the way back to the latest release.</summary>
     internal static string BarText(ReleaseInfo r, string running, string size) =>
-        r.IsDowngrade ? $"Development builds are off: go back to release {r.Version} (you have development build {running}; {size} download)."
-        : r.IsDevelopment ? $"Development build {r.Version} is available (you have {running}; {size} download)."
-        : $"{AppInfo.ProductName} {r.Version} is available (you have {running}; {size} download).";
+        r.IsDowngrade ? Loc.F("Development builds are off: go back to release {0} (you have development build {1}; {2} download).", r.Version, running, size)
+        : r.IsDevelopment ? Loc.F("Development build {0} is available (you have {1}; {2} download).", r.Version, running, size)
+        : Loc.F("{0} {1} is available (you have {2}; {3} download).", AppInfo.ProductName, r.Version, running, size);
 
     /// <summary>"2.4 MB" or "95 MB": a delta update is a few MB, a full one about a hundred.</summary>
     internal static string DownloadSize(long bytes) =>
@@ -118,24 +119,24 @@ public sealed partial class UpdateBarViewModel : ObservableObject
             if (_updates.Available is { PageUrl: { Length: > 0 } page }) Browser.Open(page);
             Track("update_started", "page");
             Detail = AppContext.BaseDirectory.StartsWith("/opt/costas", StringComparison.Ordinal)
-                ? "Download the .deb from the release page and open it; it installs over this version and keeps your log and settings. The AppImage updates itself."
-                : "Download the Linux build from the release page and unpack it; it makes a new folder, so run Costas from there. The AppImage updates itself.";
+                ? Loc.T("Download the .deb from the release page and open it; it installs over this version and keeps your log and settings. The AppImage updates itself.")
+                : Loc.T("Download the Linux build from the release page and unpack it; it makes a new folder, so run Costas from there. The AppImage updates itself.");
             return;
         }
         if (_busyOnAir())
         {
-            Detail = "Finish the contact (or halt) first; Costas closes to update.";
+            Detail = Loc.T("Finish the contact (or halt) first; Costas closes to update.");
             return;
         }
         Busy = true;
         var stage = "download";
         try
         {
-            var progress = new Progress<double>(p => Detail = $"Downloading… {p:P0}");
+            var progress = new Progress<double>(p => Detail = Loc.F("Downloading… {0:P0}", p));
             var path = await _updates.DownloadAsync(progress, CancellationToken.None);
             if (_busyOnAir())
             {
-                Detail = "Downloaded. Finish the contact, then press Update again.";
+                Detail = Loc.T("Downloaded. Finish the contact, then press Update again.");
                 return;
             }
             Detail = "Updating; Costas will reopen when the update has installed…";
@@ -160,7 +161,7 @@ public sealed partial class UpdateBarViewModel : ObservableObject
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException
                                        or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            Detail = $"Update failed: {ex.Message}";
+            Detail = Loc.F("Update failed: {0}", ex.Message);
             _track?.Invoke("update_failed", new Dictionary<string, object> { ["stage"] = stage, ["install"] = _updates.InstallKind, ["channel"] = _updates.ChannelName });
         }
         finally
@@ -193,7 +194,7 @@ public sealed partial class UpdateBarViewModel : ObservableObject
     {
         if (OldCopyBusy) return;
         OldCopyBusy = true;
-        OldCopyDetail = "Removing; Windows asks for an administrator's OK…";
+        OldCopyDetail = Loc.T("Removing; Windows asks for an administrator's OK…");
         try
         {
             OldCopyDetail = await _updates.RemoveOldCopyAsync() ?? string.Empty;

@@ -10,6 +10,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -107,7 +108,7 @@ public sealed class NeighbourHistoryChart : Control
             if (v[i] is { } db)
                 ctx.DrawEllipse(db <= -Core.Neighbours.NeighbourText.LevelDb ? caution : accent, null, new Point(X(i), Y(db)), 2.5, 2.5);
 
-        if (MarkIndex < 0 || MarkIndex > v.Count / 4) Label(ctx, $"{v.Count} days ago", new Point(labelW, plotH + 1), text, false);
+        if (MarkIndex < 0 || MarkIndex > v.Count / 4) Label(ctx, Loc.F("{0} days ago", v.Count), new Point(labelW, plotH + 1), text, false);
         if (MarkIndex < 0 || MarkIndex < v.Count * 3 / 4) Label(ctx, "today", new Point(labelW + plotW, plotH + 1), text, null);
     }
 

@@ -8,6 +8,7 @@
 
 using Ft8Client.Core;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -50,6 +51,6 @@ public sealed class WatchRowViewModel(RankedStation r, DateTime nowUtc, Distance
 
     /// <summary>The mark's tooltip.</summary>
     public string CallWhenFreeTip => CallWhenFree
-        ? $"Costas calls {Call} in your next slot once it signs off or calls CQ, unless you are in a contact. Click to cancel."
-        : $"Call {Call} in your next slot once its current contact is over.";
+        ? Loc.F("Costas calls {0} in your next slot once it signs off or calls CQ, unless you are in a contact. Click to cancel.", Call)
+        : Loc.F("Call {0} in your next slot once its current contact is over.", Call);
 }

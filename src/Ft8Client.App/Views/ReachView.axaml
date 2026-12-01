@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ft8Client.App.ViewModels"
              xmlns:v="using:Ft8Client.App.Views"
@@ -18,11 +19,11 @@
     <Border Grid.Row="0" Classes="card" Padding="14,12" Margin="0,0,0,12">
       <Grid RowDefinitions="Auto,Auto,*" ColumnDefinitions="*,380">
         <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
-          <CheckBox x:Name="WorldView" Content="World" ToolTip.Tip="Show a globe you can drag to any part of the world" />
-          <TextBlock Text="Band" VerticalAlignment="Center" />
+          <CheckBox x:Name="WorldView" Content="{l:Tr 'World'}" ToolTip.Tip="{l:Tr 'Show a globe you can drag to any part of the world'}" />
+          <TextBlock Text="{l:Tr 'Band'}" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding Bands}" SelectedItem="{Binding Band}" MinWidth="80" />
-          <TextBlock Text="Window" VerticalAlignment="Center" Margin="8,0,0,0" />
-          <ComboBox ItemsSource="{Binding Windows}" SelectedItem="{Binding Window}" MinWidth="110" />
+          <TextBlock Text="{l:Tr 'Window'}" VerticalAlignment="Center" Margin="8,0,0,0" />
+          <ComboBox Classes="tr" ItemsSource="{Binding Windows}" SelectedItem="{Binding Window}" MinWidth="110" />
         </StackPanel>
         <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Headline}" FontSize="15" TextWrapping="Wrap" Margin="0,8" />
         <Panel Grid.Row="2" Grid.Column="0" Margin="0,0,16,0">
@@ -30,31 +31,31 @@
           <v:ReachPlot x:Name="Plot" Points="{Binding Points}" Centre="{Binding Centre}" Units="{Binding Units}" />
           <StackPanel x:Name="ZoomControls" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="4">
             <Button x:Name="ZoomIn" Content="+" Width="32" Height="32" Padding="0" HorizontalContentAlignment="Center" FontSize="16"
-                    ToolTip.Tip="Zoom in" AutomationProperties.Name="Zoom in" />
+                    ToolTip.Tip="{l:Tr 'Zoom in'}" AutomationProperties.Name="{l:Tr 'Zoom in'}" />
             <Button x:Name="ZoomOut" Content="−" Width="32" Height="32" Padding="0" HorizontalContentAlignment="Center" FontSize="16"
-                    ToolTip.Tip="Zoom out" AutomationProperties.Name="Zoom out" />
+                    ToolTip.Tip="{l:Tr 'Zoom out'}" AutomationProperties.Name="{l:Tr 'Zoom out'}" />
             <Button x:Name="ZoomReset" Content="⤢" Width="32" Height="32" Padding="0" HorizontalContentAlignment="Center"
-                    ToolTip.Tip="Show the whole map" AutomationProperties.Name="Show the whole map" />
+                    ToolTip.Tip="{l:Tr 'Show the whole map'}" AutomationProperties.Name="{l:Tr 'Show the whole map'}" />
             <TextBlock x:Name="ZoomText" Classes="secondary" FontSize="12" HorizontalAlignment="Center" />
           </StackPanel>
         </Panel>
         <!-- The right column used to be one long scroll whose lower sections were easy to miss; each is now a tab
              (owner request 2026-11-01), so every section is named on screen. Map tips stay underneath. -->
         <Grid Grid.Row="2" Grid.Column="1" RowDefinitions="*,Auto">
-          <TabControl Classes="reach" Padding="0,8,0,0" AutomationProperties.Name="Reach details">
-            <TabItem Header="Activity" ToolTip.Tip="Band activity near you: which bands are open from your area right now">
+          <TabControl Classes="reach" Padding="0,8,0,0" AutomationProperties.Name="{l:Tr 'Reach details'}">
+            <TabItem Header="{l:Tr 'Activity'}" ToolTip.Tip="{l:Tr 'Band activity near you: which bands are open from your area right now'}">
               <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="6" Margin="0,0,10,0">
-                  <TextBlock Text="Band activity near you" Classes="title" />
-                  <TextBlock Text="Spots of stations near you, last 15 minutes, by the continent that heard them. Hover over a row for details."
+                  <TextBlock Text="{l:Tr 'Band activity near you'}" Classes="title" />
+                  <TextBlock Text="{l:Tr 'Spots of stations near you, last 15 minutes, by the continent that heard them. Hover over a row for details.'}"
                              Classes="secondary" FontSize="12" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding BandActivityStatus}" Classes="secondary" TextWrapping="Wrap"
                              IsVisible="{Binding BandActivityStatus, Converter={x:Static v:Converters.NotEmpty}}" />
                   <!-- One compact row per band with spots: a continent heat map, the total and the countries I still need there.
                        Bands with no spots fold into a single line underneath. -->
-                  <StackPanel Spacing="2" IsVisible="{Binding HasBandActivityRows}" AutomationProperties.Name="Band activity near you">
+                  <StackPanel Spacing="2" IsVisible="{Binding HasBandActivityRows}" AutomationProperties.Name="{l:Tr 'Band activity near you'}">
                     <Grid ColumnDefinitions="46,190,50,*" Margin="0,4,0,0">
-                      <TextBlock Text="Band" Classes="secondary" FontSize="11" />
+                      <TextBlock Text="{l:Tr 'Band'}" Classes="secondary" FontSize="11" />
                       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
                         <TextBlock Text="NA" Width="29" TextAlignment="Center" Classes="secondary" FontSize="11" />
                         <TextBlock Text="SA" Width="29" TextAlignment="Center" Classes="secondary" FontSize="11" />
@@ -63,8 +64,8 @@
                         <TextBlock Text="AS" Width="29" TextAlignment="Center" Classes="secondary" FontSize="11" />
                         <TextBlock Text="OC" Width="29" TextAlignment="Center" Classes="secondary" FontSize="11" />
                       </StackPanel>
-                      <TextBlock Grid.Column="2" Text="Spots" Classes="secondary" FontSize="11" TextAlignment="Right" Margin="0,0,8,0" />
-                      <TextBlock Grid.Column="3" Text="You need" Classes="secondary" FontSize="11" />
+                      <TextBlock Grid.Column="2" Text="{l:Tr 'Spots'}" Classes="secondary" FontSize="11" TextAlignment="Right" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="3" Text="{l:Tr 'You need'}" Classes="secondary" FontSize="11" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding BandActivity}">
                       <ItemsControl.ItemTemplate>
@@ -75,7 +76,7 @@
                             <Grid ColumnDefinitions="46,190,50,*" MinHeight="24">
                               <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="2,0,0,0" />
                               <ItemsControl Grid.Column="1" ItemsSource="{Binding Continents}" VerticalAlignment="Center" IsVisible="{Binding !NotFollowed}"
-                                            AutomationProperties.Name="Heard in">
+                                            AutomationProperties.Name="{l:Tr 'Heard in'}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                   <DataTemplate x:DataType="vm:ContinentChip">
@@ -105,16 +106,16 @@
                 </StackPanel>
               </ScrollViewer>
             </TabItem>
-            <TabItem Header="Countries" ToolTip.Tip="Countries that heard you, for the selected band and window">
+            <TabItem Header="{l:Tr 'Countries'}" ToolTip.Tip="{l:Tr 'Countries that heard you, for the selected band and window'}">
               <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="6" Margin="0,0,10,0">
                   <TextBlock Text="{Binding ByCountryTitle}" Classes="title" />
-                  <TextBlock Text="No reports yet. Reports appear a few minutes after you transmit." Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding Empty}" />
+                  <TextBlock Text="{l:Tr 'No reports yet. Reports appear a few minutes after you transmit.'}" Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding Empty}" />
                   <Grid ColumnDefinitions="*,70,60,100" IsVisible="{Binding !Empty}">
-                    <TextBlock Text="Country" Classes="secondary" /><TextBlock Grid.Column="1" Text="Stations" Classes="secondary" />
-                    <TextBlock Grid.Column="2" Text="Best" Classes="secondary" /><TextBlock Grid.Column="3" Text="Farthest" Classes="secondary" />
+                    <TextBlock Text="{l:Tr 'Country'}" Classes="secondary" /><TextBlock Grid.Column="1" Text="{l:Tr 'Stations'}" Classes="secondary" />
+                    <TextBlock Grid.Column="2" Text="{l:Tr 'Best'}" Classes="secondary" /><TextBlock Grid.Column="3" Text="{l:Tr 'Farthest'}" Classes="secondary" />
                   </Grid>
-                  <ItemsControl ItemsSource="{Binding ByCountry}" AutomationProperties.Name="Countries that heard you">
+                  <ItemsControl ItemsSource="{Binding ByCountry}" AutomationProperties.Name="{l:Tr 'Countries that heard you'}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:CountryReachRowViewModel">
                         <Grid ColumnDefinitions="*,70,60,100" MinHeight="28" Background="Transparent" ToolTip.Tip="{Binding Tip}">
@@ -129,13 +130,13 @@
                 </StackPanel>
               </ScrollViewer>
             </TabItem>
-            <TabItem Header="Bands" ToolTip.Tip="Stations that heard you on each band, last 24 hours">
+            <TabItem Header="{l:Tr 'Bands'}" ToolTip.Tip="{l:Tr 'Stations that heard you on each band, last 24 hours'}">
               <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="6" Margin="0,0,10,0">
-                  <TextBlock Text="By band, last 24 hours" Classes="title" />
+                  <TextBlock Text="{l:Tr 'By band, last 24 hours'}" Classes="title" />
                   <Grid ColumnDefinitions="70,90,110,*">
-                    <TextBlock Text="Band" Classes="secondary" /><TextBlock Grid.Column="1" Text="Stations" Classes="secondary" />
-                    <TextBlock Grid.Column="2" Text="Farthest" Classes="secondary" /><TextBlock Grid.Column="3" Text="Median report" Classes="secondary" />
+                    <TextBlock Text="{l:Tr 'Band'}" Classes="secondary" /><TextBlock Grid.Column="1" Text="{l:Tr 'Stations'}" Classes="secondary" />
+                    <TextBlock Grid.Column="2" Text="{l:Tr 'Farthest'}" Classes="secondary" /><TextBlock Grid.Column="3" Text="{l:Tr 'Median report'}" Classes="secondary" />
                   </Grid>
                   <ItemsControl ItemsSource="{Binding ByBand}">
                     <ItemsControl.ItemTemplate>
@@ -154,17 +155,17 @@
                 </StackPanel>
               </ScrollViewer>
             </TabItem>
-            <TabItem Header="Nearby" ToolTip.Tip="How your signal compares with stations near you">
+            <TabItem Header="{l:Tr 'Nearby'}" ToolTip.Tip="{l:Tr 'How your signal compares with stations near you'}">
               <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="6" Margin="0,0,10,0">
-                  <TextBlock Text="Compared with stations near you" Classes="title" />
+                  <TextBlock Text="{l:Tr 'Compared with stations near you'}" Classes="title" />
                   <TextBlock Text="{Binding NeighbourHeadline}" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding NeighbourBasis}" Classes="secondary" FontSize="12" TextWrapping="Wrap"
                              IsVisible="{Binding NeighbourBasis, Converter={x:Static v:Converters.NotEmpty}}" />
                   <Grid ColumnDefinitions="110,50,50,70,*" IsVisible="{Binding HasNeighbourRows}">
-                    <TextBlock Text="Toward" Classes="secondary" /><TextBlock Grid.Column="1" Text="You" Classes="secondary" />
-                    <TextBlock Grid.Column="2" Text="Them" Classes="secondary" /><TextBlock Grid.Column="3" Text="Receivers" Classes="secondary" />
-                    <TextBlock Grid.Column="4" Text="Difference" Classes="secondary" />
+                    <TextBlock Text="{l:Tr 'Toward'}" Classes="secondary" /><TextBlock Grid.Column="1" Text="{l:Tr 'You'}" Classes="secondary" />
+                    <TextBlock Grid.Column="2" Text="{l:Tr 'Them'}" Classes="secondary" /><TextBlock Grid.Column="3" Text="{l:Tr 'Receivers'}" Classes="secondary" />
+                    <TextBlock Grid.Column="4" Text="{l:Tr 'Difference'}" Classes="secondary" />
                   </Grid>
                   <ItemsControl ItemsSource="{Binding NeighbourRows}">
                     <ItemsControl.ItemTemplate>
@@ -183,10 +184,10 @@
                 </StackPanel>
               </ScrollViewer>
             </TabItem>
-            <TabItem Header="Changes" ToolTip.Tip="Did a change to your antenna or station help?">
+            <TabItem Header="{l:Tr 'Changes'}" ToolTip.Tip="{l:Tr 'Did a change to your antenna or station help?'}">
               <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="6" Margin="0,0,10,0">
-                  <TextBlock Text="Did a change help?" Classes="title" />
+                  <TextBlock Text="{l:Tr 'Did a change help?'}" Classes="title" />
                   <TextBlock Text="{Binding HistoryNote}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
                   <ItemsControl ItemsSource="{Binding HistoryRows}" IsVisible="{Binding HasHistory}">
                     <ItemsControl.ItemTemplate>
@@ -202,19 +203,19 @@
                   <TextBlock Text="{Binding MarkText}" Classes="secondary" FontSize="12" TextWrapping="Wrap"
                              IsVisible="{Binding MarkText, Converter={x:Static v:Converters.NotEmpty}}" />
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                    <TextBox Text="{Binding ChangeNote}" PlaceholderText="What changed? (optional)" MaxLength="60"
-                             IsVisible="{Binding !MarkedToday}" AutomationProperties.Name="What changed" />
+                    <TextBox Text="{Binding ChangeNote}" PlaceholderText="{l:Tr 'What changed? (optional)'}" MaxLength="60"
+                             IsVisible="{Binding !MarkedToday}" AutomationProperties.Name="{l:Tr 'What changed'}" />
                     <Button Grid.Column="1" Content="{Binding MarkButtonText}" Command="{Binding ToggleMarkCommand}"
-                            ToolTip.Tip="Mark today as the day you changed your antenna or station. The lines above then compare before and after." />
+                            ToolTip.Tip="{l:Tr 'Mark today as the day you changed your antenna or station. The lines above then compare before and after.'}" />
                   </Grid>
                 </StackPanel>
               </ScrollViewer>
             </TabItem>
           </TabControl>
           <StackPanel Grid.Row="1" Margin="0,8,0,0">
-            <TextBlock x:Name="MapHelp" FontSize="12" Text="You are at the centre, north is up. Bigger, darker dots are stronger reports. Hover over a dot for its call."
+            <TextBlock x:Name="MapHelp" FontSize="12" Text="{l:Tr 'You are at the centre, north is up. Bigger, darker dots are stronger reports. Hover over a dot for its call.'}"
                        Classes="secondary" TextWrapping="Wrap" />
-            <TextBlock x:Name="ZoomHelp" FontSize="12" Text="Scroll or use + and − to zoom, drag to move around, double-click to see the whole map."
+            <TextBlock x:Name="ZoomHelp" FontSize="12" Text="{l:Tr 'Scroll or use + and − to zoom, drag to move around, double-click to see the whole map.'}"
                        Classes="secondary" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>
@@ -222,16 +223,16 @@
     </Border>
     <Border Grid.Row="1" Classes="card" Padding="14,12">
       <Grid RowDefinitions="Auto,Auto,*">
-        <TextBlock Text="Who heard you" Classes="title" Margin="0,0,0,6" />
+        <TextBlock Text="{l:Tr 'Who heard you'}" Classes="title" Margin="0,0,0,6" />
         <Grid Grid.Row="1" ColumnDefinitions="100,200,90,70,50,80,*" Margin="0,0,16,0">
-          <TextBlock Text="Station" Classes="secondary" /><TextBlock Grid.Column="1" Text="Where" Classes="secondary" />
-          <TextBlock Grid.Column="2" Text="Distance" Classes="secondary" /><TextBlock Grid.Column="3" Text="Bearing" Classes="secondary" />
-          <TextBlock Grid.Column="4" Text="dB" Classes="secondary" /><TextBlock Grid.Column="5" Text="Age" Classes="secondary" />
-          <TextBlock Grid.Column="6" Text="In your log" Classes="secondary" />
+          <TextBlock Text="{l:Tr 'Station'}" Classes="secondary" /><TextBlock Grid.Column="1" Text="{l:Tr 'Where'}" Classes="secondary" />
+          <TextBlock Grid.Column="2" Text="{l:Tr 'Distance'}" Classes="secondary" /><TextBlock Grid.Column="3" Text="{l:Tr 'Bearing'}" Classes="secondary" />
+          <TextBlock Grid.Column="4" Text="dB" Classes="secondary" /><TextBlock Grid.Column="5" Text="{l:Tr 'Age'}" Classes="secondary" />
+          <TextBlock Grid.Column="6" Text="{l:Tr 'In your log'}" Classes="secondary" />
         </Grid>
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="0,0,16,0">
-            <TextBlock Text="No reports yet. Reports appear a few minutes after you transmit." Classes="secondary" IsVisible="{Binding Empty}" Margin="0,8" />
+            <TextBlock Text="{l:Tr 'No reports yet. Reports appear a few minutes after you transmit.'}" Classes="secondary" IsVisible="{Binding Empty}" Margin="0,8" />
             <ItemsControl ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ReachRowViewModel">

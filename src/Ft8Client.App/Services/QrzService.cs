@@ -16,6 +16,7 @@ using Ft8Client.Data.Settings;
 using Ft8Client.Integrations.Net;
 using Ft8Client.Integrations.Qrz;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -98,9 +99,9 @@ public sealed class QrzService : IDisposable
     /// <summary>Starts the background loops.</summary>
     public void Start()
     {
-        _ = Task.Run(() => LoopSupervisor.RunAsync("QRZ sync", () => SyncLoopAsync(_cts.Token), _cts.Token));
-        _ = Task.Run(() => LoopSupervisor.RunAsync("QRZ upload", () => UploadLoopAsync(_cts.Token), _cts.Token));
-        _ = Task.Run(() => LoopSupervisor.RunAsync("QRZ lookup", () => LookupLoopAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("QRZ sync"), () => SyncLoopAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("QRZ upload"), () => UploadLoopAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("QRZ lookup"), () => LookupLoopAsync(_cts.Token), _cts.Token));
     }
 
     /// <summary>Tests the logbook key with STATUS.</summary>
@@ -109,7 +110,7 @@ public sealed class QrzService : IDisposable
         try
         {
             var s = await new QrzLogbookClient(Client()).StatusAsync(key, ct).ConfigureAwait(false);
-            return (true, $"{s.BookName}: {s.Count} contacts, {s.Confirmed} confirmed.");
+            return (true, Loc.F("{0}: {1} contacts, {2} confirmed.", s.BookName, s.Count, s.Confirmed));
         }
         catch (QrzException ex)
         {
@@ -123,12 +124,12 @@ public sealed class QrzService : IDisposable
         try
         {
             var ok = await new QrzXmlClient(Client(), () => (user, password)).TestAsync(ct).ConfigureAwait(false);
-            if (!ok) return (false, "QRZ refused the username or password.");
+            if (!ok) return (false, Loc.T("QRZ refused the username or password."));
             lock (_refusedGate)
             {
                 if (_lookupRefused is { } r && r.User == user && r.Password == password) _lookupRefused = null;
             }
-            return (true, "Lookups work.");
+            return (true, Loc.T("Lookups work."));
         }
         catch (QrzException ex)
         {
@@ -142,19 +143,19 @@ public sealed class QrzService : IDisposable
         var key = Key;
         if (key is null || !_settings.Current.Qrz.LogbookEnabled)
         {
-            SetStatus(SyncPart, ServiceStatus.Off("QRZ logbook not set up"));
-            return "QRZ logbook is not set up.";
+            SetStatus(SyncPart, ServiceStatus.Off(Loc.T("QRZ logbook not set up")));
+            return Loc.T("QRZ logbook is not set up.");
         }
-        if (!await _syncLock.WaitAsync(0, ct).ConfigureAwait(false)) return "A sync is already running.";
+        if (!await _syncLock.WaitAsync(0, ct).ConfigureAwait(false)) return Loc.T("A sync is already running.");
         try
         {
             var svc = new QrzSyncService(new QrzLogbookClient(Client()), _qsos, _sync, _countries, _clock);
             var r = await svc.SyncAsync(ProfileId, _settings.Current.Profile.Callsign, key, new Progress<int>(n => SyncProgress?.Invoke(n)), ct)
                 .ConfigureAwait(false);
             LastSyncUtc = _clock.UtcNow;
-            SetStatus(SyncPart, new ServiceStatus(ServiceHealth.Ok, $"Synced {r.Fetched} records", _clock.UtcNow));
+            SetStatus(SyncPart, new ServiceStatus(ServiceHealth.Ok, Loc.F("Synced {0} records", r.Fetched), _clock.UtcNow));
             if (r.Changed) LogChanged?.Invoke();
-            return $"Synced: {r.Fetched} fetched, {r.Inserted} new.";
+            return Loc.F("Synced: {0} fetched, {1} new.", r.Fetched, r.Inserted);
         }
         catch (QrzException ex)
         {
@@ -261,21 +262,21 @@ public sealed class QrzService : IDisposable
             _lookups.Settle(call);
             if (r is not null) _session.SetLookups([r]);
             if (_status.Get(LookupPart) is { Health: not ServiceHealth.Ok })
-                SetStatus(LookupPart, new ServiceStatus(ServiceHealth.Ok, "QRZ lookups working", _clock.UtcNow));
+                SetStatus(LookupPart, new ServiceStatus(ServiceHealth.Ok, Loc.T("QRZ lookups working"), _clock.UtcNow));
         }
         catch (QrzException ex) when (ex.IsAuth)
         {
             var retry = _clock.UtcNow + RefusedLoginPause;
             lock (_refusedGate) _lookupRefused = (user, pass, retry);
             _lookups.Failed(call, retry);
-            SetStatus(LookupPart, new ServiceStatus(ServiceHealth.Down, $"{ex.Message.TrimEnd('.')}. Lookups paused; check the QRZ username and password in Settings.", _clock.UtcNow));
+            SetStatus(LookupPart, new ServiceStatus(ServiceHealth.Down, Loc.F("{0}. Lookups paused; check the QRZ username and password in Settings.", ex.Message.TrimEnd('.')), _clock.UtcNow));
             Log.Warning("QRZ lookup login refused; lookups paused until the credentials change: {Message}", ex.Message);
         }
         catch (QrzException ex)
         {
             // Unreachable or refused: try this call again later, and give QRZ a rest before the next one.
             _lookups.Failed(call, _clock.UtcNow + TimeSpan.FromMinutes(10));
-            SetStatus(LookupPart, new ServiceStatus(ServiceHealth.Degraded, $"{ex.Message.TrimEnd('.')}. Lookups retrying.", _clock.UtcNow));
+            SetStatus(LookupPart, new ServiceStatus(ServiceHealth.Degraded, Loc.F("{0}. Lookups retrying.", ex.Message.TrimEnd('.')), _clock.UtcNow));
             Log.Information("QRZ lookup failed for {Call}: {Message}", call, ex.Message);
             await Delay(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
         }
@@ -301,7 +302,7 @@ public sealed class QrzService : IDisposable
             {
                 // Anything but a QRZ answer (the database busy, a network error): say so and keep the loop alive.
                 Log.Error(ex, "QRZ sync failed");
-                SetStatus(SyncPart, new ServiceStatus(ServiceHealth.Degraded, $"Sync failed: {ex.Message}", _clock.UtcNow));
+                SetStatus(SyncPart, new ServiceStatus(ServiceHealth.Degraded, Loc.F("Sync failed: {0}", ex.Message), _clock.UtcNow));
             }
             try
             {

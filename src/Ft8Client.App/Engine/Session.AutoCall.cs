@@ -10,6 +10,7 @@ using Ft8Client.Core;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Core.Time;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Engine;
 
@@ -74,7 +75,7 @@ public sealed partial class Session
         if (_engine.InContact || _engine.CallingCq || _engine.ExtraPending || _rigTuningUntil > now) return;
         if (_engine.WatchdogExpired(now))
         {
-            StopAutoCall($"Auto-call stopped: no click for {CappedContact().WatchdogMinutes} minutes (Tx watchdog).");
+            StopAutoCall(Loc.F("Auto-call stopped: no click for {0} minutes (Tx watchdog).", CappedContact().WatchdogMinutes));
             return;
         }
         var line = Ranker.Rank(RankInputAt(_tracker.Stations.ToList(), now)).Line;

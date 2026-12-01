@@ -17,6 +17,7 @@ using Ft8Client.Core;
 using Ft8Client.Core.Geo;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -187,7 +188,7 @@ public sealed class StationMap : Control
         _placed.Clear();
         var pts = Reports is { } reports
             ? reports.Where(p => p.Position.HasValue).Select(p => new MapPoint(p.Position!.Value, p.Call,
-                $"{p.Call} · {p.Where} · {p.Snr} dB", TextKind.Accent, 3 + p.Strength, 1, true)).ToList()
+                Loc.F("{0} · {1} · {2} dB", p.Call, p.Where, p.Snr), TextKind.Accent, 3 + p.Strength, 1, true)).ToList()
             : Points ?? [];
         if (World || Centre is null) RenderWorld(ctx, pts);
         else RenderAround(ctx, Centre.Value, pts);

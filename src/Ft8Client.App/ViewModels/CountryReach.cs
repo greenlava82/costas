@@ -11,6 +11,7 @@ using Ft8Client.Core;
 using Ft8Client.Core.Geo;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -35,7 +36,7 @@ public static class CountryReach
     public static string Summary(IReadOnlyList<CountryReachRowViewModel> rows, int max = 6)
     {
         var shown = string.Join(" · ", rows.Take(max).Select(r => $"{r.Country} {r.Stations}".Replace(' ', '\u00A0')));
-        return rows.Count > max ? $"{shown} · +{rows.Count - max} more" : shown;
+        return rows.Count > max ? Loc.F("{0} · +{1} more", shown, rows.Count - max) : shown;
     }
 
     /// <summary>Every country on its own line with its count, best report and farthest station, for a tooltip.</summary>

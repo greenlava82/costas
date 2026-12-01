@@ -11,6 +11,7 @@ using Ft8Client.App.Engine;
 using Ft8Client.Core;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Integrations.Wsjtx;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -39,8 +40,8 @@ public sealed class RawLineViewModel
         var cq = heard.Count(l => l.IsCq);
         if (cq > 0) parts.Add($"{cq} CQ");
         var toMe = heard.Count(l => l.ToMe);
-        if (toMe > 0) parts.Add($"{toMe} to you");
-        if (lines.Any(l => l.Transmitted)) parts.Add("you transmitted");
+        if (toMe > 0) parts.Add(Loc.F("{0} to you", toMe));
+        if (lines.Any(l => l.Transmitted)) parts.Add(Loc.T("you transmitted"));
         if (!keyboard && heard.Count >= 3)
         {
             var dts = heard.Select(l => l.Decode.Dt).Order().ToList();

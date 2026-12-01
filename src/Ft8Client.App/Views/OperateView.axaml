@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ft8Client.App.ViewModels"
              xmlns:v="using:Ft8Client.App.Views"
@@ -150,21 +151,21 @@
     <!-- Contest bar: shown only while a contest is picked, so it is always clear the exchange is not the usual one. -->
     <Border x:Name="ContestBarBorder" DockPanel.Dock="Top" DataContext="{Binding ContestBar}" x:DataType="vm:ContestBarViewModel" IsVisible="{Binding Visible}"
             Margin="0,0,12,12" Padding="14,8" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource CautionBorderBrush}"
-            Background="{DynamicResource CautionBackgroundBrush}" AutomationProperties.Name="Contest">
+            Background="{DynamicResource CautionBackgroundBrush}" AutomationProperties.Name="{l:Tr 'Contest'}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Button Content="Change exchange" Command="{Binding ChangeExchangeCommand}" ToolTip.Tip="Change what you send in this contest" />
-          <Button Content="End contest" Command="{Binding EndCommand}" ToolTip.Tip="Back to normal CQs and reports. Contest contacts stay in your log." />
+          <Button Content="{l:Tr 'Change exchange'}" Command="{Binding ChangeExchangeCommand}" ToolTip.Tip="{l:Tr 'Change what you send in this contest'}" />
+          <Button Content="{l:Tr 'End contest'}" Command="{Binding EndCommand}" ToolTip.Tip="{l:Tr 'Back to normal CQs and reports. Contest contacts stay in your log.'}" />
         </StackPanel>
         <WrapPanel ItemSpacing="20" LineSpacing="4" VerticalAlignment="Center">
           <Border Background="{DynamicResource CautionBrush}" CornerRadius="4" Padding="8,2" VerticalAlignment="Center">
-            <TextBlock Text="CONTEST" FontWeight="Bold" Foreground="{DynamicResource CardBackgroundBrush}" />
+            <TextBlock Text="{l:Tr 'CONTEST'}" FontWeight="Bold" Foreground="{DynamicResource CardBackgroundBrush}" />
           </Border>
           <TextBlock Text="{Binding Name}" Classes="secondary" VerticalAlignment="Center" />
-          <TextBlock VerticalAlignment="Center"><Run Text="Sending " Classes="secondary" /><Run Text="{Binding Sending}" FontWeight="SemiBold" FontFamily="{StaticResource MessageFont}" /></TextBlock>
-          <TextBlock VerticalAlignment="Center"><Run Text="Contacts " Classes="secondary" /><Run Text="{Binding Contacts}" FontWeight="SemiBold" /></TextBlock>
-          <TextBlock VerticalAlignment="Center" IsVisible="{Binding HasMults}"><Run Text="Mults " Classes="secondary" /><Run Text="{Binding Mults}" FontWeight="SemiBold" /></TextBlock>
-          <TextBlock VerticalAlignment="Center"><Run Text="Dupes " Classes="secondary" /><Run Text="{Binding Dupes}" FontWeight="SemiBold" /></TextBlock>
+          <TextBlock VerticalAlignment="Center"><Run Text="{l:Tr 'Sending '}" Classes="secondary" /><Run Text="{Binding Sending}" FontWeight="SemiBold" FontFamily="{StaticResource MessageFont}" /></TextBlock>
+          <TextBlock VerticalAlignment="Center"><Run Text="{l:Tr 'Contacts '}" Classes="secondary" /><Run Text="{Binding Contacts}" FontWeight="SemiBold" /></TextBlock>
+          <TextBlock VerticalAlignment="Center" IsVisible="{Binding HasMults}"><Run Text="{l:Tr 'Mults '}" Classes="secondary" /><Run Text="{Binding Mults}" FontWeight="SemiBold" /></TextBlock>
+          <TextBlock VerticalAlignment="Center"><Run Text="{l:Tr 'Dupes '}" Classes="secondary" /><Run Text="{Binding Dupes}" FontWeight="SemiBold" /></TextBlock>
           <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource CautionBrush}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"
                      IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </WrapPanel>
@@ -172,7 +173,7 @@
     </Border>
     <!-- Calling you: pinned above everything else whenever a station is calling me, so it is never scrolled away. -->
     <Border x:Name="CallingYou" DockPanel.Dock="Top" Classes="card" Padding="14,10" Margin="0,0,12,12" IsVisible="{Binding HasWaiting}"
-            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" AutomationProperties.Name="Calling you">
+            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" AutomationProperties.Name="{l:Tr 'Calling you'}">
       <StackPanel Spacing="6">
         <TextBlock Text="{Binding WaitingTitle}" Classes="title" />
         <ItemsControl ItemsSource="{Binding WaitingRows}">
@@ -199,7 +200,7 @@
                 <Button Grid.Column="2" Content="✕" Classes="link" Padding="6,0" Margin="6,0,0,0" VerticalAlignment="Center"
                         Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).DismissRowCommand}" CommandParameter="{Binding}"
                         AutomationProperties.Name="{Binding Call, StringFormat='Dismiss {0}'}"
-                        ToolTip.Tip="Don't answer. Takes this station off Calling you without sending anything. It comes back if it calls you again after 2 minutes without calling." />
+                        ToolTip.Tip="{l:Tr 'Don\'t answer. Takes this station off Calling you without sending anything. It comes back if it calls you again after 2 minutes without calling.'}" />
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -219,11 +220,11 @@
             <DockPanel>
               <!-- On-air panel: the reports, the slot countdown and every control that acts on this contact or the next transmission, together. -->
               <Border x:Name="OnAir" DockPanel.Dock="Right" CornerRadius="8"
-                      BorderBrush="{DynamicResource ControlBorderBrush}" AutomationProperties.Name="On air">
+                      BorderBrush="{DynamicResource ControlBorderBrush}" AutomationProperties.Name="{l:Tr 'On air'}">
                 <StackPanel x:Name="OnAirStack">
                   <Grid x:Name="Reports" ColumnDefinitions="Auto,Auto,*">
                     <StackPanel Classes="report">
-                      <TextBlock Text="You sent" Classes="secondary" />
+                      <TextBlock Text="{l:Tr 'You sent'}" Classes="secondary" />
                       <StackPanel Orientation="Horizontal" Spacing="4">
                         <TextBlock Text="{Binding Sent}" Classes="num reportValue" />
                         <TextBlock Text="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).ReportUnit}" Classes="secondary" VerticalAlignment="Bottom" Margin="0,0,0,5"
@@ -256,9 +257,9 @@
                             Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).ToggleCqCommand}" MinWidth="80" />
                     <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).CqModifiers}"
                               SelectedItem="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).SelectedCqModifier}"
-                              MinWidth="96" AutomationProperties.Name="CQ modifier"
+                              MinWidth="96" AutomationProperties.Name="{l:Tr 'CQ modifier'}"
                               IsVisible="{Binding !$parent[UserControl].((vm:OperateViewModel)DataContext).Keyboard.Visible}"
-                              ToolTip.Tip="What your CQ says: CQ for everyone, CQ DX for stations outside your country, CQ NA and the like for one continent. A contest also changes the exchange. Applies to your next CQ.">
+                              ToolTip.Tip="{l:Tr 'What your CQ says: CQ for everyone, CQ DX for stations outside your country, CQ NA and the like for one continent. A contest also changes the exchange. Applies to your next CQ.'}">
                       <ComboBox.Styles>
                         <Style Selector="ComboBoxItem" x:DataType="vm:CqModifierChoice">
                           <Setter Property="IsEnabled" Value="{Binding Selectable}" />
@@ -279,15 +280,15 @@
                             Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).ToggleAutoCallCommand}"
                             Classes="autocall" Classes.on="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).AutoCallOn}"
                             IsVisible="{Binding !$parent[UserControl].((vm:OperateViewModel)DataContext).Keyboard.Visible}"
-                            AutomationProperties.Name="Auto-call"
-                            ToolTip.Tip="Calls the top station in Next in line, then the next one each time a contact ends, logged or not. Each station is called once per run. Stops on Esc, Halt Tx, Abandon, Call CQ, a band or mode change, anything that refuses to transmit, or after the Tx watchdog time with no click." />
+                            AutomationProperties.Name="{l:Tr 'Auto-call'}"
+                            ToolTip.Tip="{l:Tr 'Calls the top station in Next in line, then the next one each time a contact ends, logged or not. Each station is called once per run. Stops on Esc, Halt Tx, Abandon, Call CQ, a band or mode change, anything that refuses to transmit, or after the Tx watchdog time with no click.'}" />
                     <!-- The contact's own buttons. Idle there is no contact to act on, so they go and the card stays one line. -->
                     <StackPanel x:Name="ContactButtons" Orientation="Horizontal" Spacing="8">
                     <!-- PSK and RTTY resend with the macro keys, so Resend is an FT8 and FT4 control. -->
-                    <Button Content="Resend" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).ResendCommand}" IsEnabled="{Binding Active}"
+                    <Button Content="{l:Tr 'Resend'}" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).ResendCommand}" IsEnabled="{Binding Active}"
                             IsVisible="{Binding !$parent[UserControl].((vm:OperateViewModel)DataContext).Keyboard.Visible}" />
-                    <Button Content="Log now" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).LogNowCommand}" IsEnabled="{Binding CanLogNow}" />
-                    <Button Content="Abandon (Esc)" Classes="critical" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).AbandonCommand}" IsEnabled="{Binding Active}" />
+                    <Button Content="{l:Tr 'Log now'}" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).LogNowCommand}" IsEnabled="{Binding CanLogNow}" />
+                    <Button Content="{l:Tr 'Abandon (Esc)'}" Classes="critical" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).AbandonCommand}" IsEnabled="{Binding Active}" />
                     </StackPanel>
                   </StackPanel>
                   <!-- The radio's row (owner pick 2026-11-26): power, amp and tuner, Tune, transmit offset and Auto-select under the
@@ -296,16 +297,16 @@
                     <Panel>
                       <!-- A DockPanel, not a horizontal StackPanel, so the row's width limit reaches the controls and they wrap. -->
                       <DockPanel x:Name="RadioFull">
-                        <TextBlock DockPanel.Dock="Left" Text="Radio" Classes="secondary" VerticalAlignment="Top" Margin="0,6,10,0" />
+                        <TextBlock DockPanel.Dock="Left" Text="{l:Tr 'Radio'}" Classes="secondary" VerticalAlignment="Top" Margin="0,6,10,0" />
                         <v:RadioControls x:Name="CardRadio" DataContext="{Binding $parent[Window].DataContext}" />
                       </DockPanel>
                       <!-- The folded idle line (small windows, no contact) has no room for the row: one button, the power on
                            its face, opens the same controls. A contact unfolds the card and the full row is back. -->
                       <Button x:Name="RadioMenu" DataContext="{Binding $parent[Window].DataContext}" x:DataType="vm:MainViewModel"
-                              AutomationProperties.Name="Radio controls" VerticalAlignment="Center" Padding="8,5"
-                              ToolTip.Tip="Power, Tune, transmit offset and Auto-select.">
+                              AutomationProperties.Name="{l:Tr 'Radio controls'}" VerticalAlignment="Center" Padding="8,5"
+                              ToolTip.Tip="{l:Tr 'Power, Tune, transmit offset and Auto-select.'}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Text="Radio" VerticalAlignment="Center" />
+                          <TextBlock Text="{l:Tr 'Radio'}" VerticalAlignment="Center" />
                           <TextBlock Text="{Binding PowerText}" Classes="num" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding HasPower}" />
                           <TextBlock Text="▾" VerticalAlignment="Center" />
                         </StackPanel>
@@ -325,9 +326,9 @@
                   <TextBlock Text="{Binding Call}" FontSize="40" FontWeight="SemiBold" />
                   <!-- A Fox (Fox/Hound DXpedition) is worked the Hound way: a filled chip beside the call, where the eye already is. -->
                   <Border Classes="houndChip" IsVisible="{Binding HoundMode}" VerticalAlignment="Bottom" Margin="0,0,0,9"
-                          AutomationProperties.Name="Hound mode"
-                          ToolTip.Tip="This station is a DXpedition Fox. Costas works it the Hound way: your call every slot above 1000 Hz, your report on the Fox's frequency, and its RR73 ends the contact.">
-                    <TextBlock Text="HOUND MODE" />
+                          AutomationProperties.Name="{l:Tr 'Hound mode'}"
+                          ToolTip.Tip="{l:Tr 'This station is a DXpedition Fox. Costas works it the Hound way: your call every slot above 1000 Hz, your report on the Fox\'s frequency, and its RR73 ends the contact.'}">
+                    <TextBlock Text="{l:Tr 'HOUND MODE'}" />
                   </Border>
                   <TextBlock Text="{Binding Need}" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="0,0,0,8"
                              Foreground="{Binding NeedKind, Converter={x:Static v:Converters.KindBrush}}" />
@@ -346,17 +347,17 @@
                  Hidden while that tab is already showing, so nothing is on screen twice. PSK and RTTY show it in the roomy layout
                  too, in place of the summary card (owner pick 2026-11-27). -->
             <Border x:Name="BandStrip" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource RowDividerBrush}" Padding="0,6,0,0" Margin="0,4,0,0"
-                    IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).ShowStrip}" AutomationProperties.Name="Band strip">
+                    IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).ShowStrip}" AutomationProperties.Name="{l:Tr 'Band strip'}">
               <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="16"
                     DataContext="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Summary}" x:DataType="vm:SummaryViewModel">
                 <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                   <TextBlock Text="{Binding StripTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <TextBlock VerticalAlignment="Center"><Run Text="{Binding StationsHeard}" FontSize="16" FontWeight="SemiBold" /><Run Text=" heard" Foreground="{DynamicResource TextSecondaryBrush}" /></TextBlock>
-                  <TextBlock VerticalAlignment="Center"><Run Text="{Binding Countries}" FontSize="16" FontWeight="SemiBold" /><Run Text=" countries" Foreground="{DynamicResource TextSecondaryBrush}" /></TextBlock>
+                  <TextBlock VerticalAlignment="Center"><Run Text="{Binding StationsHeard}" FontSize="16" FontWeight="SemiBold" /><Run Text="{l:Tr ' heard'}" Foreground="{DynamicResource TextSecondaryBrush}" /></TextBlock>
+                  <TextBlock VerticalAlignment="Center"><Run Text="{Binding Countries}" FontSize="16" FontWeight="SemiBold" /><Run Text="{l:Tr ' countries'}" Foreground="{DynamicResource TextSecondaryBrush}" /></TextBlock>
                   <TextBlock VerticalAlignment="Center"><Run Text="{Binding CallingCq}" FontSize="16" FontWeight="SemiBold" /><Run Text=" CQ" Foreground="{DynamicResource TextSecondaryBrush}" /></TextBlock>
-                  <TextBlock VerticalAlignment="Center"><Run Text="{Binding YouNeed}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" /><Run Text=" you need" Foreground="{DynamicResource TextSecondaryBrush}" /></TextBlock>
+                  <TextBlock VerticalAlignment="Center"><Run Text="{Binding YouNeed}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" /><Run Text="{l:Tr ' you need'}" Foreground="{DynamicResource TextSecondaryBrush}" /></TextBlock>
                 </StackPanel>
-                <ItemsControl Grid.Column="1" ItemsSource="{Binding Continents}" VerticalAlignment="Center" AutomationProperties.Name="Heard from">
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding Continents}" VerticalAlignment="Center" AutomationProperties.Name="{l:Tr 'Heard from'}">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ContinentBar">
@@ -368,19 +369,19 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LogTip}">
-                  <Run Text="Log  " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding LogLine}" />
+                  <Run Text="{l:Tr 'Log  '}" Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding LogLine}" />
                 </TextBlock>
                 <!-- The roomy layout (the strip in PSK and RTTY) has no Band tab to open. -->
-                <Button Grid.Column="3" Classes="link" VerticalAlignment="Center" AutomationProperties.Name="More about the band"
+                <Button Grid.Column="3" Classes="link" VerticalAlignment="Center" AutomationProperties.Name="{l:Tr 'More about the band'}"
                         IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Compact}"
                         Command="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).ShowSideCommand}" CommandParameter="0"
-                        ToolTip.Tip="Open the Band tab at the side: the full counts, Heard from and your log on this band.">
-                  <TextBlock Text="More ▾" />
+                        ToolTip.Tip="{l:Tr 'Open the Band tab at the side: the full counts, Heard from and your log on this band.'}">
+                  <TextBlock Text="{l:Tr 'More ▾'}" />
                 </Button>
               </Grid>
             </Border>
             <!-- The conversation strip: a progress track with one marker per step, and the boxes below it, mine raised and theirs lowered. -->
-            <ItemsControl ItemsSource="{Binding Steps}" Margin="0,8,0,0" AutomationProperties.Name="Conversation" IsVisible="{Binding HasSteps}">
+            <ItemsControl ItemsSource="{Binding Steps}" Margin="0,8,0,0" AutomationProperties.Name="{l:Tr 'Conversation'}" IsVisible="{Binding HasSteps}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:StepViewModel">
@@ -400,7 +401,7 @@
                     <Button Padding="0" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             Margin="{Binding Offset, Converter={x:Static v:Converters.StepMargin}}" IsHitTestVisible="{Binding CanJump}"
                             Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).JumpCommand}" CommandParameter="{Binding}"
-                            ToolTip.Tip="Click to send this next">
+                            ToolTip.Tip="{l:Tr 'Click to send this next'}">
                       <Panel>
                         <Rectangle RadiusX="6" RadiusY="6" Stroke="{DynamicResource ControlBorderBrush}" StrokeThickness="1"
                                    StrokeDashArray="{Binding Look, Converter={x:Static v:Converters.StepDash}}"
@@ -435,7 +436,7 @@
               <!-- A fixed height, shown from the start, so text arriving never moves the type-ahead line and the macro keys.
                    Out of a contact it reads the signal last clicked; in one, the conversation. Text shows as it is read. -->
               <Border BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}" CornerRadius="6" Padding="10,6"
-                      AutomationProperties.Name="Conversation box">
+                      AutomationProperties.Name="{l:Tr 'Conversation box'}">
                 <DockPanel>
                 <DockPanel DockPanel.Dock="Top" IsVisible="{Binding HasBoxTitle}" Margin="0,0,0,4">
                   <TextBlock DockPanel.Dock="Right" Text="{Binding BoxHint}" Classes="secondary" FontSize="12" VerticalAlignment="Center" />
@@ -446,7 +447,7 @@
                   </StackPanel>
                 </DockPanel>
                 <Panel>
-                <TextBlock Text="Click a signal on the waterfall, or a station in Next in line, to read it here as it arrives." Classes="secondary" FontSize="12"
+                <TextBlock Text="{l:Tr 'Click a signal on the waterfall, or a station in Next in line, to read it here as it arrives.'}" Classes="secondary" FontSize="12"
                            IsVisible="{Binding !HasConversation}" />
                 <ScrollViewer x:Name="ConversationScroll" Height="120" VerticalScrollBarVisibility="Auto">
                   <StackPanel>
@@ -463,27 +464,27 @@
                               <DataTemplate x:DataType="x:String">
                                 <Button Classes="word" Focusable="False"
                                         Padding="0,0,5,0" MinHeight="0" Background="Transparent" BorderThickness="0"
-                                        ToolTip.Tip="Use this word in the contact, or answer this station">
+                                        ToolTip.Tip="{l:Tr 'Use this word in the contact, or answer this station'}">
                                   <TextBlock Text="{Binding}" Classes="message" FontSize="13" />
                                   <Button.Flyout>
                                     <MenuFlyout>
                                       <!-- Reading a signal (no contact yet): a callsign word answers that station with F2. -->
-                                      <MenuItem Header="Answer this station (F2)" CommandParameter="{Binding}"
+                                      <MenuItem Header="{l:Tr 'Answer this station (F2)'}" CommandParameter="{Binding}"
                                                 IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.WordsAnswer}"
                                                 Command="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.AnswerWordCommand}" />
-                                      <MenuItem Header="Use as their name" CommandParameter="{Binding}"
+                                      <MenuItem Header="{l:Tr 'Use as their name'}" CommandParameter="{Binding}"
                                                 IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.WordsClickable}"
                                                 Command="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.CaptureNameCommand}" />
-                                      <MenuItem Header="Use as their QTH" CommandParameter="{Binding}"
+                                      <MenuItem Header="{l:Tr 'Use as their QTH'}" CommandParameter="{Binding}"
                                                 IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.WordsClickable}"
                                                 Command="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.CaptureQthCommand}" />
-                                      <MenuItem Header="Use as the report received" CommandParameter="{Binding}"
+                                      <MenuItem Header="{l:Tr 'Use as the report received'}" CommandParameter="{Binding}"
                                                 IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.WordsClickable}"
                                                 Command="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.CaptureRstCommand}" />
-                                      <MenuItem Header="Use as their grid" CommandParameter="{Binding}"
+                                      <MenuItem Header="{l:Tr 'Use as their grid'}" CommandParameter="{Binding}"
                                                 IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.WordsClickable}"
                                                 Command="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.CaptureGridCommand}" />
-                                      <MenuItem Header="Use as their call" CommandParameter="{Binding}"
+                                      <MenuItem Header="{l:Tr 'Use as their call'}" CommandParameter="{Binding}"
                                                 IsVisible="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.WordsClickable}"
                                                 Command="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Keyboard.CaptureCallCommand}" />
                                     </MenuFlyout>
@@ -497,8 +498,8 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                   <!-- The line still arriving, character by character. -->
-                  <DockPanel Margin="0,1" IsVisible="{Binding HasLive}" AutomationProperties.Name="Arriving">
-                    <TextBlock DockPanel.Dock="Left" Text="now" Classes="num secondary" FontSize="12" Width="64" VerticalAlignment="Top" Margin="0,2,0,0" />
+                  <DockPanel Margin="0,1" IsVisible="{Binding HasLive}" AutomationProperties.Name="{l:Tr 'Arriving'}">
+                    <TextBlock DockPanel.Dock="Left" Text="{l:Tr 'now'}" Classes="num secondary" FontSize="12" Width="64" VerticalAlignment="Top" Margin="0,2,0,0" />
                     <TextBlock DockPanel.Dock="Left" Text="{Binding LiveWho}" FontSize="12" FontWeight="SemiBold" Width="80" VerticalAlignment="Top" Margin="0,2,0,0" />
                     <TextBlock TextWrapping="Wrap" Classes="message" FontSize="13" Margin="0,1,0,0">
                       <Run Text="{Binding LiveText}" /><Run Text="▌" Foreground="{DynamicResource AccentBrush}" />
@@ -511,25 +512,25 @@
               </Border>
               <!-- On the air: what has gone (dimmed) and what is still to go. The two runs sit on one line with nothing
                    between them: whitespace there would show a space that is not sent. -->
-              <TextBlock IsVisible="{Binding OnAir}" TextWrapping="Wrap" Classes="message" FontSize="13" AutomationProperties.Name="Sending">
+              <TextBlock IsVisible="{Binding OnAir}" TextWrapping="Wrap" Classes="message" FontSize="13" AutomationProperties.Name="{l:Tr 'Sending'}">
                 <Run Text="{Binding SentPart}" Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding WaitingPart}" FontWeight="SemiBold" />
               </TextBlock>
               <!-- A macro refused for a field with no value: the field in red until it is filled. -->
               <Border IsVisible="{Binding HasBlockedMacro}" BorderBrush="{DynamicResource CriticalBrush}" BorderThickness="1" CornerRadius="4" Padding="8,4">
-                <TextBlock x:Name="BlockedLine" TextWrapping="Wrap" Classes="message" FontSize="13" AutomationProperties.Name="Macro not sent" />
+                <TextBlock x:Name="BlockedLine" TextWrapping="Wrap" Classes="message" FontSize="13" AutomationProperties.Name="{l:Tr 'Macro not sent'}" />
               </Border>
-              <TextBox x:Name="TypeAhead" Text="{Binding Typed}" FontFamily="{StaticResource MessageFont}" AutomationProperties.Name="Type ahead"
-                       PlaceholderText="Type here. Enter sends; while transmitting, keys go out as you type." />
+              <TextBox x:Name="TypeAhead" Text="{Binding Typed}" FontFamily="{StaticResource MessageFont}" AutomationProperties.Name="{l:Tr 'Type ahead'}"
+                       PlaceholderText="{l:Tr 'Type here. Enter sends; while transmitting, keys go out as you type.'}" />
               <!-- Characters the mode cannot send, flagged before anything goes out (docs/09 section 1). -->
               <TextBlock Text="{Binding KeyNote}" IsVisible="{Binding HasKeyNote}" Foreground="{DynamicResource CriticalBrush}" FontWeight="SemiBold"
-                         TextWrapping="Wrap" AutomationProperties.Name="Characters not sent" AutomationProperties.LiveSetting="Assertive" />
+                         TextWrapping="Wrap" AutomationProperties.Name="{l:Tr 'Characters not sent'}" AutomationProperties.LiveSetting="Assertive" />
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                   <ToggleSwitch IsChecked="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).RttyReverse}" OnContent="Reverse" OffContent="Reverse"
-                                IsVisible="{Binding IsRtty}" ToolTip.Tip="Swap mark and space, for a station sending on the other sideband." />
+                                IsVisible="{Binding IsRtty}" ToolTip.Tip="{l:Tr 'Swap mark and space, for a station sending on the other sideband.'}" />
                   <ToggleSwitch IsChecked="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).KeyboardAfc}" OnContent="AFC" OffContent="AFC"
                                 AutomationProperties.Name="AFC"
-                                ToolTip.Tip="Follow a signal that drifts. Turn off on a crowded band if a channel wanders onto a stronger neighbour." />
+                                ToolTip.Tip="{l:Tr 'Follow a signal that drifts. Turn off on a crowded band if a channel wanders onto a stronger neighbour.'}" />
                 </StackPanel>
                 <ItemsControl ItemsSource="{Binding Macros}">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -543,7 +544,7 @@
               </DockPanel>
               <!-- Why the last send was refused or transmit stopped, here where the operator is looking. -->
               <TextBlock Text="{Binding SendNote}" IsVisible="{Binding HasSendNote}" Foreground="{DynamicResource CriticalBrush}" FontWeight="SemiBold"
-                         TextWrapping="Wrap" AutomationProperties.Name="Not sent" AutomationProperties.LiveSetting="Assertive" />
+                         TextWrapping="Wrap" AutomationProperties.Name="{l:Tr 'Not sent'}" AutomationProperties.LiveSetting="Assertive" />
               <TextBlock Text="{Binding Hints}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
               <TextBlock Text="{Binding RadioNote}" Foreground="{DynamicResource CautionBrush}" TextWrapping="Wrap"
                          IsVisible="{Binding RadioNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -555,21 +556,21 @@
         </Border>
         <!-- Top slot: band summary (idle, big windows only; small windows have the band strip and the Band tab).
              Three columns; on a narrow card Heard from drops under the other two (see OperateView.ReflowSummary). -->
-        <Border x:Name="SummaryCard" Classes="card" Padding="18,14" IsVisible="{Binding ShowSummaryCard}" AutomationProperties.Name="Band summary">
+        <Border x:Name="SummaryCard" Classes="card" Padding="18,14" IsVisible="{Binding ShowSummaryCard}" AutomationProperties.Name="{l:Tr 'Band summary'}">
           <Grid x:Name="SummaryGrid" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" DataContext="{Binding Summary}" x:DataType="vm:SummaryViewModel">
             <StackPanel Grid.Column="0" Spacing="6">
               <TextBlock Text="{Binding Title}" Classes="title" />
               <WrapPanel ItemSpacing="22" LineSpacing="6">
-                <StackPanel><TextBlock Text="{Binding StationsHeard}" FontSize="26" FontWeight="SemiBold" Classes="num" /><TextBlock Text="Stations heard" Classes="secondary" /></StackPanel>
-                <StackPanel><TextBlock Text="{Binding Countries}" FontSize="26" FontWeight="SemiBold" Classes="num" /><TextBlock Text="Countries" Classes="secondary" /></StackPanel>
-                <StackPanel><TextBlock Text="{Binding CallingCq}" FontSize="26" FontWeight="SemiBold" Classes="num" /><TextBlock Text="Calling CQ" Classes="secondary" /></StackPanel>
-                <StackPanel><TextBlock Text="{Binding YouNeed}" FontSize="26" FontWeight="SemiBold" Classes="num" Foreground="{DynamicResource AccentTextBrush}" /><TextBlock Text="You need" Classes="secondary" /></StackPanel>
+                <StackPanel><TextBlock Text="{Binding StationsHeard}" FontSize="26" FontWeight="SemiBold" Classes="num" /><TextBlock Text="{l:Tr 'Stations heard'}" Classes="secondary" /></StackPanel>
+                <StackPanel><TextBlock Text="{Binding Countries}" FontSize="26" FontWeight="SemiBold" Classes="num" /><TextBlock Text="{l:Tr 'Countries'}" Classes="secondary" /></StackPanel>
+                <StackPanel><TextBlock Text="{Binding CallingCq}" FontSize="26" FontWeight="SemiBold" Classes="num" /><TextBlock Text="{l:Tr 'Calling CQ'}" Classes="secondary" /></StackPanel>
+                <StackPanel><TextBlock Text="{Binding YouNeed}" FontSize="26" FontWeight="SemiBold" Classes="num" Foreground="{DynamicResource AccentTextBrush}" /><TextBlock Text="{l:Tr 'You need'}" Classes="secondary" /></StackPanel>
               </WrapPanel>
               <TextBlock Text="{Binding Caption}" Classes="secondary num" TextWrapping="Wrap" Margin="0,0,12,0" />
               <TextBlock Text="{Binding LogNotice}" IsVisible="{Binding HasLogNotice}" Foreground="{DynamicResource CautionBrush}" TextWrapping="Wrap" Margin="0,0,12,0" />
             </StackPanel>
             <StackPanel x:Name="SummaryHeardFrom" Grid.Column="1" Spacing="6" Margin="12,0">
-              <TextBlock Text="Heard from" Classes="title" />
+              <TextBlock Text="{l:Tr 'Heard from'}" Classes="title" />
               <ItemsControl ItemsSource="{Binding Continents}" MaxWidth="560" HorizontalAlignment="Left">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -589,13 +590,13 @@
             </StackPanel>
             <Grid x:Name="SummaryLog" Grid.Column="2" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
               <TextBlock Grid.ColumnSpan="2" Text="{Binding LogTitle}" Classes="title" Margin="0,0,0,6" />
-              <TextBlock Grid.Row="1" Text="Countries" Classes="secondary" Margin="0,2,16,2" />
+              <TextBlock Grid.Row="1" Text="{l:Tr 'Countries'}" Classes="secondary" Margin="0,2,16,2" />
               <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LogCountries}" Classes="num" TextWrapping="Wrap" Margin="0,2" />
-              <TextBlock Grid.Row="2" Text="US states" Classes="secondary" Margin="0,2,16,2" />
+              <TextBlock Grid.Row="2" Text="{l:Tr 'US states'}" Classes="secondary" Margin="0,2,16,2" />
               <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LogStates}" Classes="num" TextWrapping="Wrap" Margin="0,2" />
-              <TextBlock Grid.Row="3" Text="Grid squares" Classes="secondary" Margin="0,2,16,2" />
+              <TextBlock Grid.Row="3" Text="{l:Tr 'Grid squares'}" Classes="secondary" Margin="0,2,16,2" />
               <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LogGrids}" Classes="num" TextWrapping="Wrap" Margin="0,2" />
-              <TextBlock Grid.Row="4" Text="This session" Classes="secondary" Margin="0,2,16,2" />
+              <TextBlock Grid.Row="4" Text="{l:Tr 'This session'}" Classes="secondary" Margin="0,2,16,2" />
               <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Tonight}" Classes="num" TextWrapping="Wrap" Margin="0,2" />
             </Grid>
           </Grid>
@@ -612,18 +613,18 @@
           <Panel>
             <StackPanel>
               <DockPanel Margin="14,12,14,8">
-                <Button DockPanel.Dock="Right" Content="List updated" IsVisible="{Binding ListUpdated}" Command="{Binding ApplyUpdateCommand}"
+                <Button DockPanel.Dock="Right" Content="{l:Tr 'List updated'}" IsVisible="{Binding ListUpdated}" Command="{Binding ApplyUpdateCommand}"
                         Background="{DynamicResource AccentBrush}" Foreground="White" CornerRadius="12" MinHeight="24" Padding="10,2" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="Next in line" Classes="title" />
+                  <TextBlock Text="{l:Tr 'Next in line'}" Classes="title" />
                   <!-- How the line is ordered: a tooltip, with Change opening the ranking settings. -->
                   <Button Classes="link" Command="{Binding OpenRankingCommand}" Padding="0" VerticalAlignment="Center"
-                          AutomationProperties.Name="How the line is ordered">
+                          AutomationProperties.Name="{l:Tr 'How the line is ordered'}">
                     <ToolTip.Tip>
                       <StackPanel MaxWidth="320" Spacing="4">
-                        <TextBlock Text="How the line is ordered" FontWeight="SemiBold" TextDecorations="{x:Null}" />
+                        <TextBlock Text="{l:Tr 'How the line is ordered'}" FontWeight="SemiBold" TextDecorations="{x:Null}" />
                         <TextBlock Text="{Binding OrderText}" TextWrapping="Wrap" TextDecorations="{x:Null}" />
-                        <TextBlock Text="Click to change." Opacity="0.7" TextDecorations="{x:Null}" />
+                        <TextBlock Text="{l:Tr 'Click to change.'}" Opacity="0.7" TextDecorations="{x:Null}" />
                       </StackPanel>
                     </ToolTip.Tip>
                     <TextBlock Text="ⓘ" FontSize="15" />
@@ -634,19 +635,19 @@
                    headers resizes both tables; the widths are remembered (Settings.Window.ColumnWidths). -->
               <Grid ColumnDefinitions="36,100,160,76,160,*,100,46,64,230,120,74" v:ResizableColumns.Layout="Calls" v:ResizableColumns.IsHeader="True" Margin="14,0,14,4">
                 <TextBlock Grid.Column="0" Text="#" Classes="secondary" />
-                <TextBlock Grid.Column="1" Text="Call" Classes="secondary" />
-                <TextBlock Grid.Column="2" Text="Where" Classes="secondary" />
-                <TextBlock Grid.Column="3" Text="Distance" Classes="secondary" HorizontalAlignment="Right" Margin="0,0,12,0" />
-                <TextBlock Grid.Column="4" Text="Why" Classes="secondary" />
+                <TextBlock Grid.Column="1" Text="{l:Tr 'Call'}" Classes="secondary" />
+                <TextBlock Grid.Column="2" Text="{l:Tr 'Where'}" Classes="secondary" />
+                <TextBlock Grid.Column="3" Text="{l:Tr 'Distance'}" Classes="secondary" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="4" Text="{l:Tr 'Why'}" Classes="secondary" />
                 <TextBlock Grid.Column="5" Text="{Binding DoingNowHeader}" Classes="secondary" />
-                <TextBlock Grid.Column="6" Text="Last heard" Classes="secondary" />
+                <TextBlock Grid.Column="6" Text="{l:Tr 'Last heard'}" Classes="secondary" />
                 <TextBlock Grid.Column="7" Text="dB" Classes="secondary" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                <TextBlock Grid.Column="8" Text="Signal" Classes="secondary" />
-                <TextBlock Grid.Column="9" Text="Chance" Classes="secondary" />
-                <TextBlock Grid.Column="10" Text="Last worked" Classes="secondary" />
+                <TextBlock Grid.Column="8" Text="{l:Tr 'Signal'}" Classes="secondary" />
+                <TextBlock Grid.Column="9" Text="{l:Tr 'Chance'}" Classes="secondary" />
+                <TextBlock Grid.Column="10" Text="{l:Tr 'Last worked'}" Classes="secondary" />
               </Grid>
               <ListBox x:Name="LineList" ItemsSource="{Binding Line}" SelectedItem="{Binding Selected}" Background="Transparent" Padding="0"
-                       ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Next in line">
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="{l:Tr 'Next in line'}">
                 <ListBox.Styles>
                   <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />
@@ -672,7 +673,7 @@
                           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                             <!-- Clicking the call opens the details card; the rest of the row only picks it. -->
                             <TextBlock x:Name="RowCall" Text="{Binding Call}" FontWeight="SemiBold" Cursor="Hand" HorizontalAlignment="Left"
-                                       ToolTip.Tip="Click for station details (or press I)" />
+                                       ToolTip.Tip="{l:Tr 'Click for station details (or press I)'}" />
                             <!-- A Fox (Fox/Hound DXpedition): Call works it the Hound way, so say so before the click. -->
                             <Border Classes="fox" IsVisible="{Binding IsFox}" ToolTip.Tip="{Binding FoxTip}" AutomationProperties.Name="{Binding FoxTip}">
                               <TextBlock Text="{Binding FoxTag}" />
@@ -719,7 +720,7 @@
                         </Grid>
                         <!-- The selected station's details, across the row under it. Clicking the row again or Esc closes them. -->
                         <Border IsVisible="{Binding DetailsOpen}" Margin="14,2,14,12"
-                                AutomationProperties.Name="Station details">
+                                AutomationProperties.Name="{l:Tr 'Station details'}">
                           <v:StationDetailsStrip DataContext="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Details}" />
                         </Border>
                         </StackPanel>
@@ -728,7 +729,7 @@
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
-              <TextBlock Text="Nobody you need is calling CQ right now." Classes="secondary" Margin="14,10" IsVisible="{Binding LineEmpty}" />
+              <TextBlock Text="{l:Tr 'Nobody you need is calling CQ right now.'}" Classes="secondary" Margin="14,10" IsVisible="{Binding LineEmpty}" />
               <TextBlock Text="{Binding UnnamedText}" Classes="secondary" Margin="14,6,14,0" TextWrapping="Wrap"
                          IsVisible="{Binding UnnamedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <TextBlock Text="{Binding MoreText}" Classes="secondary" Margin="14,6,14,10" IsVisible="{Binding MoreText, Converter={x:Static v:Converters.NotEmpty}}" />
@@ -737,23 +738,23 @@
         </Border>
 
         <!-- Repeats: stations heard now that are already in the log on this band and mode -->
-        <Border Classes="card" Padding="0,10,0,6" AutomationProperties.Name="Repeats" IsVisible="{Binding ShowRepeats}">
+        <Border Classes="card" Padding="0,10,0,6" AutomationProperties.Name="{l:Tr 'Repeats'}" IsVisible="{Binding ShowRepeats}">
           <StackPanel>
-            <TextBlock Text="Repeats" Classes="title" Margin="14,0" />
+            <TextBlock Text="{l:Tr 'Repeats'}" Classes="title" Margin="14,0" />
             <TextBlock Text="{Binding RepeatsSubtitle}" Classes="secondary" Margin="14,2,14,6" />
             <!-- The same columns as Next in line. -->
             <Grid ColumnDefinitions="36,100,160,76,160,*,100,46,64,230,120,74" v:ResizableColumns.Layout="Calls" v:ResizableColumns.IsHeader="True" Margin="14,0,14,4" IsVisible="{Binding !!Repeats.Count}">
               <TextBlock Grid.Column="0" Text="#" Classes="secondary" />
-              <TextBlock Grid.Column="1" Text="Call" Classes="secondary" />
-              <TextBlock Grid.Column="2" Text="Where" Classes="secondary" />
-              <TextBlock Grid.Column="3" Text="Distance" Classes="secondary" HorizontalAlignment="Right" Margin="0,0,12,0" />
-              <TextBlock Grid.Column="4" Text="Why" Classes="secondary" />
+              <TextBlock Grid.Column="1" Text="{l:Tr 'Call'}" Classes="secondary" />
+              <TextBlock Grid.Column="2" Text="{l:Tr 'Where'}" Classes="secondary" />
+              <TextBlock Grid.Column="3" Text="{l:Tr 'Distance'}" Classes="secondary" HorizontalAlignment="Right" Margin="0,0,12,0" />
+              <TextBlock Grid.Column="4" Text="{l:Tr 'Why'}" Classes="secondary" />
               <TextBlock Grid.Column="5" Text="{Binding DoingNowHeader}" Classes="secondary" />
-              <TextBlock Grid.Column="6" Text="Last heard" Classes="secondary" />
+              <TextBlock Grid.Column="6" Text="{l:Tr 'Last heard'}" Classes="secondary" />
               <TextBlock Grid.Column="7" Text="dB" Classes="secondary" HorizontalAlignment="Right" Margin="0,0,8,0" />
-              <TextBlock Grid.Column="8" Text="Signal" Classes="secondary" />
-              <TextBlock Grid.Column="9" Text="Chance" Classes="secondary" />
-              <TextBlock Grid.Column="10" Text="Last worked" Classes="secondary" />
+              <TextBlock Grid.Column="8" Text="{l:Tr 'Signal'}" Classes="secondary" />
+              <TextBlock Grid.Column="9" Text="{l:Tr 'Chance'}" Classes="secondary" />
+              <TextBlock Grid.Column="10" Text="{l:Tr 'Last worked'}" Classes="secondary" />
             </Grid>
             <ItemsControl x:Name="RepeatList" ItemsSource="{Binding Repeats}" Background="Transparent">
               <ItemsControl.ItemTemplate>
@@ -771,7 +772,7 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                           <!-- Clicking the call opens the details strip; the rest of the row only picks it. -->
                           <TextBlock x:Name="RowCall" Text="{Binding Call}" FontWeight="SemiBold" Cursor="Hand" HorizontalAlignment="Left"
-                                     ToolTip.Tip="Click for station details" />
+                                     ToolTip.Tip="{l:Tr 'Click for station details'}" />
                           <Border Classes="fox" IsVisible="{Binding IsFox}" ToolTip.Tip="{Binding FoxTip}" AutomationProperties.Name="{Binding FoxTip}">
                             <TextBlock Text="{Binding FoxTag}" />
                           </Border>
@@ -801,7 +802,7 @@
                                 AutomationProperties.Name="{Binding Call, StringFormat='Call or answer {0} again'}" />
                       </Grid>
                       <!-- The clicked station's details, as in Next in line. Clicking the row again or Esc closes them. -->
-                      <Border IsVisible="{Binding DetailsOpen}" Margin="14,2,14,12" AutomationProperties.Name="Station details">
+                      <Border IsVisible="{Binding DetailsOpen}" Margin="14,2,14,12" AutomationProperties.Name="{l:Tr 'Station details'}">
                         <v:StationDetailsStrip DataContext="{Binding $parent[v:OperateView].((vm:OperateViewModel)DataContext).Details}" />
                       </Border>
                       </StackPanel>
@@ -821,20 +822,20 @@
             <!-- With only new calls and grids in it, Watching folds to one line; a new country or band always shows its rows. -->
             <DockPanel Margin="14,0">
               <Button DockPanel.Dock="Right" Classes="link" Command="{Binding ToggleWatchingCommand}" IsVisible="{Binding WatchingCanFold}"
-                      Content="{Binding WatchingOpened, Converter={x:Static v:OperateView.WatchingToggleText}}" AutomationProperties.Name="Show or hide Watching" />
-              <TextBlock Text="Watching" Classes="title" />
+                      Content="{Binding WatchingOpened, Converter={x:Static v:OperateView.WatchingToggleText}}" AutomationProperties.Name="{l:Tr 'Show or hide Watching'}" />
+              <TextBlock Text="{l:Tr 'Watching'}" Classes="title" />
             </DockPanel>
             <TextBlock Text="{Binding WatchingSummaryText}" Classes="secondary" Margin="14,2,14,6" IsVisible="{Binding WatchingFolded}" />
-            <TextBlock Text="Needed, but not callable right now. They join the line when that changes." Classes="secondary" Margin="14,2,14,6"
+            <TextBlock Text="{l:Tr 'Needed, but not callable right now. They join the line when that changes.'}" Classes="secondary" Margin="14,2,14,6"
                        IsVisible="{Binding !WatchingFolded}" />
             <!-- Column headers, so Watching's columns can be resized like the tables above. -->
             <Grid ColumnDefinitions="100,150,76,160,64,*,Auto" v:ResizableColumns.Layout="Watching" v:ResizableColumns.IsHeader="True" Margin="14,0,14,4"
                   IsVisible="{Binding !WatchingFolded}">
-              <TextBlock Grid.Column="0" Text="Call" Classes="secondary" />
-              <TextBlock Grid.Column="1" Text="Where" Classes="secondary" />
-              <TextBlock Grid.Column="2" Text="Distance" Classes="secondary" HorizontalAlignment="Right" Margin="0,0,12,0" />
-              <TextBlock Grid.Column="3" Text="Why" Classes="secondary" />
-              <TextBlock Grid.Column="4" Text="Signal" Classes="secondary" />
+              <TextBlock Grid.Column="0" Text="{l:Tr 'Call'}" Classes="secondary" />
+              <TextBlock Grid.Column="1" Text="{l:Tr 'Where'}" Classes="secondary" />
+              <TextBlock Grid.Column="2" Text="{l:Tr 'Distance'}" Classes="secondary" HorizontalAlignment="Right" Margin="0,0,12,0" />
+              <TextBlock Grid.Column="3" Text="{l:Tr 'Why'}" Classes="secondary" />
+              <TextBlock Grid.Column="4" Text="{l:Tr 'Signal'}" Classes="secondary" />
               <TextBlock Grid.Column="5" Text="{Binding DoingNowHeader}" Classes="secondary" />
             </Grid>
             <ItemsControl ItemsSource="{Binding Watching}" IsVisible="{Binding !WatchingFolded}">
@@ -887,22 +888,22 @@
       </ScrollViewer>
       <Border x:Name="SideCard" Classes="card" Padding="14,6,14,12" IsVisible="{Binding ShowSideTabs}">
         <Panel>
-          <TabControl x:Name="SideTabs" Classes="side" SelectedIndex="{Binding SideTab}" AutomationProperties.Name="Side column">
-            <TabItem Header="Band" AutomationProperties.Name="Band">
+          <TabControl x:Name="SideTabs" Classes="side" SelectedIndex="{Binding SideTab}" AutomationProperties.Name="{l:Tr 'Side column'}">
+            <TabItem Header="{l:Tr 'Band'}" AutomationProperties.Name="{l:Tr 'Band'}">
               <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-                <StackPanel Spacing="8" DataContext="{Binding Summary}" x:DataType="vm:SummaryViewModel" AutomationProperties.Name="Band summary">
+                <StackPanel Spacing="8" DataContext="{Binding Summary}" x:DataType="vm:SummaryViewModel" AutomationProperties.Name="{l:Tr 'Band summary'}">
                   <TextBlock Text="{Binding Title}" Classes="title" />
                   <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="10">
-                    <StackPanel><TextBlock Text="{Binding StationsHeard}" FontSize="22" FontWeight="SemiBold" Classes="num" /><TextBlock Text="Stations heard" Classes="secondary" /></StackPanel>
-                    <StackPanel Grid.Column="1"><TextBlock Text="{Binding Countries}" FontSize="22" FontWeight="SemiBold" Classes="num" /><TextBlock Text="Countries" Classes="secondary" /></StackPanel>
-                    <StackPanel Grid.Row="1"><TextBlock Text="{Binding CallingCq}" FontSize="22" FontWeight="SemiBold" Classes="num" /><TextBlock Text="Calling CQ" Classes="secondary" /></StackPanel>
-                    <StackPanel Grid.Row="1" Grid.Column="1"><TextBlock Text="{Binding YouNeed}" FontSize="22" FontWeight="SemiBold" Classes="num" Foreground="{DynamicResource AccentTextBrush}" /><TextBlock Text="You need" Classes="secondary" /></StackPanel>
+                    <StackPanel><TextBlock Text="{Binding StationsHeard}" FontSize="22" FontWeight="SemiBold" Classes="num" /><TextBlock Text="{l:Tr 'Stations heard'}" Classes="secondary" /></StackPanel>
+                    <StackPanel Grid.Column="1"><TextBlock Text="{Binding Countries}" FontSize="22" FontWeight="SemiBold" Classes="num" /><TextBlock Text="{l:Tr 'Countries'}" Classes="secondary" /></StackPanel>
+                    <StackPanel Grid.Row="1"><TextBlock Text="{Binding CallingCq}" FontSize="22" FontWeight="SemiBold" Classes="num" /><TextBlock Text="{l:Tr 'Calling CQ'}" Classes="secondary" /></StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1"><TextBlock Text="{Binding YouNeed}" FontSize="22" FontWeight="SemiBold" Classes="num" Foreground="{DynamicResource AccentTextBrush}" /><TextBlock Text="{l:Tr 'You need'}" Classes="secondary" /></StackPanel>
                   </Grid>
                   <TextBlock Text="{Binding Caption}" Classes="secondary num" FontSize="12" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding LogNotice}" IsVisible="{Binding HasLogNotice}" Foreground="{DynamicResource CautionBrush}" TextWrapping="Wrap" />
                   <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlBorderBrush}" Padding="0,10,0,0">
                     <StackPanel Spacing="6">
-                      <TextBlock Text="Heard from" Classes="title" />
+                      <TextBlock Text="{l:Tr 'Heard from'}" Classes="title" />
                       <ItemsControl ItemsSource="{Binding Continents}" HorizontalAlignment="Stretch">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -924,32 +925,32 @@
                   <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlBorderBrush}" Padding="0,10,0,0">
                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                       <TextBlock Grid.ColumnSpan="2" Text="{Binding LogTitle}" Classes="title" Margin="0,0,0,6" />
-                      <TextBlock Grid.Row="1" Text="Countries" Classes="secondary" Margin="0,2,16,2" />
+                      <TextBlock Grid.Row="1" Text="{l:Tr 'Countries'}" Classes="secondary" Margin="0,2,16,2" />
                       <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LogCountries}" Classes="num" TextWrapping="Wrap" Margin="0,2" />
-                      <TextBlock Grid.Row="2" Text="US states" Classes="secondary" Margin="0,2,16,2" />
+                      <TextBlock Grid.Row="2" Text="{l:Tr 'US states'}" Classes="secondary" Margin="0,2,16,2" />
                       <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LogStates}" Classes="num" TextWrapping="Wrap" Margin="0,2" />
-                      <TextBlock Grid.Row="3" Text="Grid squares" Classes="secondary" Margin="0,2,16,2" />
+                      <TextBlock Grid.Row="3" Text="{l:Tr 'Grid squares'}" Classes="secondary" Margin="0,2,16,2" />
                       <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LogGrids}" Classes="num" TextWrapping="Wrap" Margin="0,2" />
-                      <TextBlock Grid.Row="4" Text="This session" Classes="secondary" Margin="0,2,16,2" />
+                      <TextBlock Grid.Row="4" Text="{l:Tr 'This session'}" Classes="secondary" Margin="0,2,16,2" />
                       <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Tonight}" Classes="num" TextWrapping="Wrap" Margin="0,2" />
                     </Grid>
                   </Border>
                 </StackPanel>
               </ScrollViewer>
             </TabItem>
-            <TabItem Header="Heard" AutomationProperties.Name="Heard here">
+            <TabItem Header="{l:Tr 'Heard'}" AutomationProperties.Name="{l:Tr 'Heard here'}">
               <ScrollViewer x:Name="HeardScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
             <StackPanel x:Name="HeardPanel" Spacing="8" DataContext="{Binding Map}" x:DataType="vm:HeardMapViewModel">
-              <TextBlock Text="Heard here" Classes="title" />
+              <TextBlock Text="{l:Tr 'Heard here'}" Classes="title" />
               <TextBlock Text="{Binding Headline}" Classes="secondary" FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,0" />
               <WrapPanel ItemSpacing="6" LineSpacing="6">
-                <ComboBox ItemsSource="{x:Static vm:HeardMapViewModel.Views}" SelectedItem="{Binding View}" MinWidth="110" AutomationProperties.Name="Map view" ToolTip.Tip="Map view" />
-                <ComboBox ItemsSource="{x:Static vm:HeardMapViewModel.Shows}" SelectedItem="{Binding Show}" MinWidth="130" AutomationProperties.Name="Stations shown" ToolTip.Tip="Stations shown" />
-                <ComboBox ItemsSource="{x:Static vm:HeardMapViewModel.Colours}" SelectedItem="{Binding Colour}" MinWidth="110" AutomationProperties.Name="Colour by" ToolTip.Tip="Colour by" />
+                <ComboBox Classes="tr" ItemsSource="{x:Static vm:HeardMapViewModel.Views}" SelectedItem="{Binding View}" MinWidth="110" AutomationProperties.Name="{l:Tr 'Map view'}" ToolTip.Tip="{l:Tr 'Map view'}" />
+                <ComboBox Classes="tr" ItemsSource="{x:Static vm:HeardMapViewModel.Shows}" SelectedItem="{Binding Show}" MinWidth="130" AutomationProperties.Name="{l:Tr 'Stations shown'}" ToolTip.Tip="{l:Tr 'Stations shown'}" />
+                <ComboBox Classes="tr" ItemsSource="{x:Static vm:HeardMapViewModel.Colours}" SelectedItem="{Binding Colour}" MinWidth="110" AutomationProperties.Name="{l:Tr 'Colour by'}" ToolTip.Tip="{l:Tr 'Colour by'}" />
               </WrapPanel>
               <WrapPanel ItemSpacing="14">
-                <CheckBox Content="Who heard you" IsChecked="{Binding HearsMe}" />
-                <CheckBox Content="Day and night" IsChecked="{Binding DayNight}" IsVisible="{Binding World}" />
+                <CheckBox Content="{l:Tr 'Who heard you'}" IsChecked="{Binding HearsMe}" />
+                <CheckBox Content="{l:Tr 'Day and night'}" IsChecked="{Binding DayNight}" IsVisible="{Binding World}" />
               </WrapPanel>
               <v:StationMap Points="{Binding Points}" Centre="{Binding Centre}" World="{Binding World}" DayNight="{Binding DayNight}"
                             ContactPoint="{Binding ContactPoint}" NowUtc="{Binding NowUtc}" Units="{Binding Units}" HorizontalAlignment="Stretch" />
@@ -966,7 +967,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <TextBlock Text="Band activity, last hour" Classes="title" Margin="0,6,0,0" />
+              <TextBlock Text="{l:Tr 'Band activity, last hour'}" Classes="title" Margin="0,6,0,0" />
               <v:ActivityChart Activity="{Binding Activity}" NowUtc="{Binding NowUtc}" Height="80" HorizontalAlignment="Stretch"
                                AutomationProperties.Name="{Binding ActivityText}" />
               <TextBlock Text="{Binding ActivityText}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
@@ -977,13 +978,13 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="5">
                   <Rectangle Width="9" Height="9" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                  <TextBlock Text="Needed stations" Classes="secondary" FontSize="12" />
+                  <TextBlock Text="{l:Tr 'Needed stations'}" Classes="secondary" FontSize="12" />
                 </StackPanel>
               </StackPanel>
             </StackPanel>
               </ScrollViewer>
             </TabItem>
-            <TabItem Header="Signal" AutomationProperties.Name="Your signal">
+            <TabItem Header="{l:Tr 'Signal'}" AutomationProperties.Name="{l:Tr 'Your signal'}">
               <ScrollViewer x:Name="SignalScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
               <StackPanel x:Name="SignalPanel" Spacing="6">
                 <TextBlock Text="{Binding SignalTitle}" Classes="title" />
@@ -992,24 +993,24 @@
                 <TextBlock Text="{Binding SignalHeadline}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding SignalCountries}" TextWrapping="Wrap" Margin="0,-2,0,0"
                            IsVisible="{Binding SignalCountries, Converter={x:Static v:Converters.NotEmpty}}"
-                           ToolTip.Tip="{Binding SignalCountriesTip}" AutomationProperties.Name="Countries that heard you" />
-                <TextBlock Text="Stations hearing you · every 5 minutes" Classes="secondary" FontSize="12" />
+                           ToolTip.Tip="{Binding SignalCountriesTip}" AutomationProperties.Name="{l:Tr 'Countries that heard you'}" />
+                <TextBlock Text="{l:Tr 'Stations hearing you · every 5 minutes'}" Classes="secondary" FontSize="12" />
                 <v:ReceptionChart History="{Binding SignalHistory}" Height="100"
-                                  AutomationProperties.Name="Distinct stations hearing you in five-minute intervals over the last hour"
-                                  ToolTip.Tip="One count per receiver per interval, on this band and mode. Times are local. The final bar is incomplete. Reports can arrive late; fewer transmissions or a feed outage can also lower counts." />
-                <TextBlock Text="Last hour · local time · * current interval incomplete" Classes="secondary" FontSize="11" TextWrapping="Wrap" />
+                                  AutomationProperties.Name="{l:Tr 'Distinct stations hearing you in five-minute intervals over the last hour'}"
+                                  ToolTip.Tip="{l:Tr 'One count per receiver per interval, on this band and mode. Times are local. The final bar is incomplete. Reports can arrive late; fewer transmissions or a feed outage can also lower counts.'}" />
+                <TextBlock Text="{l:Tr 'Last hour · local time · * current interval incomplete'}" Classes="secondary" FontSize="11" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                   <StackPanel>
-                    <TextBlock Text="Farthest" Classes="secondary" FontSize="12" />
+                    <TextBlock Text="{l:Tr 'Farthest'}" Classes="secondary" FontSize="12" />
                     <TextBlock Text="{Binding SignalFarthest}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <StackPanel Grid.Column="1">
-                    <TextBlock Text="Best report" Classes="secondary" FontSize="12" />
+                    <TextBlock Text="{l:Tr 'Best report'}" Classes="secondary" FontSize="12" />
                     <TextBlock Text="{Binding SignalBest}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding SignalNeighbours}" TextWrapping="Wrap" IsVisible="{Binding SignalNeighbours, Converter={x:Static v:Converters.NotEmpty}}"
-                           ToolTip.Tip="From PSK Reporter receivers that heard both you and stations within 300 miles in the last 30 minutes. Details in the Reach view." />
+                           ToolTip.Tip="{l:Tr 'From PSK Reporter receivers that heard both you and stations within 300 miles in the last 30 minutes. Details in the Reach view.'}" />
                 <ItemsControl ItemsSource="{Binding ReportRows}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ReportRowViewModel">
@@ -1022,11 +1023,11 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Classes="link" Command="{Binding OpenReachCommand}"><TextBlock Text="Open reach view" /></Button>
+                <Button Classes="link" Command="{Binding OpenReachCommand}"><TextBlock Text="{l:Tr 'Open reach view'}" /></Button>
               </StackPanel>
               </ScrollViewer>
             </TabItem>
-            <TabItem Header="Session" AutomationProperties.Name="This session">
+            <TabItem Header="{l:Tr 'Session'}" AutomationProperties.Name="{l:Tr 'This session'}">
               <ScrollViewer x:Name="SessionScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
           <StackPanel x:Name="SessionPanel" Spacing="4">
             <TextBlock Text="{Binding TonightTitle}" Classes="title" />
@@ -1051,20 +1052,20 @@
             </TabItem>
           </TabControl>
           <Button Classes="rail" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,-8,0" Content="»" FontSize="15"
-                  Command="{Binding ToggleSideCommand}" AutomationProperties.Name="Fold the side column"
-                  ToolTip.Tip="Fold this column to a thin rail, so the call list gets the full width." />
+                  Command="{Binding ToggleSideCommand}" AutomationProperties.Name="{l:Tr 'Fold the side column'}"
+                  ToolTip.Tip="{l:Tr 'Fold this column to a thin rail, so the call list gets the full width.'}" />
         </Panel>
       </Border>
-      <Border x:Name="SideRail" Classes="card" Padding="2,6" IsVisible="{Binding ShowSideRail}" AutomationProperties.Name="Side column, folded">
+      <Border x:Name="SideRail" Classes="card" Padding="2,6" IsVisible="{Binding ShowSideRail}" AutomationProperties.Name="{l:Tr 'Side column, folded'}">
         <StackPanel x:Name="RailStack" Spacing="6">
           <Button Classes="rail" Content="«" FontSize="15" HorizontalAlignment="Center" Command="{Binding ToggleSideCommand}"
-                  AutomationProperties.Name="Open the side column" ToolTip.Tip="Open the side column again." />
+                  AutomationProperties.Name="{l:Tr 'Open the side column'}" ToolTip.Tip="{l:Tr 'Open the side column again.'}" />
           <Button Classes="rail" HorizontalAlignment="Center" Command="{Binding ShowSideCommand}" CommandParameter="0"
-                  AutomationProperties.Name="{Binding RailBand}" ToolTip.Tip="Open the Band tab.">
+                  AutomationProperties.Name="{Binding RailBand}" ToolTip.Tip="{l:Tr 'Open the Band tab.'}">
             <LayoutTransformControl x:Name="RailBandText"><TextBlock Text="{Binding RailBand}" /></LayoutTransformControl>
           </Button>
           <Button Classes="rail" HorizontalAlignment="Center" Command="{Binding ShowSideCommand}" CommandParameter="2"
-                  AutomationProperties.Name="{Binding RailSignal}" ToolTip.Tip="Open the Signal tab.">
+                  AutomationProperties.Name="{Binding RailSignal}" ToolTip.Tip="{l:Tr 'Open the Signal tab.'}">
             <LayoutTransformControl x:Name="RailSignalText"><TextBlock Text="{Binding RailSignal}" /></LayoutTransformControl>
           </Button>
         </StackPanel>

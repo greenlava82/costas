@@ -8,6 +8,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -94,19 +95,19 @@ public sealed partial class RemoteUserEditViewModel : ObservableObject
     }
 
     /// <summary>The name on the collapsed line.</summary>
-    public string DisplayName => string.IsNullOrWhiteSpace(Username) ? "New user" : Username.Trim();
+    public string DisplayName => string.IsNullOrWhiteSpace(Username) ? Loc.T("New user") : Username.Trim();
 
     /// <summary>The state on the collapsed line: may they sign in, and is there a password.</summary>
     public string Summary =>
-        (Enabled ? "Allowed" : "Not allowed") + " · "
+        (Enabled ? "Allowed" : Loc.T("Not allowed")) + " · "
         + (NewPassword.Length > 0 ? "new password when you save" : HasPassword ? "password set" : "no password yet")
-        + (SelectedProfileChoice is { Id: not null } p ? " · operates as " + p.Label : string.Empty);
+        + (SelectedProfileChoice is { Id: not null } p ? Loc.T(" · operates as ") + p.Label : string.Empty);
 
     /// <summary>The edit button's text.</summary>
     public string EditLabel => IsEditing ? "Done" : "Edit";
 
     /// <summary>What the empty password box says.</summary>
-    public string PasswordPlaceholder => HasPassword ? "Password set (type to change)" : "Password (10 characters or more)";
+    public string PasswordPlaceholder => HasPassword ? Loc.T("Password set (type to change)") : Loc.T("Password (10 characters or more)");
 
     /// <summary>Said after "Sign out everywhere".</summary>
     [ObservableProperty]

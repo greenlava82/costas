@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Ft8Client.App.Views.PanelWindow"
         Icon="/Assets/costas.ico"
@@ -7,8 +8,8 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="12,6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
       <DockPanel>
-        <Button x:Name="PopInButton" DockPanel.Dock="Right" Content="Pop in" Padding="10,3"
-                ToolTip.Tip="Put this view back in the main window" AutomationProperties.Name="Pop this view back in" />
+        <Button x:Name="PopInButton" DockPanel.Dock="Right" Content="{l:Tr 'Pop in'}" Padding="10,3"
+                ToolTip.Tip="{l:Tr 'Put this view back in the main window'}" AutomationProperties.Name="{l:Tr 'Pop this view back in'}" />
         <TextBlock x:Name="Heading" FontWeight="SemiBold" VerticalAlignment="Center" />
       </DockPanel>
     </Border>

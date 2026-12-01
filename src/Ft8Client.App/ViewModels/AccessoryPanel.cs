@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Ft8Client.Rig.Flex;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -58,8 +59,8 @@ public sealed record AccessoryPanel(
             : tuner.Bypass ? "Bypass" : "Operate";
         var tunerFree = canChange && tuner is { Tuning: false };
         var parts = new List<string>(2);
-        if (amp is not null) parts.Add($"Amp: {ampState}");
-        if (tuner is not null) parts.Add($"Tuner: {tunerState}");
+        if (amp is not null) parts.Add(Loc.F("Amp: {0}", ampState));
+        if (tuner is not null) parts.Add(Loc.F("Tuner: {0}", tunerState));
         return new AccessoryPanel(
             amp is not null, amp?.Name ?? string.Empty, ampState, ampKind,
             canChange && amp is { Operate: false } && !starting,

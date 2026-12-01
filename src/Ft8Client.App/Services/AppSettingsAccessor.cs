@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Ft8Client.Data.Settings;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -66,7 +67,7 @@ public sealed class AppSettingsAccessor(SettingsStore store, AppSettings initial
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                _saveProblem = $"Settings could not be saved ({ex.Message}). Changes apply until Costas closes; it tries again on the next change.";
+                _saveProblem = Loc.F("Settings could not be saved ({0}). Changes apply until Costas closes; it tries again on the next change.", ex.Message);
                 Serilog.Log.Warning(ex, "Could not save settings to {Path}", store.Path);
             }
             _current = copy;

@@ -9,6 +9,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -33,7 +34,7 @@ public partial class PanelWindow : Window
     public void Fill(int tab, string name, Control view)
     {
         Tab = tab;
-        Title = $"Costas · {name}";
+        Title = Loc.F("Costas · {0}", name);
         Heading.Text = name;
         Body.Content = view;
     }

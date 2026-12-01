@@ -24,6 +24,7 @@ using Ft8Client.Core.Stations;
 using Ft8Client.Core.Time;
 using Ft8Client.Data.Log;
 using Ft8Client.Core.Transmit;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Engine;
 
@@ -146,7 +147,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         _keys.OverEnded += OnKeyboardOverEnded;
         _keys.Changed += Publish;
         foreach (var name in new[] { ServiceNames.Radio, ServiceNames.Audio, ServiceNames.Decoder, ServiceNames.Qrz, ServiceNames.Psk, ServiceNames.Rbn })
-            _services[name] = ServiceStatus.Off("Not started");
+            _services[name] = ServiceStatus.Off(Loc.T("Not started"));
         lock (_gate) ReloadContestLog();
         Publish();
     }
@@ -616,7 +617,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         {
             if (_quickSlot == slot) _quickSlot = null;
             _services[ServiceNames.Decoder] = result.Succeeded
-                ? new ServiceStatus(ServiceHealth.Ok, $"{result.Decodes.Count} decodes in {result.Elapsed.TotalSeconds:0.0} s", _clock.UtcNow)
+                ? new ServiceStatus(ServiceHealth.Ok, Loc.F("{0} decodes in {1:0.0} s", result.Decodes.Count, result.Elapsed.TotalSeconds), _clock.UtcNow)
                 : new ServiceStatus(ServiceHealth.Degraded, result.Message, _clock.UtcNow);
             if (mode != _config.Mode || HeardBeforeMove(slot)) return false;
             var now = _clock.UtcNow;
@@ -847,7 +848,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
             if (_engine.View is { Outcome: ContactOutcome.InProgress, ReportSent: not null, ReportReceived: not null } kept)
             {
                 _engine.Hold(_clock.UtcNow);
-                _fault = $"{message} The contact with {kept.DxCall} is kept: its RR73 still logs it, and Ctrl+R sends again.";
+                _fault = Loc.F("{0} The contact with {1} is kept: its RR73 still logs it, and Ctrl+R sends again.", message, kept.DxCall);
             }
             else
             {
@@ -906,7 +907,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 // A contact that did not reach the log must never pass unnoticed.
-                failed = $"The contact with {entry.Call} could not be written to the log ({ex.Message}). Write it down, then check the disk and restart Costas.";
+                failed = Loc.F("The contact with {0} could not be written to the log ({1}). Write it down, then check the disk and restart Costas.", entry.Call, ex.Message);
                 Serilog.Log.Error(ex, "Log write failed");
             }
             lock (_gate)
@@ -1231,7 +1232,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         {
             if (_engine.CallingCq || _engine.InContact || _kbd.InContact || _keys.Active || _tx.Transmitting
                 || _rigTuningUntil > _clock.UtcNow)
-                return "Tune is only available while nothing else is being sent.";
+                return Loc.T("Tune is only available while nothing else is being sent.");
             offset = _txOffset;
             // PSK and RTTY have no slots, so the clock check does not apply to them (docs/09-keyboard-modes.md section 9).
             guard = new TxGuardInput(_config.Band, _dialHz, KeyboardMode ? null : ClockEstimate.Offset(_sntpOffset, _medianDt), _config.ClockBlockSeconds,
@@ -1248,7 +1249,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
             return null;
         }
         var why = await _tx.TuneAsync(offset, seconds, guard).ConfigureAwait(false);
-        lock (_gate) _fault = why is null ? null : "No tune tone was sent. " + why;
+        lock (_gate) _fault = why is null ? null : Loc.T("No tune tone was sent. ") + why;
         Publish();
         return why;
     }
@@ -1362,7 +1363,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
             }
             _dialHz = hz;
         }
-        if (outside is not null) _ = HaltAsync($"Transmission stopped: the dial moved. {outside}");
+        if (outside is not null) _ = HaltAsync(Loc.F("Transmission stopped: the dial moved. {0}", outside));
         Publish();
     }
 
@@ -1666,7 +1667,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         lock (_gate)
         {
             if (ModeInfo.IsSlotted(_config.Mode)) return false;
-            _fault = $"In {ModeInfo.Name(_config.Mode)}, send with the macro keys (F1 to F5) or type and press Enter.";
+            _fault = Loc.F("In {0}, send with the macro keys (F1 to F5) or type and press Enter.", ModeInfo.Name(_config.Mode));
         }
         Publish();
         return true;

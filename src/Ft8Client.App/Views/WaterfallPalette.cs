@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Ft8Client.Core.Spectrum;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -29,7 +30,7 @@ public static class WaterfallPalette
     public const string NightRed = "night-red";
 
     /// <summary>The palettes offered, by id and the name shown.</summary>
-    public static IReadOnlyList<(string Id, string Name)> Choices { get; } = [(Wsjtx, "WSJT-X"), (Costas, "Blue to red"), (NightRed, "Night red")];
+    public static IReadOnlyList<(string Id, string Name)> Choices { get; } = [(Wsjtx, "WSJT-X"), (Costas, Loc.T("Blue to red")), (NightRed, Loc.T("Night red"))];
 
     // WSJT-X Palettes/Default.pal (sourceforge.net/p/wsjt/wsjtx, b4f9a43, read 2026-11-16). GPLv3, as Costas.
     private static readonly (int R, int G, int B)[] WsjtxStops =

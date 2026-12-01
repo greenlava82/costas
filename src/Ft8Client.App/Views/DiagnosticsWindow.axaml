@@ -1,13 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels"
         x:Class="Ft8Client.App.Views.DiagnosticsWindow"
         Icon="/Assets/costas.ico"
         x:DataType="vm:DiagnosticsViewModel"
-        Title="Diagnostics" Width="820" Height="600" WindowStartupLocation="CenterOwner">
+        Title="{l:Tr 'Diagnostics'}" Width="820" Height="600" WindowStartupLocation="CenterOwner">
   <Grid RowDefinitions="*,Auto" Margin="20,12,20,16">
-    <TabControl x:Name="Tabs" AutomationProperties.Name="Diagnostics">
-      <TabItem Header="Status">
+    <TabControl x:Name="Tabs" AutomationProperties.Name="{l:Tr 'Diagnostics'}">
+      <TabItem Header="{l:Tr 'Status'}">
         <ScrollViewer>
           <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
@@ -21,19 +22,19 @@
           </ItemsControl>
         </ScrollViewer>
       </TabItem>
-      <TabItem x:Name="CatTab" Header="CAT log">
+      <TabItem x:Name="CatTab" Header="{l:Tr 'CAT log'}">
         <Grid RowDefinitions="Auto,*,Auto" DataContext="{Binding CatLog}" x:DataType="vm:CatLogViewModel">
           <TextBlock Classes="secondary" TextWrapping="Wrap" Margin="0,4,0,8"
-                     Text="Every command Costas sends to the radio (through rigctld, FLRig or DXLab Commander) and what came back. &gt; is what was sent, &lt; the answer, ! a command that got no answer. Send it with a problem report when the radio does something odd." />
+                     Text="{l:Tr 'Every command Costas sends to the radio (through rigctld, FLRig or DXLab Commander) and what came back. > is what was sent, &lt; the answer, ! a command that got no answer. Send it with a problem report when the radio does something odd.'}" />
           <TextBox x:Name="CatText" Grid.Row="1" Text="{Binding Text}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
                    FontFamily="{StaticResource MessageFont}" FontSize="12"
                    ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                   AutomationProperties.Name="CAT log" />
+                   AutomationProperties.Name="{l:Tr 'CAT log'}" />
           <DockPanel Grid.Row="2" Margin="0,8,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-              <ToggleButton Content="Pause" IsChecked="{Binding Paused}" IsEnabled="{Binding Available}" ToolTip.Tip="Stop adding new lines while you read" />
-              <Button Content="Copy" Click="OnCopyCatLog" IsEnabled="{Binding Available}" />
-              <Button Content="Clear" Command="{Binding ClearCommand}" IsEnabled="{Binding Available}" />
+              <ToggleButton Content="{l:Tr 'Pause'}" IsChecked="{Binding Paused}" IsEnabled="{Binding Available}" ToolTip.Tip="{l:Tr 'Stop adding new lines while you read'}" />
+              <Button Content="{l:Tr 'Copy'}" Click="OnCopyCatLog" IsEnabled="{Binding Available}" />
+              <Button Content="{l:Tr 'Clear'}" Command="{Binding ClearCommand}" IsEnabled="{Binding Available}" />
             </StackPanel>
             <TextBlock Text="{Binding Summary}" Classes="secondary" VerticalAlignment="Center" />
           </DockPanel>
@@ -42,8 +43,8 @@
     </TabControl>
     <DockPanel Grid.Row="1" Margin="0,12,0,0">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-        <Button Content="Refresh" Command="{Binding RefreshCommand}" />
-        <Button Content="Save diagnostics bundle" Command="{Binding SaveBundleCommand}" />
+        <Button Content="{l:Tr 'Refresh'}" Command="{Binding RefreshCommand}" />
+        <Button Content="{l:Tr 'Save diagnostics bundle'}" Command="{Binding SaveBundleCommand}" />
       </StackPanel>
       <TextBlock Text="{Binding Message}" VerticalAlignment="Center" TextWrapping="Wrap" />
     </DockPanel>

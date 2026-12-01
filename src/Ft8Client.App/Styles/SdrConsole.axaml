@@ -1,4 +1,5 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels" xmlns:v="using:Ft8Client.App.Views">
   <Styles.Resources>
     <DataTemplate x:Key="InstrumentFaceTemplate" x:DataType="vm:MainViewModel">
@@ -7,25 +8,25 @@
           <Border BorderBrush="#39627D" BorderThickness="0,0,1,0" Padding="18,14">
             <StackPanel Spacing="4" VerticalAlignment="Center">
               <TextBlock Text="COSTAS" FontFamily="{StaticResource MessageFont}" FontSize="22" FontWeight="Bold" LetterSpacing="3" Foreground="#C2F3FF" />
-              <TextBlock Text="SIGNAL WORKSTATION" FontSize="9" LetterSpacing="1" Foreground="#7BABC5" />
+              <TextBlock Text="{l:Tr 'SIGNAL WORKSTATION'}" FontSize="9" LetterSpacing="1" Foreground="#7BABC5" />
               <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0"><TextBlock Text="{Binding SelectedMode}" Foreground="#69D6E8" FontFamily="{StaticResource MessageFont}" FontSize="11" /><TextBlock Text="{Binding SelectedBandChoice.Name}" Foreground="#7BABC5" FontFamily="{StaticResource MessageFont}" FontSize="11" /></StackPanel>
             </StackPanel>
           </Border>
           <Border Grid.Column="1" BorderBrush="#39627D" BorderThickness="0,0,1,0" Padding="20,10">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-              <StackPanel><TextBlock Text="DIAL / MHz" Foreground="#6995AD" FontSize="10" FontFamily="{StaticResource MessageFont}" LetterSpacing="2" />
-                <Button Classes="instrument-dial" IsEnabled="{Binding CanChangeBand}" ToolTip.Tip="Edit dial frequency" AutomationProperties.Name="Dial frequency">
+              <StackPanel><TextBlock Text="{l:Tr 'DIAL / MHz'}" Foreground="#6995AD" FontSize="10" FontFamily="{StaticResource MessageFont}" LetterSpacing="2" />
+                <Button Classes="instrument-dial" IsEnabled="{Binding CanChangeBand}" ToolTip.Tip="{l:Tr 'Edit dial frequency'}" AutomationProperties.Name="{l:Tr 'Dial frequency'}">
                   <TextBlock Text="{Binding Frequency}" Foreground="#80EDFA" FontFamily="{StaticResource MessageFont}" FontSize="40" FontWeight="SemiBold" />
                 </Button>
               </StackPanel>
               <v:TxFaceMeters Grid.Column="1" LabelBrush="#6995AD" ValueBrush="#B9DCEC" MeterBrush="#58D9EA" CautionBrush="#F0A64B"
                               TrackBrush="#243F52" FontFamily="{StaticResource MessageFont}" />
-              <Button Grid.Column="2" Classes="instrument-dial" Content="SET DIAL" IsEnabled="{Binding CanChangeBand}" VerticalAlignment="Center" Foreground="#8DDAEE" BorderBrush="#39627D" BorderThickness="1" Padding="10,6" FontFamily="{StaticResource MessageFont}" FontSize="10" ToolTip.Tip="Open the dial frequency editor" />
+              <Button Grid.Column="2" Classes="instrument-dial" Content="{l:Tr 'SET DIAL'}" IsEnabled="{Binding CanChangeBand}" VerticalAlignment="Center" Foreground="#8DDAEE" BorderBrush="#39627D" BorderThickness="1" Padding="10,6" FontFamily="{StaticResource MessageFont}" FontSize="10" ToolTip.Tip="{l:Tr 'Open the dial frequency editor'}" />
             </Grid>
           </Border>
           <StackPanel Grid.Column="2" Margin="18,12" Spacing="8" VerticalAlignment="Center">
             <DockPanel><TextBlock Text="SLOT" Foreground="#6995AD" FontFamily="{StaticResource MessageFont}" FontSize="10" /><TextBlock Text="{Binding SlotRemaining}" Foreground="#B9DCEC" HorizontalAlignment="Right" FontFamily="{StaticResource MessageFont}" FontSize="12" /></DockPanel>
-            <v:SlotMeter Value="{Binding SlotProgress}" Height="10" MeterBrush="#58D9EA" TrackBrush="#243F52" AutomationProperties.Name="Slot progress" />
+            <v:SlotMeter Value="{Binding SlotProgress}" Height="10" MeterBrush="#58D9EA" TrackBrush="#243F52" AutomationProperties.Name="{l:Tr 'Slot progress'}" />
             <TextBlock Classes="instrument-phase" Classes.transmitting="{Binding Transmitting}" Text="{Binding SlotLabel}" FontFamily="{StaticResource MessageFont}" FontSize="11" />
           </StackPanel>
         </Grid>

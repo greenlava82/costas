@@ -15,6 +15,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Ft8Client.Core.Spectrum;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -307,7 +308,7 @@ public sealed class WaterfallView : Control
             var edge = edgeHz / 3000.0 * width;
             context.FillRectangle(FilteredOut, new Rect(edge, ScaleHeight, Math.Max(0, width - edge), plotHeight));
             context.DrawLine(FilterEdgePen, new Point(edge, ScaleHeight), new Point(edge, height));
-            var label = new FormattedText($"Filter {edgeHz.ToString(CultureInfo.InvariantCulture)} Hz", CultureInfo.InvariantCulture,
+            var label = new FormattedText(Loc.F("Filter {0} Hz", edgeHz.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture,
                 FlowDirection.LeftToRight, new Typeface("Inter"), 10, Brushes.LightGray);
             var lx = edge + 4 + label.Width < width ? edge + 4 : Math.Max(2, edge - label.Width - 4);
             context.DrawText(label, new Point(lx, height - label.Height - 2));
@@ -316,7 +317,7 @@ public sealed class WaterfallView : Control
         context.DrawLine(MarkerPen, new Point(marker, ScaleHeight), new Point(marker, height));
         if (_count == 0 && _tags.Count == 0)
         {
-            var text = new FormattedText("Waiting for receive audio", CultureInfo.InvariantCulture,
+            var text = new FormattedText(Loc.T("Waiting for receive audio"), CultureInfo.InvariantCulture,
                 FlowDirection.LeftToRight, new Typeface("Inter"), 11, Brushes.LightGray);
             context.DrawText(text, new Point(Math.Max(4, (width - text.Width) / 2), 22));
         }

@@ -12,6 +12,7 @@ using Ft8Client.Core.Contacts;
 using Ft8Client.Core.Messages;
 using Ft8Client.Data.Adif;
 using Ft8Client.Data.Log;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -67,7 +68,7 @@ public sealed class DatabaseSessionLog(QsoRepository qsos, UploadQueueRepository
         if (c.Contest is { } contest && e.ExchangeSent is { } sent && e.ExchangeReceived is { } rcvd)
         {
             ContestAdif.Tag(q, contest, sent, rcvd);
-            q.Comment = $"{contest.ShortName}: sent {sent}, rcvd {rcvd}";
+            q.Comment = Loc.F("{0}: sent {1}, rcvd {2}", contest.ShortName, sent, rcvd);
             if (contest.Exchange == Core.Contests.ContestExchangeKind.Roundup)
             {
                 q.RstSent = sent.Split(' ')[0];

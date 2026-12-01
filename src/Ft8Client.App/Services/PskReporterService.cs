@@ -22,6 +22,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Integrations.Net;
 using Ft8Client.Integrations.PskReporter;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -122,7 +123,7 @@ public sealed class PskReporterService : IAsyncDisposable
         _session.KeyboardHeard += OnKeyboardHeard;
         // PSK31, PSK63 and RTTY have no slots to catch up on, so follow a band or mode change when it happens.
         _session.BandChanged += FollowNeighbours;
-        _ = Task.Run(() => LoopSupervisor.RunAsync("PSK Reporter upload", () => UploadLoopAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("PSK Reporter upload"), () => UploadLoopAsync(_cts.Token), _cts.Token));
         _identity = Task.Run(() => FollowIdentityAsync(_settings.Current));
         _identity.Wait();
     }
@@ -155,7 +156,7 @@ public sealed class PskReporterService : IAsyncDisposable
             if (!on)
             {
                 _session.SetReportsAvailable(false);
-                _session.SetService(ServiceNames.Psk, ServiceStatus.Off("PSK Reporter off"));
+                _session.SetService(ServiceNames.Psk, ServiceStatus.Off(Loc.T("PSK Reporter off")));
                 return;
             }
             if (previous.Length > 0) Log.Information("PSK Reporter now follows {Call}", call);
@@ -172,7 +173,7 @@ public sealed class PskReporterService : IAsyncDisposable
                 _session.SetReportsAvailable(st.Health == ServiceHealth.Ok || _queryWorking);
                 if (st.Health == ServiceHealth.Ok || !_queryWorking) _session.SetService(ServiceNames.Psk, st);
             };
-            _session.SetService(ServiceNames.Psk, new ServiceStatus(ServiceHealth.Degraded, "Connecting to the live feed", _clock.UtcNow));
+            _session.SetService(ServiceNames.Psk, new ServiceStatus(ServiceHealth.Degraded, Loc.T("Connecting to the live feed"), _clock.UtcNow));
             _feed = feed;
             feed.Start(call);
             FollowNeighbours();
@@ -309,14 +310,14 @@ public sealed class PskReporterService : IAsyncDisposable
                 {
                     _queryWorking = false;
                     _session.SetReportsAvailable(false);
-                    _session.SetService(ServiceNames.Psk, new ServiceStatus(ServiceHealth.Down, "PSK Reporter unreachable", _clock.UtcNow));
+                    _session.SetService(ServiceNames.Psk, new ServiceStatus(ServiceHealth.Down, Loc.T("PSK Reporter unreachable"), _clock.UtcNow));
                 }
                 else
                 {
                     _queryWorking = true;
                     foreach (var r in reports) Store(r, "query");
                     _session.SetReportsAvailable(true);
-                    _session.SetService(ServiceNames.Psk, new ServiceStatus(ServiceHealth.Degraded, "Live feed down; reports every 5 minutes", _clock.UtcNow));
+                    _session.SetService(ServiceNames.Psk, new ServiceStatus(ServiceHealth.Degraded, Loc.T("Live feed down; reports every 5 minutes"), _clock.UtcNow));
                 }
             }
             try

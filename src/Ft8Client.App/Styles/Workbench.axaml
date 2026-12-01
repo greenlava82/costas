@@ -1,4 +1,5 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels" xmlns:v="using:Ft8Client.App.Views">
   <!-- Workbench: a piece of bench test gear. Putty or graphite panels, one safety-orange accent, pill keys and a dial knob.
        Colours come from the skin palette, so the faceplate follows light and dark. -->
@@ -11,7 +12,7 @@
         <Grid ColumnDefinitions="160,*,230" ColumnSpacing="0">
           <StackPanel Margin="18,14" Spacing="3" VerticalAlignment="Center">
             <TextBlock Text="Costas" FontFamily="{StaticResource WorkbenchSans}" FontSize="22" FontWeight="SemiBold" />
-            <TextBlock Text="BENCH INSTRUMENT" FontFamily="{StaticResource WorkbenchMono}" FontSize="9" LetterSpacing="1.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock Text="{l:Tr 'BENCH INSTRUMENT'}" FontFamily="{StaticResource WorkbenchMono}" FontSize="9" LetterSpacing="1.5" Foreground="{DynamicResource TextSecondaryBrush}" />
             <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
               <TextBlock Text="{Binding SelectedMode}" FontFamily="{StaticResource WorkbenchMono}" FontSize="11" Foreground="{DynamicResource AccentTextBrush}" />
               <TextBlock Text="{Binding SelectedBandChoice.Name}" FontFamily="{StaticResource WorkbenchMono}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -22,8 +23,8 @@
                   CornerRadius="4" Margin="0,10" Padding="16,6">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
               <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="DIAL · MHz" FontFamily="{StaticResource WorkbenchMono}" FontSize="9" LetterSpacing="1.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-                <Button Classes="instrument-dial" IsEnabled="{Binding CanChangeBand}" ToolTip.Tip="Edit dial frequency" AutomationProperties.Name="Dial frequency">
+                <TextBlock Text="{l:Tr 'DIAL · MHz'}" FontFamily="{StaticResource WorkbenchMono}" FontSize="9" LetterSpacing="1.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <Button Classes="instrument-dial" IsEnabled="{Binding CanChangeBand}" ToolTip.Tip="{l:Tr 'Edit dial frequency'}" AutomationProperties.Name="{l:Tr 'Dial frequency'}">
                   <TextBlock Text="{Binding Frequency}" FontFamily="{StaticResource WorkbenchMono}" FontSize="36" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                 </Button>
               </StackPanel>
@@ -32,7 +33,7 @@
                               TrackBrush="{DynamicResource RowDividerBrush}" FontFamily="{StaticResource WorkbenchMono}" />
               <Button Grid.Column="2" Classes="instrument-dial tuning-knob" Width="50" Height="50" CornerRadius="25" VerticalAlignment="Center"
                       HorizontalContentAlignment="Center" VerticalContentAlignment="Top" IsEnabled="{Binding CanChangeBand}"
-                      ToolTip.Tip="Open the dial frequency editor" AutomationProperties.Name="Edit dial frequency"
+                      ToolTip.Tip="{l:Tr 'Open the dial frequency editor'}" AutomationProperties.Name="{l:Tr 'Edit dial frequency'}"
                       Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1,1,1,2">
                 <Border Width="3" Height="13" Margin="0,5,0,0" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" />
               </Button>
@@ -43,7 +44,7 @@
               <TextBlock Text="SLOT" FontFamily="{StaticResource WorkbenchMono}" FontSize="9" LetterSpacing="1.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
               <TextBlock Text="{Binding SlotRemaining}" HorizontalAlignment="Right" FontFamily="{StaticResource WorkbenchMono}" FontSize="11" />
             </DockPanel>
-            <v:SlotMeter Value="{Binding SlotProgress}" Height="8" MeterBrush="{DynamicResource AccentBrush}" TrackBrush="{DynamicResource RowDividerBrush}" AutomationProperties.Name="Slot progress" />
+            <v:SlotMeter Value="{Binding SlotProgress}" Height="8" MeterBrush="{DynamicResource AccentBrush}" TrackBrush="{DynamicResource RowDividerBrush}" AutomationProperties.Name="{l:Tr 'Slot progress'}" />
             <TextBlock Classes="instrument-phase" Classes.transmitting="{Binding Transmitting}" Text="{Binding SlotLabel}" FontFamily="{StaticResource WorkbenchMono}" FontSize="11" />
           </StackPanel>
         </Grid>

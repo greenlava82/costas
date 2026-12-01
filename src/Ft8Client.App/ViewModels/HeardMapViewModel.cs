@@ -16,6 +16,7 @@ using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Core.Stations;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -110,7 +111,7 @@ public sealed partial class HeardMapViewModel : ObservableObject
 
     /// <summary>The legend for the grey bars: decodes per slot, or in PSK and RTTY stations read per three minutes.</summary>
     [ObservableProperty]
-    public partial string ActivityLegend { get; set; } = "Decodes per slot";
+    public partial string ActivityLegend { get; set; } = Loc.T("Decodes per slot");
 
     /// <summary>Applies a snapshot. UI thread.</summary>
     public void Apply(SessionSnapshot s, DateTime nowUtc)
@@ -154,27 +155,27 @@ public sealed partial class HeardMapViewModel : ObservableObject
             var position = Grid.ToLatLon(contact.DxGrid) ?? Grid.ToLatLon(station?.Grid)
                 ?? station?.Entity?.Position ?? Countries?.Lookup(contact.DxCall)?.Position;
             if (position is { } at)
-                ContactPoint = new MapPoint(at, contact.DxCall, $"Calling {contact.DxCall}", TextKind.Critical, 6, 1, false);
+                ContactPoint = new MapPoint(at, contact.DxCall, Loc.F("Calling {0}", contact.DxCall), TextKind.Critical, 6, 1, false);
         }
-        Notice = Centre is null ? "Set your grid in Settings to centre the map on you." : string.Empty;
+        Notice = Centre is null ? Loc.T("Set your grid in Settings to centre the map on you.") : string.Empty;
 
         var all = s.Rank.Line.Concat(s.Rank.Watching).Concat(s.Rank.Worked);
         var heard = BuildHeard(all, _now, Show, Colour, Units, s.Band);
         var hears = HearsMe ? BuildHearsMe(s.Reports, Countries, _now) : [];
         // Rings underneath, so a station that hears me and that I hear shows as a dot inside a ring.
         Points = [.. hears, .. heard];
-        Headline = $"{heard.Count} station{(heard.Count == 1 ? "" : "s")} heard in the last 15 minutes"
-                   + (HearsMe ? $" · {hears.Count} heard you" : string.Empty);
+        Headline = (heard.Count == 1 ? Loc.T("1 station heard in the last 15 minutes") : Loc.F("{0} stations heard in the last 15 minutes", heard.Count))
+                   + (HearsMe ? Loc.F(" · {0} heard you", hears.Count) : string.Empty);
 
         Legend.Clear();
         foreach (var item in LegendFor(Colour)) Legend.Add(item);
-        if (HearsMe) Legend.Add(new LegendItem(TextKind.Success, "Heard you (PSK Reporter)", Ring: true));
-        if (ContactPoint is not null) Legend.Add(new LegendItem(TextKind.Critical, "You and your contact"));
+        if (HearsMe) Legend.Add(new LegendItem(TextKind.Success, Loc.T("Heard you (PSK Reporter)"), Ring: true));
+        if (ContactPoint is not null) Legend.Add(new LegendItem(TextKind.Critical, Loc.T("You and your contact")));
 
         Activity = s.Activity;
         var slotted = ModeInfo.IsSlotted(s.Mode);
         ActivityText = ActivitySentence(s.Activity, _now, slotted);
-        ActivityLegend = slotted ? "Decodes per slot" : "Stations per three minutes";
+        ActivityLegend = slotted ? Loc.T("Decodes per slot") : Loc.T("Stations per three minutes");
     }
 
     /// <summary>Dots for stations I heard in the window, filtered and coloured by the choices.</summary>
@@ -198,7 +199,7 @@ public sealed partial class HeardMapViewModel : ObservableObject
                 "Last heard" => (TextKind.Accent, 4.5, age <= TimeSpan.FromMinutes(1) ? 1.0 : age <= TimeSpan.FromMinutes(5) ? 0.6 : 0.3),
                 _ => (needed ? StationRowViewModel.KindOf(r.Need.Tag) : TextKind.Secondary, needed ? 5.0 : 3.5, needed ? 1.0 : 0.55),
             };
-            var tip = $"{st.Call} · {StationText.Where(st, units)} · {StationText.Need(r.Need.Tag, band)} · {Report.Format(st.LastSnr)} · heard {StationText.Ago(age)}";
+            var tip = Loc.F("{0} · {1} · {2} · {3} · heard {4}", st.Call, StationText.Where(st, units), StationText.Need(r.Need.Tag, band), Report.Format(st.LastSnr), StationText.Ago(age));
             list.Add(new MapPoint(pos, st.Call, tip, kind, size, opacity, Ring: false));
         }
         return list;
@@ -212,7 +213,7 @@ public sealed partial class HeardMapViewModel : ObservableObject
         {
             var best = g.MaxBy(r => r.Snr)!;
             if ((Grid.ToLatLon(best.ReceiverGrid) ?? countries?.Lookup(g.Key)?.Position) is not { } pos) continue;
-            var tip = $"{g.Key} heard you at {Report.Format(best.Snr)} · {StationText.Ago(nowUtc - g.Max(r => r.TimeUtc))}";
+            var tip = Loc.F("{0} heard you at {1} · {2}", g.Key, Report.Format(best.Snr), StationText.Ago(nowUtc - g.Max(r => r.TimeUtc)));
             list.Add(new MapPoint(pos, g.Key, tip, TextKind.Success, 5.5, 0.9, Ring: true));
         }
         return list;
@@ -223,22 +224,22 @@ public sealed partial class HeardMapViewModel : ObservableObject
     {
         "Signal" =>
         [
-            new(TextKind.Accent, "Strong, -10 dB or better"),
-            new(TextKind.Accent, "Fair, -11 to -17 dB", Opacity: 0.75),
-            new(TextKind.Accent, "Weak, -18 dB or below", Opacity: 0.45),
+            new(TextKind.Accent, Loc.T("Strong, -10 dB or better")),
+            new(TextKind.Accent, Loc.T("Fair, -11 to -17 dB"), Opacity: 0.75),
+            new(TextKind.Accent, Loc.T("Weak, -18 dB or below"), Opacity: 0.45),
         ],
         "Last heard" =>
         [
-            new(TextKind.Accent, "In the last minute"),
-            new(TextKind.Accent, "1 to 5 minutes ago", Opacity: 0.6),
-            new(TextKind.Accent, "5 to 15 minutes ago", Opacity: 0.3),
+            new(TextKind.Accent, Loc.T("In the last minute")),
+            new(TextKind.Accent, Loc.T("1 to 5 minutes ago"), Opacity: 0.6),
+            new(TextKind.Accent, Loc.T("5 to 15 minutes ago"), Opacity: 0.3),
         ],
         _ =>
         [
-            new(TextKind.Caution, "New DXCC"),
-            new(TextKind.Accent, "New band DXCC or new grid"),
-            new(TextKind.Normal, "New call"),
-            new(TextKind.Secondary, "Already worked", Opacity: 0.55),
+            new(TextKind.Caution, Loc.T("New DXCC")),
+            new(TextKind.Accent, Loc.T("New band DXCC or new grid")),
+            new(TextKind.Normal, Loc.T("New call")),
+            new(TextKind.Secondary, Loc.T("Already worked"), Opacity: 0.55),
         ],
     };
 
@@ -249,17 +250,17 @@ public sealed partial class HeardMapViewModel : ObservableObject
     /// </summary>
     public static string ActivitySentence(IReadOnlyList<SlotActivity> activity, DateTime nowUtc, bool slotted = true)
     {
-        var per = slotted ? "slot" : "three minutes";
+        var per = slotted ? Loc.T("slot") : Loc.T("three minutes");
         var recent = activity.Where(a => nowUtc - a.SlotStartUtc <= TimeSpan.FromMinutes(10)).ToList();
         var earlier = activity.Where(a => nowUtc - a.SlotStartUtc is var t && t > TimeSpan.FromMinutes(30) && t <= TimeSpan.FromMinutes(40)).ToList();
-        if (recent.Count < 2) return slotted ? "Band activity appears here as slots are decoded." : "Band activity appears here every three minutes, as stations are read.";
+        if (recent.Count < 2) return slotted ? Loc.T("Band activity appears here as slots are decoded.") : Loc.T("Band activity appears here every three minutes, as stations are read.");
         var now = recent.Average(a => a.Decodes);
         var needed = recent.Average(a => a.Needed);
-        var head = Math.Round(needed) == 1 ? $"About 1 needed station per {per}." : $"About {Math.Round(needed):0} needed stations per {per}.";
+        var head = Math.Round(needed) == 1 ? Loc.F("About 1 needed station per {0}.", per) : Loc.F("About {0:0} needed stations per {1}.", Math.Round(needed), per);
         if (earlier.Count < 2) return head;
         var then = earlier.Average(a => a.Decodes);
         var change = then <= 0 ? (now > 0 ? 1 : 0) : (now - then) / then;
-        var trend = change >= 0.25 ? "Busier than half an hour ago." : change <= -0.25 ? "Quieter than half an hour ago." : "About as busy as half an hour ago.";
+        var trend = change >= 0.25 ? Loc.T("Busier than half an hour ago.") : change <= -0.25 ? Loc.T("Quieter than half an hour ago.") : Loc.T("About as busy as half an hour ago.");
         return $"{head} {trend}";
     }
 }

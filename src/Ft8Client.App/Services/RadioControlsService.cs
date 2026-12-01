@@ -8,6 +8,7 @@
 
 using Ft8Client.Rig;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -72,13 +73,13 @@ public sealed class RadioControlsService : IAsyncDisposable
     /// </summary>
     public async Task<string?> SetAsync(RigControl control, int value)
     {
-        if (Controls.FirstOrDefault(c => c.Control == control) is not { } now) return "The radio does not report that setting.";
-        if (_transmitting()) return "Wait until this transmission ends to change the radio's settings.";
-        if (now.Options.Count > 0 ? !now.Options.Contains(value) : !InRange(control, value)) return "The radio does not have that setting.";
+        if (Controls.FirstOrDefault(c => c.Control == control) is not { } now) return Loc.T("The radio does not report that setting.");
+        if (_transmitting()) return Loc.T("Wait until this transmission ends to change the radio's settings.");
+        if (now.Options.Count > 0 ? !now.Options.Contains(value) : !InRange(control, value)) return Loc.T("The radio does not have that setting.");
         await _busy.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_transmitting()) return "Wait until this transmission ends to change the radio's settings.";
+            if (_transmitting()) return Loc.T("Wait until this transmission ends to change the radio's settings.");
             bool ok;
             using (var cts = new CancellationTokenSource(Timeout))
             {
@@ -93,7 +94,7 @@ public sealed class RadioControlsService : IAsyncDisposable
             }
             Log.Information("Radio {Control} set to {Value}: {Result}", control, value, ok ? "taken" : "refused");
             await ReadAsync().ConfigureAwait(false);
-            return ok ? null : "The radio did not take that change.";
+            return ok ? null : Loc.T("The radio did not take that change.");
         }
         finally
         {

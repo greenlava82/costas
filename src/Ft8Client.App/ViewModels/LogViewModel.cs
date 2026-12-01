@@ -15,6 +15,7 @@ using Ft8Client.Core.Geo;
 using Ft8Client.Core.Logbook;
 using Ft8Client.Data.Adif;
 using Ft8Client.Data.Log;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -337,10 +338,10 @@ public sealed partial class LogViewModel : ObservableObject
         var everything = new LogFilter(StationCallsign: station);
         var total = filter == everything ? shown.Contacts : _qsos.Totals(everything).Contacts;
         var last = _lastSync();
-        var sync = last is { } t ? $"last synced with QRZ {t:HH:mm} UTC" : "not synced with QRZ";
+        var sync = last is { } t ? Loc.F("last synced with QRZ {0:HH:mm} UTC", t) : Loc.T("not synced with QRZ");
         var canDownload = RefreshWavelog();
         if (canDownload)
-            sync += WavelogLastDownload?.Invoke() is { } w ? $" · last downloaded from Wavelog {w:HH:mm} UTC" : " · not yet downloaded from Wavelog";
+            sync += WavelogLastDownload?.Invoke() is { } w ? Loc.F(" · last downloaded from Wavelog {0:HH:mm} UTC", w) : Loc.T(" · not yet downloaded from Wavelog");
         Status = StatusText(shown, total, rows.Count) + " · " + sync;
         var inv = CultureInfo.InvariantCulture;
         ContactsTotal = shown.Contacts.ToString("N0", inv);
@@ -359,9 +360,9 @@ public sealed partial class LogViewModel : ObservableObject
         {
             from = ParseRangeTime(RangeFrom, end: false);
             to = ParseRangeTime(RangeTo, end: true);
-            if (from is null && !string.IsNullOrWhiteSpace(RangeFrom)) error = $"Cannot read the From date \"{RangeFrom.Trim()}\". Type it as 2026-11-20 or 2026-11-20 14:30 (UTC).";
-            else if (to is null && !string.IsNullOrWhiteSpace(RangeTo)) error = $"Cannot read the To date \"{RangeTo.Trim()}\". Type it as 2026-11-20 or 2026-11-20 18:00 (UTC).";
-            else if (from is not null && to is not null && to <= from) error = "The To date is before the From date.";
+            if (from is null && !string.IsNullOrWhiteSpace(RangeFrom)) error = Loc.F("Cannot read the From date \"{0}\". Type it as 2026-11-20 or 2026-11-20 14:30 (UTC).", RangeFrom.Trim());
+            else if (to is null && !string.IsNullOrWhiteSpace(RangeTo)) error = Loc.F("Cannot read the To date \"{0}\". Type it as 2026-11-20 or 2026-11-20 18:00 (UTC).", RangeTo.Trim());
+            else if (from is not null && to is not null && to <= from) error = Loc.T("The To date is before the From date.");
         }
         RangeError = error;
         return BuildFilter(Search, BandFilter, ModeFilter, DateFilter, ConfirmedFilter, DateTime.UtcNow, station, from, to);
@@ -473,11 +474,11 @@ public sealed partial class LogViewModel : ObservableObject
         if (!ConfirmingDelete)
         {
             ConfirmingDelete = true;
-            Message = $"Press Delete again to remove {Selected.Call} on {Selected.Date} from the local log. It stays in QRZ, but syncing will not bring it back.";
+            Message = Loc.F("Press Delete again to remove {0} on {1} from the local log. It stays in QRZ, but syncing will not bring it back.", Selected.Call, Selected.Date);
             return;
         }
         _qsos.Delete(Selected.Record.Id);
-        Message = $"Deleted {Selected.Call}.";
+        Message = Loc.F("Deleted {0}.", Selected.Call);
         ConfirmingDelete = false;
         Refresh();
         _changed();
@@ -513,7 +514,7 @@ public sealed partial class LogViewModel : ObservableObject
         q.EntityKey = _countries.Lookup(q.Call)?.Entity.Key;
         _qsos.SaveEdit(q);
         Editing = null;
-        Message = $"Saved {q.Call}.";
+        Message = Loc.F("Saved {0}.", q.Call);
         Refresh();
         _changed();
     }
@@ -532,15 +533,15 @@ public sealed partial class LogViewModel : ObservableObject
         if (Syncing) return;
         var (profileId, call) = _profile();
         Syncing = true;
-        Message = $"Importing {Path.GetFileName(path)}…";
+        Message = Loc.F("Importing {0}…", Path.GetFileName(path));
         try
         {
             var r = await Task.Run(() => AdifImporter.Import(_qsos, AdifFile.ReadText(path), profileId, call, _countries));
-            Message = $"Imported {r.Imported}, merged {r.Merged} duplicates, skipped {r.Skipped}.";
+            Message = Loc.F("Imported {0}, merged {1} duplicates, skipped {2}.", r.Imported, r.Merged, r.Skipped);
         }
         catch (Exception e) when (IsFileError(e))
         {
-            Message = $"Could not import {Path.GetFileName(path)}: {e.Message}";
+            Message = Loc.F("Could not import {0}: {1}", Path.GetFileName(path), e.Message);
             return;
         }
         finally
@@ -569,14 +570,14 @@ public sealed partial class LogViewModel : ObservableObject
         var filter = CurrentFilter(station);
         if (RangeError.Length > 0)
         {
-            Message = $"Not exported: {RangeError}";
+            Message = Loc.F("Not exported: {0}", RangeError);
             return;
         }
         var options = new AdifExportOptions(ExportPlainAscii, ExportWithoutNameQthComment);
         var narrowed = filter != new LogFilter(StationCallsign: station);
         var detail = narrowed ? ExportDetail(filter) : null;
         Syncing = true;
-        Message = $"Exporting to {Path.GetFileName(path)}…";
+        Message = Loc.F("Exporting to {0}…", Path.GetFileName(path));
         try
         {
             Message = await Task.Run(() =>
@@ -590,8 +591,8 @@ public sealed partial class LogViewModel : ObservableObject
                     var only = groups.Count == 1 ? groups[0] : new AdifLogExport.Group(station ?? callsign, []);
                     Ft8Client.Data.Files.AtomicFile.WriteAllText(path, AdifLogExport.Document(only, now, "ADIF export", options, detail));
                     return (station is null
-                        ? $"Exported {Contacts(only.Contacts.Count)}."
-                        : $"Exported {Contacts(only.Contacts.Count)} made as {station}.") + note;
+                        ? Loc.F("Exported {0}.", Contacts(only.Contacts.Count))
+                        : Loc.F("Exported {0} made as {1}.", Contacts(only.Contacts.Count), station)) + note;
                 }
                 var folder = Path.GetDirectoryName(path) ?? ".";
                 var stem = Path.GetFileNameWithoutExtension(path);
@@ -603,12 +604,12 @@ public sealed partial class LogViewModel : ObservableObject
                     Ft8Client.Data.Files.AtomicFile.WriteAllText(Path.Combine(folder, name), AdifLogExport.Document(g, now, "ADIF export", options, detail));
                     names.Add(name);
                 }
-                return $"Exported {Contacts(count)} to {names.Count} files, one per callsign: {string.Join(", ", names)}." + note;
+                return Loc.F("Exported {0} to {1} files, one per callsign: {2}.", Contacts(count), names.Count, string.Join(", ", names)) + note;
             });
         }
         catch (Exception e) when (IsFileError(e))
         {
-            Message = $"Could not export to {Path.GetFileName(path)}: {e.Message}";
+            Message = Loc.F("Could not export to {0}: {1}", Path.GetFileName(path), e.Message);
         }
         finally
         {
@@ -617,15 +618,15 @@ public sealed partial class LogViewModel : ObservableObject
     }
 
     // "1 contact", "1,180 contacts".
-    private static string Contacts(int n) => n == 1 ? "1 contact" : $"{n.ToString("N0", CultureInfo.InvariantCulture)} contacts";
+    private static string Contacts(int n) => n == 1 ? Loc.T("1 contact") : Loc.F("{0} contacts", n.ToString("N0", CultureInfo.InvariantCulture));
 
     // " The filters left out 1,180 contacts. Plain ASCII text; name, QTH and comment left out." or empty.
     private static string ExportNote(int leftOut, AdifExportOptions options)
     {
-        var note = leftOut > 0 ? $" The filters left out {leftOut.ToString("N0", CultureInfo.InvariantCulture)} {(leftOut == 1 ? "contact" : "contacts")}." : string.Empty;
+        var note = leftOut == 1 ? Loc.T(" The filters left out 1 contact.") : leftOut > 0 ? Loc.F(" The filters left out {0} contacts.", leftOut.ToString("N0", CultureInfo.InvariantCulture)) : string.Empty;
         var how = new List<string>();
-        if (options.PlainAscii) how.Add("plain ASCII text");
-        if (options.LeaveOutNameQthComment) how.Add("name, QTH and comment left out");
+        if (options.PlainAscii) how.Add(Loc.T("plain ASCII text"));
+        if (options.LeaveOutNameQthComment) how.Add(Loc.T("name, QTH and comment left out"));
         if (how.Count > 0) note += " " + char.ToUpperInvariant(how[0][0]) + string.Join("; ", how)[1..] + ".";
         return note;
     }
@@ -674,11 +675,11 @@ public sealed partial class LogViewModel : ObservableObject
 
     /// <summary>Downloads new LoTW confirmations now.</summary>
     [RelayCommand]
-    private Task LotwDownloadNowAsync() => RunAsync(LotwDownload, "Downloading LoTW confirmations… LoTW can take several minutes to answer.");
+    private Task LotwDownloadNowAsync() => RunAsync(LotwDownload, Loc.T("Downloading LoTW confirmations… LoTW can take several minutes to answer."));
 
     /// <summary>Signs and uploads contacts LoTW does not have yet, through TQSL.</summary>
     [RelayCommand]
-    private Task LotwUploadNowAsync() => RunAsync(LotwUpload, "Signing and uploading to LoTW with TQSL…");
+    private Task LotwUploadNowAsync() => RunAsync(LotwUpload, Loc.T("Signing and uploading to LoTW with TQSL…"));
 
     /// <summary>
     /// Shows or hides the Wavelog button and column for the active profile's set-up (after Settings changes, without
@@ -693,11 +694,11 @@ public sealed partial class LogViewModel : ObservableObject
 
     /// <summary>Downloads what is new in the Wavelog log now.</summary>
     [RelayCommand]
-    private Task WavelogDownloadNowAsync() => RunAsync(WavelogDownload, "Downloading new contacts from Wavelog…");
+    private Task WavelogDownloadNowAsync() => RunAsync(WavelogDownload, Loc.T("Downloading new contacts from Wavelog…"));
 
     /// <summary>Sends the contacts waiting for Wavelog/Cloudlog now.</summary>
     [RelayCommand]
-    private Task WavelogUploadNowAsync() => RunAsync(WavelogUpload, "Uploading waiting contacts to Wavelog…");
+    private Task WavelogUploadNowAsync() => RunAsync(WavelogUpload, Loc.T("Uploading waiting contacts to Wavelog…"));
 
     private async Task RunAsync(Func<CancellationToken, Task<string>>? action, string busy)
     {

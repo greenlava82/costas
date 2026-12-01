@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Ft8Client.Rig.Flex;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -15,5 +16,5 @@ namespace Ft8Client.App.ViewModels;
 public sealed record FlexFoundRadio(FlexRadioInfo Info)
 {
     /// <summary>"FLEX-8600 “Shack” at 192.168.1.20".</summary>
-    public string Label => Info.Nickname.Length > 0 ? $"{Info.Model} “{Info.Nickname}” at {Info.Ip}" : $"{Info.Model} at {Info.Ip}";
+    public string Label => Info.Nickname.Length > 0 ? Loc.F("{0} “{1}” at {2}", Info.Model, Info.Nickname, Info.Ip) : Loc.F("{0} at {1}", Info.Model, Info.Ip);
 }

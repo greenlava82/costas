@@ -9,6 +9,7 @@
 using System.Globalization;
 using Avalonia.Controls;
 using Ft8Client.Core.Spectrum;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -69,8 +70,8 @@ public partial class WaterfallLevelsPanel : UserControl
     private void ShowValues()
     {
         var l = Levels;
-        FloorValue.Text = $"{Signed(l.FloorDb)} dB";
-        RangeValue.Text = $"{l.RangeDb.ToString(CultureInfo.InvariantCulture)} dB (brightest {Signed(l.FloorDb + l.RangeDb)} dB)";
+        FloorValue.Text = Loc.F("{0} dB", Signed(l.FloorDb));
+        RangeValue.Text = Loc.F("{0} dB (brightest {1} dB)", l.RangeDb.ToString(CultureInfo.InvariantCulture), Signed(l.FloorDb + l.RangeDb));
     }
 
     private static string Signed(int db) => db > 0 ? "+" + db.ToString(CultureInfo.InvariantCulture) : db.ToString(CultureInfo.InvariantCulture).Replace("-", "−", StringComparison.Ordinal);

@@ -27,6 +27,7 @@ using Ft8Client.Core.Transmit;
 using Ft8Client.Data.Log;
 using Ft8Client.Data.Settings;
 using Ft8Client.Modems.Rtty;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -142,11 +143,11 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             case Integrations.Wsjtx.WsjtxReply r when !ModeInfo.IsSlotted(_host.Session.Snapshot.Mode):
                 // Keyboard text is never sent as decodes, so a Reply cannot name one; calling from it would key the radio
                 // on another program's guess.
-                StatusText = "Another program asked to reply, which works only in FT8 and FT4. Call PSK and RTTY stations here.";
+                StatusText = Loc.T("Another program asked to reply, which works only in FT8 and FT4. Call PSK and RTTY stations here.");
                 break;
             case Integrations.Wsjtx.WsjtxReply r:
                 if (UdpReplyRule.Sender(r, _host.Session.Snapshot.RawDecodes) is { } call) Call(call);
-                else StatusText = $"Another program asked to reply to \"{r.Message.Trim()}\". Only a recent CQ or a station calling you can be called that way.";
+                else StatusText = Loc.F("Another program asked to reply to \"{0}\". Only a recent CQ or a station calling you can be called that way.", r.Message.Trim());
                 break;
             case Integrations.Wsjtx.WsjtxHaltTx:
                 Halt();
@@ -157,8 +158,8 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
                 var dx = Callsign.Normalize(c.DxCall);
                 SelectTab(0);
                 StatusText = Operate.SelectCall(dx)
-                    ? $"Another program picked {dx}; it is selected in Next in line. Click Call to call it."
-                    : $"Another program picked {dx}, which is not in Next in line on this band right now.";
+                    ? Loc.F("Another program picked {0}; it is selected in Next in line. Click Call to call it.", dx)
+                    : Loc.F("Another program picked {0}, which is not in Next in line on this band right now.", dx);
                 StatusKind = TextKind.Normal;
                 break;
             case Integrations.Wsjtx.WsjtxHighlight h:
@@ -202,8 +203,8 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var p = s.Profile;
         HasProfiles = s.Profiles.Count > 1;
         ProfileText = p.Callsign.Length > 0 ? $"{p.Callsign} · {p.Name}" : p.Name;
-        ProfileTip = (p.Callsign.Length > 0 ? $"Operating as {p.Callsign}, the {p.Name} profile." : $"The {p.Name} profile has no callsign yet.")
-                     + " Click to switch to another profile; it changes only while the station is idle.";
+        ProfileTip = (p.Callsign.Length > 0 ? Loc.F("Operating as {0}, the {1} profile.", p.Callsign, p.Name) : Loc.F("The {0} profile has no callsign yet.", p.Name))
+                     + Loc.T(" Click to switch to another profile; it changes only while the station is idle.");
         var items = s.Profiles.Select(x => new ProfileMenuItem(x.Id, x.Callsign.Length > 0 ? $"{x.Callsign} · {x.Name}" : x.Name, x.Id == p.Id,
             SwitchProfileCommand)).ToList();
         if (!items.SequenceEqual(ProfileItems))
@@ -234,12 +235,12 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         // Someone signing in or taking control shows here for a minute, so the operator at the desk knows to share.
         if (r.Running && r.Control.Notices.ForDesk(_host.Clock.UtcNow) is { } notice)
         {
-            (RemoteText, RemoteTip) = (notice, notice + " Phones that are signed in are told too.");
+            (RemoteText, RemoteTip) = (notice, notice + Loc.T(" Phones that are signed in are told too."));
             return;
         }
         (RemoteText, RemoteTip) = !r.Running ? (string.Empty, string.Empty)
-            : r.Control.Lease.IsHeld ? ("Phone in control", "A phone is the control point. Transmit stops if it loses touch for 15 seconds. Click or press a key here to take control back.")
-            : r.Connected > 0 ? ("Phone connected", "A phone has the remote page open. It takes control when it sends a command.")
+            : r.Control.Lease.IsHeld ? (Loc.T("Phone in control"), Loc.T("A phone is the control point. Transmit stops if it loses touch for 15 seconds. Click or press a key here to take control back."))
+            : r.Connected > 0 ? (Loc.T("Phone connected"), Loc.T("A phone has the remote page open. It takes control when it sends a command."))
             : (string.Empty, string.Empty);
     }
 
@@ -349,7 +350,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     public event Action<int, bool>? PanelOutChanged;
 
     /// <summary>The tab names used for popped-out views, by tab number.</summary>
-    public static readonly string[] PanelNames = ["Operate", "Raw decodes", "Reach", "Log", "Awards"];
+    public static readonly string[] PanelNames = ["Operate", Loc.T("Raw decodes"), "Reach", "Log", "Awards"];
 
     /// <summary>True for a view that can be popped out into its own window: every view except Operate.</summary>
     public static bool CanPop(int tab) => tab > 0 && tab < PanelNames.Length;
@@ -404,7 +405,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     /// <summary>Clock tooltip.</summary>
     [ObservableProperty]
-    public partial string ClockTip { get; set; } = "Clock offset not measured yet.";
+    public partial string ClockTip { get; set; } = Loc.T("Clock offset not measured yet.");
 
     /// <summary>Status line.</summary>
     [ObservableProperty]
@@ -436,7 +437,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     /// operator set it and "busy" when someone else is there. The full line (<see cref="TxOffsetText"/>) is its tooltip.
     /// </summary>
     public static string ShortOffset(int hz, bool clear, bool auto) =>
-        FormattableString.Invariant($"{hz} Hz") + (auto ? string.Empty : " · manual") + (clear ? string.Empty : " · busy");
+        Loc.F("{0} Hz", hz) + (auto ? string.Empty : Loc.T(" · manual")) + (clear ? string.Empty : Loc.T(" · busy"));
 
     /// <summary>True once the radio has reported a transmit meter, so the meter strip shows.</summary>
     [ObservableProperty]
@@ -539,7 +540,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     /// <summary>"Call CQ" or "Stop CQ".</summary>
     [ObservableProperty]
-    public partial string CqText { get; set; } = "Call CQ";
+    public partial string CqText { get; set; } = Loc.T("Call CQ");
 
 
     /// <summary>True while transmitting.</summary>
@@ -573,7 +574,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     public bool Simulating => _host.Simulating;
 
     /// <summary>Window title.</summary>
-    public string Title => (Simulating ? $"{AppInfo.ProductName} · simulation" : AppInfo.ProductName)
+    public string Title => (Simulating ? Loc.F("{0} · simulation", AppInfo.ProductName) : AppInfo.ProductName)
                            + (HasProfiles && _host.Settings.Current.Profile.Callsign is { Length: > 0 } call ? $" · {call}" : string.Empty);
 
     /// <summary>Mini mode: the small always-on-top strip.</summary>
@@ -661,15 +662,15 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         OnAirText = s.TransmittingMessage is { Length: > 0 } msg ? $"ON AIR · {msg}" : "ON AIR";
         var radio = s.Services.TryGetValue(ServiceNames.Radio, out var r) ? r : null;
         NoRadio = !s.Transmitting && radio is not null && radio.Health != ServiceHealth.Ok;
-        NoRadioText = radio is null ? string.Empty : $"Radio not connected · {radio.Message}";
+        NoRadioText = radio is null ? string.Empty : Loc.F("Radio not connected · {0}", radio.Message);
         CanChangeBand = !s.Transmitting;
         RefreshHuntGo(); // after CanChangeBand, so Go hides as soon as a transmission starts
         _quiet = s.Quiet;
         RefreshQuiet();
-        CqText = s.CallingCq ? "Stop CQ" : "Call CQ";
+        CqText = s.CallingCq ? Loc.T("Stop CQ") : Loc.T("Call CQ");
         UpdateTune(s);
         UpdateAccessories();
-        TxOffsetText = (s.TxOffsetAuto ? string.Empty : "Manual · ") + TxOffsetPicker.Describe(new TxOffsetChoice(s.TxOffsetHz, s.TxOffsetClear));
+        TxOffsetText = (s.TxOffsetAuto ? string.Empty : Loc.T("Manual · ")) + TxOffsetPicker.Describe(new TxOffsetChoice(s.TxOffsetHz, s.TxOffsetClear));
         TxOffsetShort = ShortOffset(s.TxOffsetHz, s.TxOffsetClear, s.TxOffsetAuto);
         // A line set by an operator action ("Added to your Hunt list", "not in the station list") stays for a few seconds;
         // the snapshot that the action itself publishes used to replace it before it could be read. A fault still shows.
@@ -696,18 +697,18 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         if (s.Services.TryGetValue(ServiceNames.Cloudlog, out var logbook) && logbook.Health != ServiceHealth.Off)
             Indicators.Add(Indicator("Wavelog/Cloudlog", s, ServiceNames.Cloudlog));
         if (s.Services.TryGetValue(ServiceNames.ClubLog, out var clubLog) && clubLog.Health != ServiceHealth.Off)
-            Indicators.Add(Indicator("Club Log", s, ServiceNames.ClubLog));
+            Indicators.Add(Indicator(Loc.T("Club Log"), s, ServiceNames.ClubLog));
         if (s.Services.TryGetValue(ServiceNames.Mqtt, out var mqtt) && mqtt.Health != ServiceHealth.Off)
             Indicators.Add(Indicator("MQTT", s, ServiceNames.Mqtt));
         // Shown only when the ADIF log copy cannot be written (disk full, folder gone).
         if (s.Services.TryGetValue(ServiceNames.LogCopy, out var logCopy) && logCopy.Health is ServiceHealth.Down or ServiceHealth.Degraded)
-            Indicators.Add(Indicator("Log copy", s, ServiceNames.LogCopy));
-        Indicators.Add(Indicator("PSK Reporter", s, ServiceNames.Psk));
+            Indicators.Add(Indicator(Loc.T("Log copy"), s, ServiceNames.LogCopy));
+        Indicators.Add(Indicator(Loc.T("PSK Reporter"), s, ServiceNames.Psk));
         Indicators.Add(Indicator("RBN", s, ServiceNames.Rbn));
         Indicators.Add(Indicator("POTA", s, ServiceNames.Pota));
         // Shown only once turned on: the cluster is off until the operator picks a node.
         if (s.Services.TryGetValue(ServiceNames.Cluster, out var cluster) && cluster.Health != ServiceHealth.Off)
-            Indicators.Add(Indicator("DX cluster", s, ServiceNames.Cluster));
+            Indicators.Add(Indicator(Loc.T("DX cluster"), s, ServiceNames.Cluster));
         // The band or mode changed (or a minute passed): the cluster list's Go to buttons and ages follow.
         if (s.Band != _clusterBand || s.Mode != _clusterMode || _host.Clock.UtcNow - _clusterFilled > TimeSpan.FromSeconds(30))
         {
@@ -725,9 +726,11 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     /// <summary>The clock tooltip: the offset left, and the correction Costas applies to the PC clock, if any.</summary>
     public static string ClockTipText(double? offsetSeconds, TimeSpan correction)
     {
-        var left = offsetSeconds is { } o ? $"Clock offset {o:+0.00;-0.00} s." : "Clock offset not measured yet.";
+        var left = offsetSeconds is { } o ? Loc.F("Clock offset {0:+0.00;-0.00} s.", o) : Loc.T("Clock offset not measured yet.");
         return correction == TimeSpan.Zero ? left
-            : $"{left} Your PC clock is {Math.Abs(correction.TotalSeconds):0.00} s {(correction > TimeSpan.Zero ? "slow" : "fast")}; Costas corrects for it from internet time.";
+            : correction > TimeSpan.Zero
+                ? Loc.F("{0} Your PC clock is {1:0.00} s slow; Costas corrects for it from internet time.", left, Math.Abs(correction.TotalSeconds))
+                : Loc.F("{0} Your PC clock is {1:0.00} s fast; Costas corrects for it from internet time.", left, Math.Abs(correction.TotalSeconds));
     }
 
     /// <summary>Called every 200 ms: clock and slot progress.</summary>
@@ -743,13 +746,13 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             var into = now - start;
             SlotProgress = into / len;
             var left = (int)Math.Ceiling((len - into).TotalSeconds);
-            SlotRemaining = $"{left} s to next slot";
+            SlotRemaining = Loc.F("{0} s to next slot", left);
             SlotLabel = _host.Session.Snapshot.InTransmitSlot(now) ? "Transmitting" : "Receiving";
         }
         else
         {
             SlotProgress = 0;
-            SlotRemaining = "Reading continuously";
+            SlotRemaining = Loc.T("Reading continuously");
             SlotLabel = Transmitting ? "Transmitting" : "Receiving";
         }
         UpdateTune(_host.Session.Snapshot);
@@ -842,7 +845,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     // Back on the UI thread after the session has ended any contact with another station and called this one.
     private async Task CallAsync(string call)
     {
-        if (!await _host.Session.CallStationAsync(call)) StatusText = $"{call} is not in the station list.";
+        if (!await _host.Session.CallStationAsync(call)) StatusText = Loc.F("{0} is not in the station list.", call);
     }
 
     /// <inheritdoc />
@@ -947,12 +950,12 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var countries = _host.Countries;
         if (_host.Hunt.Targets.Contains(target))
         {
-            StatusText = $"{target.Describe(countries)} is already on your Hunt list.";
+            StatusText = Loc.F("{0} is already on your Hunt list.", target.Describe(countries));
             return;
         }
         _host.Settings.Update(s => s.Hunt.Targets.Add(HuntService.ToEntry(target)));
         _host.Usage.Track("hunt_added");
-        StatusText = $"Added {target.Describe(countries)} to your Hunt list. Change it in Settings, Hunt list.";
+        StatusText = Loc.F("Added {0} to your Hunt list. Change it in Settings, Hunt list.", target.Describe(countries));
         StatusKind = TextKind.Normal;
     }
 
@@ -962,12 +965,12 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         ArgumentNullException.ThrowIfNull(entry);
         if (SettingsMapper.BlockList(_host.Settings.Current).Entries.Contains(entry))
         {
-            StatusText = $"{entry.Describe()} is already blocked.";
+            StatusText = Loc.F("{0} is already blocked.", entry.Describe());
             return;
         }
         _host.Settings.Update(s => s.Blocked.Add(SettingsMapper.ToEntry(entry)));
         _host.Usage.Track("call_blocked");
-        StatusText = $"Blocked {entry.Describe()}: Costas hides it and never answers it there. Undo in Settings, Blocked calls.";
+        StatusText = Loc.F("Blocked {0}: Costas hides it and never answers it there. Undo in Settings, Blocked calls.", entry.Describe());
         StatusKind = TextKind.Normal;
     }
 
@@ -1025,14 +1028,14 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         // The button can be a tick behind the radio: never change band under a transmission.
         if (!CanChangeBand || _host.Session.Snapshot.Transmitting)
         {
-            StatusText = "Wait until this transmission ends to change band.";
+            StatusText = Loc.T("Wait until this transmission ends to change band.");
             return false;
         }
         Activity();
         var modeKey = ModeInfo.Name(mode);
         if (_host.Frequencies.Find(band, mode) is null)
         {
-            StatusText = $"{BandPlan.Display(band)} {modeKey} is not in the band list.";
+            StatusText = Loc.F("{0} {1} is not in the band list.", BandPlan.Display(band), modeKey);
             return false;
         }
         if (modeKey != SelectedMode)
@@ -1151,7 +1154,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     private void UpdateTune(SessionSnapshot s)
     {
-        TuneText = Tuning(s) ? "Stop tune" : "Tune";
+        TuneText = Tuning(s) ? Loc.T("Stop tune") : "Tune";
         CanTune = TuneState.CanTune(s, _host.Clock.UtcNow);
     }
 
@@ -1263,7 +1266,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         if (_host.Session.Snapshot.Contest is not { } c) return;
         var s = _host.Settings.Current;
         var text = Core.Contests.CabrilloLog.Write(c.Info, s.Profile.Callsign.Trim().ToUpperInvariant(), c.MyExchange, s.Profile.PowerWatts, c.Score,
-            $"Costas {Core.AppInfo.Version}");
+            Loc.F("Costas {0}", Core.AppInfo.Version));
         CabrilloReady?.Invoke($"{s.Profile.Callsign.Trim().ToUpperInvariant().Replace('/', '-')}-{c.Info.CabrilloName}.log", text);
     }
 
@@ -1288,7 +1291,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     {
         if (!int.TryParse(ManualOffset, NumberStyles.Integer, CultureInfo.InvariantCulture, out var hz) || hz < 200 || hz > 2900)
         {
-            StatusText = "The offset must be between 200 and 2900 Hz.";
+            StatusText = Loc.T("The offset must be between 200 and 2900 Hz.");
             return;
         }
         _host.Session.SetTxOffset(hz);
@@ -1301,7 +1304,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     {
         if (!int.TryParse(PowerEntry, NumberStyles.Integer, CultureInfo.InvariantCulture, out var w))
         {
-            PowerMessage = "Type the power in watts, such as 50.";
+            PowerMessage = Loc.T("Type the power in watts, such as 50.");
             return Task.CompletedTask;
         }
         return SetPowerAsync(w);
@@ -1381,7 +1384,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var p = _host.RadioPower.Power;
         HasPower = p is not null;
         PowerText = p is null ? string.Empty : $"{p.Watts} W";
-        PowerRange = p is null ? string.Empty : $"{RadioPowerService.MinWatts} to {p.MaxWatts} W";
+        PowerRange = p is null ? string.Empty : Loc.F("{0} to {1} W", RadioPowerService.MinWatts, p.MaxWatts);
         if (p is not null) PowerEntry = p.Watts.ToString(CultureInfo.InvariantCulture);
     }
 
@@ -1431,7 +1434,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         if (c is { Outcome: ContactOutcome.InProgress, Held: false } && c.ReportSent is not null && c.ReportReceived is not null)
         {
             _ = _host.Session.HoldAsync();
-            StatusText = "Transmitting stopped. Still listening to " + c.DxCall + ": its RR73 will be logged. Ctrl+R carries on, Esc again abandons.";
+            StatusText = Loc.T("Transmitting stopped. Still listening to ") + c.DxCall + Loc.T(": its RR73 will be logged. Ctrl+R carries on, Esc again abandons.");
             StatusKind = TextKind.Critical;
             return;
         }
@@ -1466,8 +1469,8 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     // The bottom bar after an Esc that did not abandon.
     internal static string EscapeText(ContactView? contact, bool armed) => armed && contact is { } c
-        ? $"Transmitting stopped. Press Esc again to abandon the contact with {c.DxCall}."
-        : "Transmitting stopped.";
+        ? Loc.F("Transmitting stopped. Press Esc again to abandon the contact with {0}.", c.DxCall)
+        : Loc.T("Transmitting stopped.");
 
     /// <summary>Any key or click: resets the Tx watchdog, and makes the desk the control point again.</summary>
     public void Activity()
@@ -1536,8 +1539,8 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         }
         Reach.QuietBands = BandOpeningText.Quiet([.. Bands.Where(b => b.IsQuiet).Select(b => b.Name)]);
         Reach.HasBandActivityRows = Bands.Any(b => b.InGrid);
-        Reach.BandActivityStatus = !on ? "Turn on live reports and band activity in Settings, PSK Reporter."
-            : Bands.Any(b => b.HasActivity) ? string.Empty : "Waiting for reports of nearby stations.";
+        Reach.BandActivityStatus = !on ? Loc.T("Turn on live reports and band activity in Settings, PSK Reporter.")
+            : Bands.Any(b => b.HasActivity) ? string.Empty : Loc.T("Waiting for reports of nearby stations.");
         ApplyHuntToBands();
     }
 
@@ -1580,10 +1583,10 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             var tag = q.NeedTier is { } t and >= 1 and <= 5 ? (Core.Logbook.NeedTag)(t - 1) : Core.Logbook.NeedTag.NewCall;
             var (upload, kind) = q.UploadState switch
             {
-                UploadState.Uploaded => ("Uploaded to QRZ", TextKind.Secondary),
-                UploadState.Queued => (q.UploadError is null ? "Waiting to upload" : "Waiting to upload · retrying", TextKind.Caution),
-                UploadState.Failed => ("Upload failed · Retry", TextKind.Critical),
-                _ => ("Logged locally", TextKind.Secondary),
+                UploadState.Uploaded => (Loc.T("Uploaded to QRZ"), TextKind.Secondary),
+                UploadState.Queued => (q.UploadError is null ? Loc.T("Waiting to upload") : Loc.T("Waiting to upload · retrying"), TextKind.Caution),
+                UploadState.Failed => (Loc.T("Upload failed · Retry"), TextKind.Critical),
+                _ => (Loc.T("Logged locally"), TextKind.Secondary),
             };
             var where = StationText.Place(_host.Countries.Lookup(q.Call), q.State);
             return new TonightRowViewModel($"{q.Call} · {where}", upload, kind, StationText.Need(tag, string.IsNullOrEmpty(q.Band) ? null : q.Band), StationRowViewModel.KindOf(tag),
@@ -1598,45 +1601,47 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     internal static (string, TextKind) Status(SessionSnapshot s, RttyFormat? rtty = null)
     {
         if (s.Fault is { } f) return (f, TextKind.Critical);
-        if (s.RigTuningUntilUtc is not null) return ("The radio's antenna tuner is tuning.", TextKind.Critical);
+        if (s.RigTuningUntilUtc is not null) return (Loc.T("The radio's antenna tuner is tuning."), TextKind.Critical);
         // The band menu keeps the last band; the band-edge guard already refuses to transmit here.
         if (s.DialHz > 0 && BandPlan.BandOf(s.DialHz) is null)
-            return ($"The radio is on {DialText.Mhz(s.DialHz)} MHz, outside the amateur bands. Costas will not transmit there.", TextKind.Caution);
+            return (Loc.F("The radio is on {0} MHz, outside the amateur bands. Costas will not transmit there.", DialText.Mhz(s.DialHz)), TextKind.Caution);
         if (s.ReceiveLevelWarning is { } audio && !s.Transmitting) return (audio, TextKind.Caution);
         if (s.Contact is { Outcome: ContactOutcome.InProgress } c)
         {
-            if (!s.Transmitting) return ($"Waiting for {c.DxCall}.", TextKind.Normal);
-            if (!ModeInfo.IsSlotted(s.Mode)) return ($"Transmitting to {c.DxCall}.", TextKind.Critical);
+            if (!s.Transmitting) return (Loc.F("Waiting for {0}.", c.DxCall), TextKind.Normal);
+            if (!ModeInfo.IsSlotted(s.Mode)) return (Loc.F("Transmitting to {0}.", c.DxCall), TextKind.Critical);
             // An answer decoded after the slot began cannot change what is already on the air (usually still the CQ).
             var onAir = s.TransmittingMessage;
             var toDx = onAir is not null && Callsign.EqualsCall(onAir.Split(' ')[0].Trim('<', '>'), c.DxCall);
-            return (onAir is null || toDx ? $"Transmitting to {c.DxCall}." : $"Sending {onAir}; answering {c.DxCall} next slot.", TextKind.Critical);
+            return (onAir is null || toDx ? Loc.F("Transmitting to {0}.", c.DxCall) : Loc.F("Sending {0}; answering {1} next slot.", onAir, c.DxCall), TextKind.Critical);
         }
         // Shown while the ended contact stays in the top slot: "ZL2RPA answered K1ABC instead. Stopped calling."
         if (s.Contact is { Outcome: ContactOutcome.AnsweredOther } other) return (other.StatusText, TextKind.Caution);
         if (s.CallingCq)
         {
             // How many CQs in a row went unanswered (owner request 2026-11-22): "Calling CQ. 5 CQs with no answer."
-            var none = s.UnansweredCqs switch { <= 0 => string.Empty, 1 => " 1 CQ with no answer.", var n => $" {n} CQs with no answer." };
-            return ((s.Transmitting ? "Transmitting CQ." : "Calling CQ.") + none, s.Transmitting ? TextKind.Critical : TextKind.Normal);
+            var none = s.UnansweredCqs switch { <= 0 => string.Empty, 1 => Loc.T(" 1 CQ with no answer."), var n => Loc.F(" {0} CQs with no answer.", n) };
+            return ((s.Transmitting ? Loc.T("Transmitting CQ.") : Loc.T("Calling CQ.")) + none, s.Transmitting ? TextKind.Critical : TextKind.Normal);
         }
         if (s.KeyboardTx.Active) return ("Transmitting.", TextKind.Critical);
-        if (s.CqListening) return ("CQ sent. Listening for an answer.", TextKind.Normal);
+        if (s.CqListening) return (Loc.T("CQ sent. Listening for an answer."), TextKind.Normal);
         if (s.Contact is { Outcome: ContactOutcome.NoReply, Flow: ContactFlow.Hound } fox) return (fox.StatusText, TextKind.Caution);
         var top = s.Rank.Line.FirstOrDefault();
         if (!ModeInfo.IsSlotted(s.Mode))
         {
             var name = KeyboardModeName(s.Mode, rtty ?? RttyFormat.Standard);
-            if (s.Transmitting) return ($"Transmitting {name}.", TextKind.Critical);
-            return (top is null ? $"Reading {name}. Not in a contact." : $"Reading {name}. Not in a contact. Call answers {top.Station.Call}, F1 calls CQ.", TextKind.Normal);
+            if (s.Transmitting) return (Loc.F("Transmitting {0}.", name), TextKind.Critical);
+            return (top is null ? Loc.F("Reading {0}. Not in a contact.", name) : Loc.F("Reading {0}. Not in a contact. Call answers {1}, F1 calls CQ.", name, top.Station.Call), TextKind.Normal);
         }
-        return (top is null ? "Not in a contact." : $"Not in a contact. Enter calls {top.Station.Call}, the top of the line.", TextKind.Normal);
+        return (top is null ? Loc.T("Not in a contact.") : Loc.F("Not in a contact. Enter calls {0}, the top of the line.", top.Station.Call), TextKind.Normal);
     }
 
     // "PSK31", or for RTTY its speed and shift: "RTTY 45.45 Bd, 170 Hz shift, reversed".
     internal static string KeyboardModeName(Mode mode, RttyFormat rtty) => mode != Mode.Rtty
         ? ModeInfo.Name(mode)
-        : $"RTTY {rtty.Baud.ToString("0.##", CultureInfo.InvariantCulture)} Bd, {rtty.ShiftHz} Hz shift{(rtty.Reverse ? ", reversed" : "")}";
+        : rtty.Reverse
+            ? Loc.F("RTTY {0} Bd, {1} Hz shift, reversed", rtty.Baud.ToString("0.##", CultureInfo.InvariantCulture), rtty.ShiftHz)
+            : Loc.F("RTTY {0} Bd, {1} Hz shift", rtty.Baud.ToString("0.##", CultureInfo.InvariantCulture), rtty.ShiftHz);
 
     private static IndicatorViewModel Indicator(string label, SessionSnapshot s, string key)
     {
@@ -1657,7 +1662,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     {
         if (!DialText.TryParse(DialEntry, out var hz))
         {
-            DialMessage = "Type a frequency such as 14.090 (MHz) or 14090 (kHz).";
+            DialMessage = Loc.T("Type a frequency such as 14.090 (MHz) or 14090 (kHz).");
             return;
         }
         DialMessage = await _host.TuneDialAsync(hz) ?? string.Empty;
@@ -1678,12 +1683,12 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var hz = _host.Session.Snapshot.DialHz;
         if (_host.Frequencies.Entries.Any(e => e.DialHz == hz))
         {
-            DialMessage = $"{DialText.Mhz(hz)} MHz is a standard frequency; it is already in the band menu.";
+            DialMessage = Loc.F("{0} MHz is a standard frequency; it is already in the band menu.", DialText.Mhz(hz));
             return;
         }
         if (_host.Settings.Current.Operating.SavedFrequencies.Contains(hz))
         {
-            DialMessage = $"{DialText.Mhz(hz)} MHz is already saved.";
+            DialMessage = Loc.F("{0} MHz is already saved.", DialText.Mhz(hz));
             return;
         }
         _host.Settings.Update(s => s.Operating.SavedFrequencies.Add(hz));
@@ -1719,7 +1724,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var map = Operate.Map;
         map.View = m.View == "world" ? "World" : "Around me";
         map.Show = m.Show switch { "needed" => "Needed only", "cq" => "Calling CQ", _ => "Everyone heard" };
-        map.Colour = m.Colour switch { "signal" => "Signal", "age" => "Last heard", _ => "Need" };
+        map.Colour = m.Colour switch { "signal" => "Signal", "age" => Loc.T("Last heard"), _ => "Need" };
         map.HearsMe = m.HearsMe;
         map.DayNight = m.DayNight;
     }

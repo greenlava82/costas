@@ -8,6 +8,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Ft8Client.Core.Contests;
 using Ft8Client.Core.Encoding;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -43,9 +44,9 @@ public sealed partial class ContestExchangeViewModel : ObservableObject
     /// <summary>What to type, for the box's label.</summary>
     public string Prompt => Contest.Exchange switch
     {
-        ContestExchangeKind.Roundup => "Your state or province (type DX outside the US and Canada to send serial numbers)",
-        ContestExchangeKind.FieldDay => "Your class and section, such as 1D UT",
-        _ => "Your grid (from Settings) is the exchange",
+        ContestExchangeKind.Roundup => Loc.T("Your state or province (type DX outside the US and Canada to send serial numbers)"),
+        ContestExchangeKind.FieldDay => Loc.T("Your class and section, such as 1D UT"),
+        _ => Loc.T("Your grid (from Settings) is the exchange"),
     };
 
     /// <summary>True when there is something to type (not a grid contest).</summary>
@@ -55,9 +56,9 @@ public sealed partial class ContestExchangeViewModel : ObservableObject
     public string Note => Contest.Exchange switch
     {
         ContestExchangeKind.Roundup =>
-            "The report follows their signal, as WSJT-X does (559 here is an example). The ARRL rules count only RTTY contacts in the Roundup; FT8 contacts are logged but may not score.",
-        ContestExchangeKind.FieldDay => "Class is how many transmitters, then A to F. Use DX as the section outside ARRL and RAC sections.",
-        _ => "Change your grid in Settings if it is wrong.",
+            Loc.T("The report follows their signal, as WSJT-X does (559 here is an example). The ARRL rules count only RTTY contacts in the Roundup; FT8 contacts are logged but may not score."),
+        ContestExchangeKind.FieldDay => Loc.T("Class is how many transmitters, then A to F. Use DX as the section outside ARRL and RAC sections."),
+        _ => Loc.T("Change your grid in Settings if it is wrong."),
     };
 
     /// <summary>My exchange as typed.</summary>
@@ -102,13 +103,13 @@ public sealed partial class ContestExchangeViewModel : ObservableObject
         var grid = Core.Messages.Grid.Grid4(_myGrid) ?? string.Empty;
         var lines = new List<(string When, string Text)>
         {
-            ("Your CQ", $"CQ {Contest.CqModifier} {_myCall} {grid}".TrimEnd()),
-            ("Answering a CQ", $"{them} {_myCall} {mine}"),
-            ("Your reply when called", $"{them} {_myCall} R {mine}"),
-            ("To finish", $"{them} {_myCall} RR73"),
+            (Loc.T("Your CQ"), $"CQ {Contest.CqModifier} {_myCall} {grid}".TrimEnd()),
+            (Loc.T("Answering a CQ"), $"{them} {_myCall} {mine}"),
+            (Loc.T("Your reply when called"), $"{them} {_myCall} R {mine}"),
+            (Loc.T("To finish"), $"{them} {_myCall} RR73"),
         };
         var bad = lines.FirstOrDefault(l => !SendsExactly(l.Text.Replace(them, _myCall, StringComparison.Ordinal)));
-        Problem = bad.Text is null ? null : $"\"{bad.Text}\" cannot be sent exactly as shown in FT8, so this exchange cannot be used.";
+        Problem = bad.Text is null ? null : Loc.F("\"{0}\" cannot be sent exactly as shown in FT8, so this exchange cannot be used.", bad.Text);
         Preview = [.. lines.Select(l => new ContestPreviewLine(l.When, l.Text))];
         CanStart = Problem is null;
     }

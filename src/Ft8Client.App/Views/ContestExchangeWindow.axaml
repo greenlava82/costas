@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels"
         x:Class="Ft8Client.App.Views.ContestExchangeWindow"
@@ -7,7 +8,7 @@
         Title="{Binding Title}" Width="560" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
   <StackPanel Margin="22,18" Spacing="10">
     <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
-    <TextBlock Classes="secondary" Text="Asked once. Change it any time from the contest bar on Operate." TextWrapping="Wrap" />
+    <TextBlock Classes="secondary" Text="{l:Tr 'Asked once. Change it any time from the contest bar on Operate.'}" TextWrapping="Wrap" />
     <TextBlock Text="{Binding Prompt}" TextWrapping="Wrap" Margin="0,6,0,0" />
     <TextBox x:Name="ExchangeBox" Text="{Binding Exchange}" IsVisible="{Binding AsksForExchange}" Width="160" HorizontalAlignment="Left"
              FontFamily="{StaticResource MessageFont}" FontWeight="SemiBold" MaxLength="12"
@@ -26,12 +27,12 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </Border>
-    <TextBlock Text="✓ Every message above can be sent exactly as shown." Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding CanStart}" />
+    <TextBlock Text="{l:Tr '✓ Every message above can be sent exactly as shown.'}" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding CanStart}" />
     <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource CautionBrush}" TextWrapping="Wrap"
                IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,6,0,0">
-      <Button Content="Cancel" IsCancel="True" Click="OnCancel" />
-      <Button Content="Start contest" Classes="accent" IsDefault="True" IsEnabled="{Binding CanStart}" Click="OnStart" />
+      <Button Content="{l:Tr 'Cancel'}" IsCancel="True" Click="OnCancel" />
+      <Button Content="{l:Tr 'Start contest'}" Classes="accent" IsDefault="True" IsEnabled="{Binding CanStart}" Click="OnStart" />
     </StackPanel>
   </StackPanel>
 </Window>

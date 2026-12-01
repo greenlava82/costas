@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -31,10 +32,10 @@ public partial class FeedbackWindow : Window
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Serilog.Log.Warning(ex, "Copying the report to the clipboard failed");
-            vm.Status = $"Could not copy: {ex.Message} Try again in a moment.";
+            vm.Status = Loc.F("Could not copy: {0} Try again in a moment.", ex.Message);
             return;
         }
-        vm.Status = "Copied. Paste it into an email or a GitHub issue.";
+        vm.Status = Loc.T("Copied. Paste it into an email or a GitHub issue.");
     }
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();

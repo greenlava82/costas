@@ -14,6 +14,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Secrets;
 using Ft8Client.Integrations.ClubLog;
 using Ft8Client.Integrations.Net;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -28,7 +29,7 @@ public sealed class ClubLogService(Session session, AppSettingsAccessor settings
     private string? _httpCall;
 
     /// <summary>Starts the background worker.</summary>
-    public void Start() => _loop ??= Task.Run(() => LoopSupervisor.RunAsync("Club Log upload", () => RunAsync(_cts.Token), _cts.Token));
+    public void Start() => _loop ??= Task.Run(() => LoopSupervisor.RunAsync(Loc.T("Club Log upload"), () => RunAsync(_cts.Token), _cts.Token));
 
     private async Task RunAsync(CancellationToken ct)
     {
@@ -40,11 +41,11 @@ public sealed class ClubLogService(Session session, AppSettingsAccessor settings
                 var options = profile.ClubLog;
                 var password = secrets.Get(SecretNames.ClubLogPassword(profile.Id));
                 if (!uploadsAllowed || !options.UploadOnComplete)
-                    session.SetService(ServiceNames.ClubLog, ServiceStatus.Off(uploadsAllowed ? "Club Log off" : "Club Log off in simulation"));
+                    session.SetService(ServiceNames.ClubLog, ServiceStatus.Off(uploadsAllowed ? Loc.T("Club Log off") : Loc.T("Club Log off in simulation")));
                 else if (apiKey is null)
-                    session.SetService(ServiceNames.ClubLog, new(ServiceHealth.Down, "This build has no Club Log application key", clock.UtcNow));
+                    session.SetService(ServiceNames.ClubLog, new(ServiceHealth.Down, Loc.T("This build has no Club Log application key"), clock.UtcNow));
                 else if (string.IsNullOrWhiteSpace(options.Email) || string.IsNullOrWhiteSpace(password))
-                    session.SetService(ServiceNames.ClubLog, new(ServiceHealth.Down, "Set the Club Log email and Application Password in Settings", clock.UtcNow));
+                    session.SetService(ServiceNames.ClubLog, new(ServiceHealth.Down, Loc.T("Set the Club Log email and Application Password in Settings"), clock.UtcNow));
                 else
                 {
                     try
@@ -62,13 +63,13 @@ public sealed class ClubLogService(Session session, AppSettingsAccessor settings
                         var waiting = queue.All().Any(i => i.Target == ClubLogUploadService.Target && qsos.Get(i.QsoId)?.ProfileId == profile.Id);
                         session.SetService(ServiceNames.ClubLog, _worker.Stopped || _worker.Status.Health is ServiceHealth.Down or ServiceHealth.Degraded
                             ? _worker.Status
-                            : new(ServiceHealth.Ok, waiting ? "Club Log waiting to retry" : "Club Log ready", clock.UtcNow));
+                            : new(ServiceHealth.Ok, waiting ? Loc.T("Club Log waiting to retry") : Loc.T("Club Log ready"), clock.UtcNow));
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
                     catch (Exception)
                     {
                         // Never log the exception: a request carries the password.
-                        session.SetService(ServiceNames.ClubLog, new(ServiceHealth.Degraded, "Club Log upload failed; waiting to retry", clock.UtcNow));
+                        session.SetService(ServiceNames.ClubLog, new(ServiceHealth.Degraded, Loc.T("Club Log upload failed; waiting to retry"), clock.UtcNow));
                     }
                 }
                 await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);

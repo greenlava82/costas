@@ -8,6 +8,7 @@
 
 using System.Globalization;
 using Avalonia.Controls;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -29,8 +30,8 @@ public partial class ReachView : UserControl
             Globe.IsVisible = world;
             Plot.IsVisible = ZoomControls.IsVisible = ZoomHelp.IsVisible = !world;
             MapHelp.Text = world
-                ? "Drag the globe to turn it to any part of the world; double-click to come back to your station. Hover to read a station's report. Larger rings are stronger reports; the square marks your station."
-                : "You are at the centre, north is up. Bigger, darker dots are stronger reports. Hover over a dot for its call.";
+                ? Loc.T("Drag the globe to turn it to any part of the world; double-click to come back to your station. Hover to read a station's report. Larger rings are stronger reports; the square marks your station.")
+                : Loc.T("You are at the centre, north is up. Bigger, darker dots are stronger reports. Hover over a dot for its call.");
         };
     }
 

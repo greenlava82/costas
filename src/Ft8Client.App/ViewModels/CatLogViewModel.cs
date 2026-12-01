@@ -9,6 +9,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Ft8Client.Rig;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -49,14 +50,14 @@ public sealed partial class CatLogViewModel(Func<CatTrace?> trace) : ObservableO
         if (t is null)
         {
             _version = -1;
-            Text = "The CAT log is kept for a radio controlled over CAT (Hamlib, FLRig, DXLab Commander and the like). No such radio is in use: set one up in Station setup.";
+            Text = Loc.T("The CAT log is kept for a radio controlled over CAT (Hamlib, FLRig, DXLab Commander and the like). No such radio is in use: set one up in Station setup.");
             Summary = string.Empty;
             return true;
         }
         _version = t.Version;
         var entries = t.Snapshot();
-        Text = entries.Count == 0 ? "Nothing has been sent to the radio yet." : string.Join(Environment.NewLine, entries.Select(e => e.Text()));
-        Summary = $"{entries.Count:N0} of the last {t.Capacity:N0} lines, times in UTC";
+        Text = entries.Count == 0 ? Loc.T("Nothing has been sent to the radio yet.") : string.Join(Environment.NewLine, entries.Select(e => e.Text()));
+        Summary = Loc.F("{0:N0} of the last {1:N0} lines, times in UTC", entries.Count, t.Capacity);
         return true;
     }
 

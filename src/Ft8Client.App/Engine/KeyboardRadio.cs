@@ -9,6 +9,7 @@
 
 using Ft8Client.Core;
 using Ft8Client.Rig;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Engine;
 
@@ -30,7 +31,7 @@ public sealed class KeyboardRadio
     private RttyPowerCap? _cap;
 
     /// <summary>Shown when the speech processor is on in a keyboard mode.</summary>
-    public const string ProcessorWarning = "The radio's speech processor is on. It distorts PSK and RTTY: turn it off on the radio.";
+    public static string ProcessorWarning => Loc.T("The radio's speech processor is on. It distorts PSK and RTTY: turn it off on the radio.");
 
     /// <summary>
     /// Creates the radio settings, starting from a cap <paramref name="saved"/> by an earlier run (null for none).
@@ -117,7 +118,7 @@ public sealed class KeyboardRadio
             return null;
         }
         if (!await rig.SetPowerLevelAsync(cap.Restore, ct).ConfigureAwait(false))
-            return $"The radio did not take back its power after RTTY: set it to {cap.Restore * 100:0} % on the radio.";
+            return Loc.F("The radio did not take back its power after RTTY: set it to {0:0} % on the radio.", cap.Restore * 100);
         SetCap(null);
         return null;
     }
@@ -129,7 +130,7 @@ public sealed class KeyboardRadio
         // Already capped (in this run or before a crash): the knob may have moved since (then that is the operator's new
         // setting), or the share changed. Either way the cap comes from the operator's setting, never from the cap.
         var restore = before is { } c && now is { } n && Math.Abs(n - c.Capped) <= Same ? c.Restore : now ?? -1;
-        if (restore < 0) return "Costas could not read the radio's power, so RTTY is not capped. Check the power before sending.";
+        if (restore < 0) return Loc.T("Costas could not read the radio's power, so RTTY is not capped. Check the power before sending.");
         var cap = Math.Round(restore * share, 3);
         // Saved before the radio is touched: a crash from here on still knows the operator's power.
         SetCap(new RttyPowerCap(restore, cap));
@@ -137,7 +138,7 @@ public sealed class KeyboardRadio
         {
             // The radio is still where it was: still capped as before, or at the operator's own setting.
             SetCap(before is not null && restore == before.Restore ? before : null);
-            return "The radio did not take the RTTY power cap. Check the power before sending.";
+            return Loc.T("The radio did not take the RTTY power cap. Check the power before sending.");
         }
         // A radio with coarse steps rounds the setting: what it reports is what a later restore compares with.
         if (await rig.ReadPowerLevelAsync(ct).ConfigureAwait(false) is { } readBack && readBack != cap)

@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Ft8Client.App.ViewModels"
         xmlns:v="using:Ft8Client.App.Views"
@@ -21,10 +22,10 @@
     <!-- Top bar -->
     <DockPanel Grid.Row="1" Margin="16,8,16,8" LastChildFill="False">
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <TextBlock Text="Band" VerticalAlignment="Center" />
+        <TextBlock Text="{l:Tr 'Band'}" VerticalAlignment="Center" />
         <!-- The open list shows, per band, where stations near me are heard right now (PSK Reporter); the closed box shows only the band. -->
         <ComboBox ItemsSource="{Binding Bands}" SelectedItem="{Binding SelectedBandChoice}"
-                  IsEnabled="{Binding CanChangeBand}" MinWidth="80" MaxDropDownHeight="520" AutomationProperties.Name="Band">
+                  IsEnabled="{Binding CanChangeBand}" MinWidth="80" MaxDropDownHeight="520" AutomationProperties.Name="{l:Tr 'Band'}">
           <ComboBox.SelectionBoxItemTemplate>
             <DataTemplate x:DataType="vm:BandChoiceViewModel"><TextBlock Text="{Binding Name}" /></DataTemplate>
           </ComboBox.SelectionBoxItemTemplate>
@@ -39,7 +40,7 @@
                   <TextBlock Text="{Binding SpotsText}" Classes="secondary num" FontSize="12" VerticalAlignment="Center" />
                 </StackPanel>
                 <ItemsControl Grid.Column="2" ItemsSource="{Binding Continents}" IsVisible="{Binding HasActivity}" VerticalAlignment="Center"
-                              AutomationProperties.Name="Heard in">
+                              AutomationProperties.Name="{l:Tr 'Heard in'}">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ContinentChip">
@@ -56,40 +57,40 @@
                            Foreground="{DynamicResource CautionBrush}" IsVisible="{Binding HasActivity}" ToolTip.Tip="{Binding NeedTip}" />
                 <TextBlock Grid.Column="4" Text="{Binding HuntText}" Margin="12,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
                            Foreground="{DynamicResource AccentBrush}" IsVisible="{Binding HasHunt}" ToolTip.Tip="{Binding HuntTip}" />
-                <TextBlock Grid.Column="5" Text="Receive only" Classes="secondary" Margin="12,0,0,0" FontSize="12" VerticalAlignment="Center"
-                           IsVisible="{Binding ReceiveOnly}" ToolTip.Tip="Your US licence class has no data privileges on this band (Settings › Station)." />
+                <TextBlock Grid.Column="5" Text="{l:Tr 'Receive only'}" Classes="secondary" Margin="12,0,0,0" FontSize="12" VerticalAlignment="Center"
+                           IsVisible="{Binding ReceiveOnly}" ToolTip.Tip="{l:Tr 'Your US licence class has no data privileges on this band (Settings › Station).'}" />
               </Grid>
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <TextBlock Text="Mode" VerticalAlignment="Center" Margin="8,0,0,0" />
+        <TextBlock Text="{l:Tr 'Mode'}" VerticalAlignment="Center" Margin="8,0,0,0" />
         <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" IsEnabled="{Binding CanChangeBand}" MinWidth="70"
-                  AutomationProperties.Name="Mode" />
+                  AutomationProperties.Name="{l:Tr 'Mode'}" />
         <!-- Click the dial to type a frequency (DXpeditions often sit off the standard one) or to use one you saved. -->
         <Button x:Name="DialFrequencyButton" Classes="link" Margin="12,0,0,0" Padding="0" VerticalAlignment="Center" IsEnabled="{Binding CanChangeBand}"
                 IsVisible="{DynamicResource StandardSkin}"
-                ToolTip.Tip="Type a frequency, or use one you saved" AutomationProperties.Name="Dial frequency">
+                ToolTip.Tip="{l:Tr 'Type a frequency, or use one you saved'}" AutomationProperties.Name="{l:Tr 'Dial frequency'}">
           <TextBlock Text="{Binding Frequency}" FontSize="24" FontWeight="SemiBold" Classes="num" TextDecorations="{x:Null}" />
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft">
               <StackPanel Classes="flyout" Spacing="8" Width="280">
-                <TextBlock Text="Dial frequency" Classes="title" />
+                <TextBlock Text="{l:Tr 'Dial frequency'}" Classes="title" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBox Text="{Binding DialEntry}" Width="130" PlaceholderText="14.090" AutomationProperties.Name="Frequency in megahertz">
+                  <TextBox Text="{Binding DialEntry}" Width="130" PlaceholderText="14.090" AutomationProperties.Name="{l:Tr 'Frequency in megahertz'}">
                     <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding TuneDialCommand}" /></TextBox.KeyBindings>
                   </TextBox>
                   <TextBlock Text="MHz" VerticalAlignment="Center" />
-                  <Button Content="Tune" Command="{Binding TuneDialCommand}" />
+                  <Button Content="{l:Tr 'Tune'}" Command="{Binding TuneDialCommand}" />
                 </StackPanel>
                 <TextBlock Text="{Binding DialMessage}" TextWrapping="Wrap" Foreground="{DynamicResource CautionBrush}"
                            IsVisible="{Binding DialMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Text="Your frequencies" Classes="secondary" Margin="0,4,0,0"
+                <TextBlock Text="{l:Tr 'Your frequencies'}" Classes="secondary" Margin="0,4,0,0"
                            IsVisible="{Binding !!SavedDials.Count}" />
                 <ItemsControl ItemsSource="{Binding SavedDials}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SavedDialViewModel">
                       <DockPanel Margin="0,2">
-                        <Button DockPanel.Dock="Right" Classes="link" Content="Remove" Margin="8,0,0,0"
+                        <Button DockPanel.Dock="Right" Classes="link" Content="{l:Tr 'Remove'}" Margin="8,0,0,0"
                                 Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).RemoveSavedDialCommand}" CommandParameter="{Binding}" />
                         <Button Content="{Binding Text}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                 Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).UseSavedDialCommand}" CommandParameter="{Binding}" />
@@ -97,7 +98,7 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Content="Save the current frequency" Command="{Binding SaveDialCommand}" HorizontalAlignment="Stretch" />
+                <Button Content="{l:Tr 'Save the current frequency'}" Command="{Binding SaveDialCommand}" HorizontalAlignment="Stretch" />
               </StackPanel>
             </Flyout>
           </Button.Flyout>
@@ -106,28 +107,28 @@
       </StackPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
         <Button Classes="tab" Classes.selected="{Binding Tab, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=0}"
-                Content="Operate" Command="{Binding ShowTabCommand}" CommandParameter="0" ToolTip.Tip="Who to call next, ranked by what you need, and the contact in progress (Ctrl+1)" />
+                Content="{l:Tr 'Operate'}" Command="{Binding ShowTabCommand}" CommandParameter="0" ToolTip.Tip="{l:Tr 'Who to call next, ranked by what you need, and the contact in progress (Ctrl+1)'}" />
         <Button Classes="tab" Classes.selected="{Binding Tab, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=1}"
-                Content="Raw decodes" Command="{Binding ShowTabCommand}" CommandParameter="1" ToolTip.Tip="Every decoded message, as the decoder printed it (Ctrl+2)" />
+                Content="{l:Tr 'Raw decodes'}" Command="{Binding ShowTabCommand}" CommandParameter="1" ToolTip.Tip="{l:Tr 'Every decoded message, as the decoder printed it (Ctrl+2)'}" />
         <Button Classes="tab" Classes.selected="{Binding Tab, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=2}"
-                Content="Reach" Command="{Binding ShowTabCommand}" CommandParameter="2" ToolTip.Tip="Who is hearing your signal, from PSK Reporter (Ctrl+3)" />
+                Content="{l:Tr 'Reach'}" Command="{Binding ShowTabCommand}" CommandParameter="2" ToolTip.Tip="{l:Tr 'Who is hearing your signal, from PSK Reporter (Ctrl+3)'}" />
         <Button Classes="tab" Classes.selected="{Binding Tab, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=3}"
-                Content="Log" Command="{Binding ShowTabCommand}" CommandParameter="3" ToolTip.Tip="Your contacts: search, edit, import and export (Ctrl+4)" />
+                Content="{l:Tr 'Log'}" Command="{Binding ShowTabCommand}" CommandParameter="3" ToolTip.Tip="{l:Tr 'Your contacts: search, edit, import and export (Ctrl+4)'}" />
         <Button Classes="tab" Classes.selected="{Binding Tab, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=4}"
-                Content="Awards" Command="{Binding ShowTabCommand}" CommandParameter="4" ToolTip.Tip="DXCC, WAS, WAZ and VUCC progress, and when you hear the countries you still need (Ctrl+5)" />
+                Content="{l:Tr 'Awards'}" Command="{Binding ShowTabCommand}" CommandParameter="4" ToolTip.Tip="{l:Tr 'DXCC, WAS, WAZ and VUCC progress, and when you hear the countries you still need (Ctrl+5)'}" />
         <Button Classes="tab" Classes.selected="{Binding Tab, Converter={x:Static v:Converters.IntEquals}, ConverterParameter=5}"
                 Command="{Binding ShowTabCommand}" CommandParameter="5" IsVisible="{Binding Contest.Visible}"
-                ToolTip.Tip="Score, rate, multipliers and the contest log, with a dupe check and Cabrillo export (Ctrl+6)">
+                ToolTip.Tip="{l:Tr 'Score, rate, multipliers and the contest log, with a dupe check and Cabrillo export (Ctrl+6)'}">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <TextBlock Text="Contest" />
+            <TextBlock Text="{l:Tr 'Contest'}" />
             <Border Background="{DynamicResource CautionBrush}" CornerRadius="3" Padding="4,0" VerticalAlignment="Center">
               <TextBlock Text="{Binding Contest.Badge}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource CardBackgroundBrush}" />
             </Border>
           </StackPanel>
         </Button>
-        <Button Content="Pop out" Padding="8,3" Margin="2,0,0,0" VerticalAlignment="Center" Command="{Binding PopOutCommand}" IsVisible="{Binding CanPopOut}"
+        <Button Content="{l:Tr 'Pop out'}" Padding="8,3" Margin="2,0,0,0" VerticalAlignment="Center" Command="{Binding PopOutCommand}" IsVisible="{Binding CanPopOut}"
                 ToolTip.Tip="{Binding CurrentTabName, StringFormat='Open {0} in its own window, for example on a second monitor'}"
-                AutomationProperties.Name="Pop this view out into its own window" />
+                AutomationProperties.Name="{l:Tr 'Pop this view out into its own window'}" />
         <!-- Whose callsign is on the air, when the station has more than one profile (D25): amber for a minute after a phone
              switched it, and a menu to switch at the desk (only while idle). -->
         <Button x:Name="ProfileButton" Classes="profile" Classes.flagged="{Binding ProfileFlagged}" IsVisible="{Binding HasProfiles}"
@@ -153,7 +154,7 @@
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedRight">
               <StackPanel Classes="flyout" Spacing="4" MinWidth="220">
-                <TextBlock Text="Station profile" Classes="title" />
+                <TextBlock Text="{l:Tr 'Station profile'}" Classes="title" />
                 <ItemsControl ItemsSource="{Binding ProfileItems}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProfileMenuItem">
@@ -169,26 +170,26 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Classes="secondary" TextWrapping="Wrap" MaxWidth="260"
-                           Text="The profile changes only while the station is idle: not transmitting, no contact in progress, CQ and Auto-call off." />
-                <Button Content="Edit profiles…" Classes="link" Click="OnProfileChosen" Command="{Binding OpenCommand}" CommandParameter="settings" />
+                           Text="{l:Tr 'The profile changes only while the station is idle: not transmitting, no contact in progress, CQ and Auto-call off.'}" />
+                <Button Content="{l:Tr 'Edit profiles…'}" Classes="link" Click="OnProfileChosen" Command="{Binding OpenCommand}" CommandParameter="settings" />
               </StackPanel>
             </Flyout>
           </Button.Flyout>
         </Button>
         <TextBlock Text="{Binding ClockText}" FontSize="16" FontWeight="SemiBold" Classes="num" Margin="12,0,4,0" VerticalAlignment="Center"
                    Foreground="{Binding ClockKind, Converter={x:Static v:Converters.KindBrush}}" ToolTip.Tip="{Binding ClockTip}"
-                   AutomationProperties.Name="UTC clock" />
-        <Button Content="☰" AutomationProperties.Name="Menu" Padding="10,4">
+                   AutomationProperties.Name="{l:Tr 'UTC clock'}" />
+        <Button Content="☰" AutomationProperties.Name="{l:Tr 'Menu'}" Padding="10,4">
           <Button.Flyout>
             <MenuFlyout>
-              <MenuItem Header="Mini mode" InputGesture="Ctrl+M" Command="{Binding OpenCommand}" CommandParameter="mini" />
+              <MenuItem Header="{l:Tr 'Mini mode'}" InputGesture="Ctrl+M" Command="{Binding OpenCommand}" CommandParameter="mini" />
               <Separator />
-              <MenuItem Header="Settings" Command="{Binding OpenCommand}" CommandParameter="settings" />
-              <MenuItem Header="Station setup" Command="{Binding OpenCommand}" CommandParameter="setup" />
-              <MenuItem Header="Diagnostics" Command="{Binding OpenCommand}" CommandParameter="diagnostics" />
-              <MenuItem Header="Keyboard shortcuts" Command="{Binding OpenCommand}" CommandParameter="shortcuts" />
-              <MenuItem Header="Report a problem…" Command="{Binding OpenCommand}" CommandParameter="feedback" />
-              <MenuItem Header="About" Command="{Binding OpenCommand}" CommandParameter="about" />
+              <MenuItem Header="{l:Tr 'Settings'}" Command="{Binding OpenCommand}" CommandParameter="settings" />
+              <MenuItem Header="{l:Tr 'Station setup'}" Command="{Binding OpenCommand}" CommandParameter="setup" />
+              <MenuItem Header="{l:Tr 'Diagnostics'}" Command="{Binding OpenCommand}" CommandParameter="diagnostics" />
+              <MenuItem Header="{l:Tr 'Keyboard shortcuts'}" Command="{Binding OpenCommand}" CommandParameter="shortcuts" />
+              <MenuItem Header="{l:Tr 'Report a problem…'}" Command="{Binding OpenCommand}" CommandParameter="feedback" />
+              <MenuItem Header="{l:Tr 'About'}" Command="{Binding OpenCommand}" CommandParameter="about" />
             </MenuFlyout>
           </Button.Flyout>
         </Button>
@@ -199,9 +200,9 @@
     <!-- Update bar -->
     <!-- Radio state: red while keyed, yellow when no radio is connected. -->
     <Border Grid.Row="2" IsVisible="{Binding Transmitting}" Background="{DynamicResource OnAirBrush}" Padding="16,10"
-            AutomationProperties.Name="On air" AutomationProperties.LiveSetting="Assertive">
+            AutomationProperties.Name="{l:Tr 'On air'}" AutomationProperties.LiveSetting="Assertive">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Halt (Esc)" Command="{Binding HaltCommand}" Background="White" Foreground="#D11F1F"
+        <Button DockPanel.Dock="Right" Content="{l:Tr 'Halt (Esc)'}" Command="{Binding HaltCommand}" Background="White" Foreground="#D11F1F"
                 FontWeight="SemiBold" Padding="14,4" />
         <!-- The radio's transmit meters over CAT, live while on the air (display only, owner decision D13). Instrument
              skins show them on the faceplate instead. -->
@@ -245,9 +246,9 @@
       </DockPanel>
     </Border>
     <Border Grid.Row="2" IsVisible="{Binding NoRadio}" Background="{DynamicResource NoRadioBrush}" Padding="16,8"
-            AutomationProperties.Name="No radio connected">
+            AutomationProperties.Name="{l:Tr 'No radio connected'}">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Station setup" Command="{Binding OpenCommand}" CommandParameter="setup"
+        <Button DockPanel.Dock="Right" Content="{l:Tr 'Station setup'}" Command="{Binding OpenCommand}" CommandParameter="setup"
                 Background="#1A1A1A" Foreground="White" Padding="12,4" />
         <TextBlock Text="{Binding NoRadioText}" Foreground="#1A1A1A" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NoRadioText}" />
@@ -258,15 +259,15 @@
     <!-- Hunt list alert: a wanted station was heard. It only tells; changing band is the operator's click and nothing is sent. -->
     <Border IsVisible="{Binding HuntVisible}" Margin="16,0,16,8" Padding="12,8" CornerRadius="6"
             Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CautionBrush}" BorderThickness="1"
-            AutomationProperties.Name="Hunt list alert" AutomationProperties.LiveSetting="Polite">
+            AutomationProperties.Name="{l:Tr 'Hunt list alert'}" AutomationProperties.LiveSetting="Polite">
       <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
           <Button Content="{Binding HuntGoText}" Classes="accent" Command="{Binding HuntGoCommand}" IsVisible="{Binding HuntCanGo}"
-                  ToolTip.Tip="Change to that band. Nothing is sent until you call someone." />
-          <Button Content="Dismiss" Command="{Binding HuntDismissCommand}" />
+                  ToolTip.Tip="{l:Tr 'Change to that band. Nothing is sent until you call someone.'}" />
+          <Button Content="{l:Tr 'Dismiss'}" Command="{Binding HuntDismissCommand}" />
         </StackPanel>
         <DockPanel VerticalAlignment="Center" Margin="0,0,12,0">
-          <TextBlock DockPanel.Dock="Left" Text="Hunt list" FontWeight="SemiBold" Foreground="{DynamicResource CautionBrush}" VerticalAlignment="Center"
+          <TextBlock DockPanel.Dock="Left" Text="{l:Tr 'Hunt list'}" FontWeight="SemiBold" Foreground="{DynamicResource CautionBrush}" VerticalAlignment="Center"
                      Margin="0,0,12,0" />
           <TextBlock Text="{Binding HuntText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding HuntText}" />
         </DockPanel>
@@ -276,12 +277,12 @@
          tunes the radio only when the operator clicks it. Operate view only. -->
     <Border IsVisible="{Binding QuietVisible}" Margin="16,0,16,8" Padding="12,8" CornerRadius="6"
             Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CautionBrush}" BorderThickness="1"
-            AutomationProperties.Name="Why it is quiet" AutomationProperties.LiveSetting="Polite">
+            AutomationProperties.Name="{l:Tr 'Why it is quiet'}" AutomationProperties.LiveSetting="Polite">
       <DockPanel LastChildFill="True">
         <Button DockPanel.Dock="Right" Content="{Binding QuietGoText}" Classes="accent" Command="{Binding QuietGoCommand}" IsVisible="{Binding QuietCanGo}"
-                ToolTip.Tip="Tune the radio to this frequency in USB data. Nothing is sent." AutomationProperties.Name="{Binding QuietGoText}" />
+                ToolTip.Tip="{l:Tr 'Tune the radio to this frequency in USB data. Nothing is sent.'}" AutomationProperties.Name="{Binding QuietGoText}" />
         <DockPanel VerticalAlignment="Center" Margin="0,0,12,0">
-          <TextBlock DockPanel.Dock="Left" Text="Why it's quiet" FontWeight="SemiBold" Foreground="{DynamicResource CautionBrush}" VerticalAlignment="Center"
+          <TextBlock DockPanel.Dock="Left" Text="{l:Tr 'Why it\'s quiet'}" FontWeight="SemiBold" Foreground="{DynamicResource CautionBrush}" VerticalAlignment="Center"
                      Margin="0,0,12,0" />
           <TextBlock Text="{Binding QuietText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding QuietText}" />
         </DockPanel>
@@ -308,9 +309,9 @@
       </Border.Styles>
       <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-          <Button Content="Update" Classes="accent" Command="{Binding Update.InstallCommand}" IsEnabled="{Binding !Update.Busy}" />
-          <Button Content="Release notes" Command="{Binding Update.ReleaseNotesCommand}" />
-          <Button Content="Skip this version" Command="{Binding Update.SkipCommand}" IsEnabled="{Binding !Update.Busy}" />
+          <Button Content="{l:Tr 'Update'}" Classes="accent" Command="{Binding Update.InstallCommand}" IsEnabled="{Binding !Update.Busy}" />
+          <Button Content="{l:Tr 'Release notes'}" Command="{Binding Update.ReleaseNotesCommand}" />
+          <Button Content="{l:Tr 'Skip this version'}" Command="{Binding Update.SkipCommand}" IsEnabled="{Binding !Update.Busy}" />
         </StackPanel>
         <DockPanel VerticalAlignment="Center" Margin="0,0,12,0">
           <TextBlock DockPanel.Dock="Left" Text="{Binding Update.Text}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -340,9 +341,9 @@
       </Border.Styles>
       <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-          <Button Content="Remove old copy" Classes="accent" Command="{Binding Update.RemoveOldCopyCommand}" IsEnabled="{Binding !Update.OldCopyBusy}"
-                  ToolTip.Tip="Uninstalls the old copy and its shortcuts. Windows asks for an administrator's OK. Your log and settings are kept." />
-          <Button Content="Not now" Command="{Binding Update.DismissOldCopyCommand}" IsEnabled="{Binding !Update.OldCopyBusy}" />
+          <Button Content="{l:Tr 'Remove old copy'}" Classes="accent" Command="{Binding Update.RemoveOldCopyCommand}" IsEnabled="{Binding !Update.OldCopyBusy}"
+                  ToolTip.Tip="{l:Tr 'Uninstalls the old copy and its shortcuts. Windows asks for an administrator\'s OK. Your log and settings are kept.'}" />
+          <Button Content="{l:Tr 'Not now'}" Command="{Binding Update.DismissOldCopyCommand}" IsEnabled="{Binding !Update.OldCopyBusy}" />
         </StackPanel>
         <DockPanel VerticalAlignment="Center" Margin="0,0,12,0">
           <TextBlock DockPanel.Dock="Bottom" Text="{Binding Update.OldCopyDetail}" Classes="secondary" IsVisible="{Binding Update.OldCopyDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -364,9 +365,9 @@
       <!-- The selected view is in its own window: say where it went and offer to bring it back. -->
       <StackPanel IsVisible="{Binding CurrentTabOut}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
         <TextBlock HorizontalAlignment="Center" FontSize="16" Text="{Binding CurrentTabName, StringFormat='{}{0} is open in its own window.'}" />
-        <TextBlock HorizontalAlignment="Center" Classes="secondary" Text="Click its tab again to bring that window to the front." />
-        <Button HorizontalAlignment="Center" Content="Pop in" Command="{Binding PopInCommand}"
-                ToolTip.Tip="Close the separate window and show this view here again" />
+        <TextBlock HorizontalAlignment="Center" Classes="secondary" Text="{l:Tr 'Click its tab again to bring that window to the front.'}" />
+        <Button HorizontalAlignment="Center" Content="{l:Tr 'Pop in'}" Command="{Binding PopInCommand}"
+                ToolTip.Tip="{l:Tr 'Close the separate window and show this view here again'}" />
       </StackPanel>
       <!-- "Logged" notice: over the right-hand column, clear of the contact card and Next in line. -->
       <v:LoggedNoticeView DataContext="{Binding Logged}" Margin="0,0,16,12" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
@@ -385,7 +386,7 @@
           <!-- Power, amp/tuner, Tune, transmit offset and Auto-select: on Operate they are in the contact card's Radio row. -->
           <v:RadioControls x:Name="BarRadio" IsVisible="{Binding BarShowsCqAndSlot}" />
           <Button Content="{Binding CqText}" Command="{Binding ToggleCqCommand}" MinWidth="80" IsVisible="{Binding BarShowsCqAndSlot}" />
-          <Button Content="Halt Tx" Command="{Binding HaltCommand}" MinWidth="70" AutomationProperties.Name="Halt transmit"
+          <Button Content="{l:Tr 'Halt Tx'}" Command="{Binding HaltCommand}" MinWidth="70" AutomationProperties.Name="{l:Tr 'Halt transmit'}"
                   Classes.critical="{Binding Transmitting}" />
           <!-- Instrument skins show the slot on the faceplate, so they hide this copy and the contact card's. -->
           <Panel IsVisible="{DynamicResource StandardSkin}">
@@ -427,8 +428,8 @@
       </DockPanel>
       <!-- Drag the grip to make the waterfall taller; double-click it to go back to the compact strip. -->
       <Thumb x:Name="WaterfallGrip" Grid.Row="1" Height="8" Cursor="SizeNorthSouth" Focusable="True"
-             ToolTip.Tip="Drag to resize the waterfall. Double-click to make it compact again."
-             AutomationProperties.Name="Waterfall size; up and down arrows resize, Home makes it compact">
+             ToolTip.Tip="{l:Tr 'Drag to resize the waterfall. Double-click to make it compact again.'}"
+             AutomationProperties.Name="{l:Tr 'Waterfall size; up and down arrows resize, Home makes it compact'}">
         <Thumb.Template>
           <ControlTemplate>
             <Border Background="Transparent">
@@ -445,21 +446,21 @@
       </Thumb>
       <Grid x:Name="WaterfallStrip" Grid.Row="2">
         <v:WaterfallView x:Name="ReceiveWaterfall" Cursor="Cross" LabelInset="162"
-                         AutomationProperties.Name="Receive waterfall; click to select transmit channel" />
+                         AutomationProperties.Name="{l:Tr 'Receive waterfall; click to select transmit channel'}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-          <ToggleButton x:Name="CallsButton" Classes="wfoverlay" Content="Calls" IsChecked="True"
-                        ToolTip.Tip="Show callsigns on the waterfall over the signals they were decoded from"
-                        AutomationProperties.Name="Show callsigns on the waterfall" />
-          <Button x:Name="LevelsButton" Classes="wfoverlay" Content="Levels"
-                  ToolTip.Tip="Waterfall contrast: the darkest level and the range" AutomationProperties.Name="Waterfall levels">
+          <ToggleButton x:Name="CallsButton" Classes="wfoverlay" Content="{l:Tr 'Calls'}" IsChecked="True"
+                        ToolTip.Tip="{l:Tr 'Show callsigns on the waterfall over the signals they were decoded from'}"
+                        AutomationProperties.Name="{l:Tr 'Show callsigns on the waterfall'}" />
+          <Button x:Name="LevelsButton" Classes="wfoverlay" Content="{l:Tr 'Levels'}"
+                  ToolTip.Tip="{l:Tr 'Waterfall contrast: the darkest level and the range'}" AutomationProperties.Name="{l:Tr 'Waterfall levels'}">
             <Button.Flyout>
               <Flyout Placement="TopEdgeAlignedRight">
                 <v:WaterfallLevelsPanel x:Name="LevelsPanel" />
               </Flyout>
             </Button.Flyout>
           </Button>
-          <Button x:Name="PopOutButton" Classes="wfoverlay" Content="Pop out"
-                  ToolTip.Tip="Open the waterfall in its own window" AutomationProperties.Name="Pop out the waterfall" />
+          <Button x:Name="PopOutButton" Classes="wfoverlay" Content="{l:Tr 'Pop out'}"
+                  ToolTip.Tip="{l:Tr 'Open the waterfall in its own window'}" AutomationProperties.Name="{l:Tr 'Pop out the waterfall'}" />
         </StackPanel>
       </Grid>
       </Grid>

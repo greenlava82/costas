@@ -8,6 +8,7 @@
 
 using System.Globalization;
 using Ft8Client.Core.Transmit;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -50,10 +51,10 @@ public static class TxMeterText
         var full = maxWatts is > 0 ? maxWatts.Value : 100;
         var tip = !isLive && held?.Warning is { } warning
             ? warning
-            : isLive ? "The radio's meters, live while transmitting." : "The radio's meters from the last transmission.";
+            : isLive ? Loc.T("The radio's meters, live while transmitting.") : Loc.T("The radio's meters from the last transmission.");
         return new TxMeterStrip(
             isLive,
-            isLive ? "TX" : "Last TX",
+            isLive ? "TX" : Loc.T("Last TX"),
             tip,
             watts is { } w ? WattsText(w) : null,
             watts is { } w2 ? Math.Clamp(w2 / full, 0, 1) : 0,

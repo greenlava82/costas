@@ -12,6 +12,7 @@ using Ft8Client.Core.Time;
 using Ft8Client.Integrations.Net;
 using Ft8Client.Integrations.Ng3k;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -64,7 +65,7 @@ public sealed class DxpeditionService : IDisposable
     public event Action<DxpeditionCalendar>? Changed;
 
     /// <summary>Starts in the background.</summary>
-    public void Start() => _ = Task.Run(() => LoopSupervisor.RunAsync("DXpedition list", () => LoopAsync(_cts.Token), _cts.Token));
+    public void Start() => _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("DXpedition list"), () => LoopAsync(_cts.Token), _cts.Token));
 
     /// <summary>Checks again soon (the setting was turned on).</summary>
     public void Wake()
@@ -88,7 +89,7 @@ public sealed class DxpeditionService : IDisposable
         {
             _failures = 0;
             Use(DxpeditionCalendar.Empty);
-            _status(new ServiceStatus(ServiceHealth.Off, "DXpedition list off", now));
+            _status(new ServiceStatus(ServiceHealth.Off, Loc.T("DXpedition list off"), now));
             return AdxoClient.MinInterval;
         }
         if (_loaded.Entries.Count == 0) _loaded = ReadCache() ?? DxpeditionCalendar.Empty;
@@ -119,17 +120,17 @@ public sealed class DxpeditionService : IDisposable
         {
             // The list changes slowly: an older copy is still useful.
             Use(_loaded);
-            _status(new ServiceStatus(ServiceHealth.Degraded, "NG3K unreachable; showing the list from " + _loaded.FetchedUtc.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), now));
+            _status(new ServiceStatus(ServiceHealth.Degraded, Loc.F("NG3K unreachable; showing the list from {0}", _loaded.FetchedUtc.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), now));
         }
         else
         {
-            _status(new ServiceStatus(ServiceHealth.Down, "NG3K DXpedition list unreachable", now));
+            _status(new ServiceStatus(ServiceHealth.Down, Loc.T("NG3K DXpedition list unreachable"), now));
         }
         if (_failures == 1) Log.Information("NG3K DXpedition list unreachable; retrying in {Wait}", wait);
         return wait;
     }
 
-    private static string Describe(DxpeditionCalendar c) => $"{c.Entries.Count} DXpeditions listed";
+    private static string Describe(DxpeditionCalendar c) => Loc.F("{0} DXpeditions listed", c.Entries.Count);
 
     private DxpeditionCalendar? ReadCache()
     {

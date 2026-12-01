@@ -13,6 +13,7 @@ using Ft8Client.Core;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Ranking;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -125,7 +126,7 @@ public sealed partial class LoggedNoticeViewModel : ObservableObject
         if (_hovered)
         {
             Remaining = 1;
-            Countdown = "Stays open while the pointer is here";
+            Countdown = Loc.T("Stays open while the pointer is here");
             return;
         }
         var left = _closesAtUtc - nowUtc;
@@ -135,7 +136,7 @@ public sealed partial class LoggedNoticeViewModel : ObservableObject
             return;
         }
         Remaining = left / ShowFor;
-        Countdown = $"Closes in {(int)Math.Ceiling(left.TotalSeconds)} s";
+        Countdown = Loc.F("Closes in {0} s", (int)Math.Ceiling(left.TotalSeconds));
     }
 
     /// <summary>The pointer entered or left the notice. Leaving starts the full countdown again.</summary>
@@ -166,7 +167,7 @@ public sealed partial class LoggedNoticeViewModel : ObservableObject
         if (Editing is null || _store is null) return;
         if (string.IsNullOrWhiteSpace(Editing.Call))
         {
-            EditError = "Enter the call.";
+            EditError = Loc.T("Enter the call.");
             return;
         }
         _store.Save(Editing.Apply());
@@ -221,6 +222,6 @@ public sealed partial class LoggedNoticeViewModel : ObservableObject
 
     /// <summary>"Sent -12 · Received -08 · 14:30 UTC", shared with the phone (which leaves the time off).</summary>
     public static string ReportsOf(LoggedContact c, bool withTime = true) =>
-        $"Sent {(c.ReportSent is { } s ? LogComment.Rst(c.Mode, s) : ContactPanelViewModel.NotYet)} · Received {(c.ReportReceived is { } r ? LogComment.Rst(c.Mode, r) : ContactPanelViewModel.NotYet)}"
+        Loc.F("Sent {0} · Received {1}", (c.ReportSent is { } s ? LogComment.Rst(c.Mode, s) : ContactPanelViewModel.NotYet), (c.ReportReceived is { } r ? LogComment.Rst(c.Mode, r) : ContactPanelViewModel.NotYet))
         + (withTime ? $" · {OperateViewModel.Hm(c.LoggedUtc)}" : string.Empty);
 }

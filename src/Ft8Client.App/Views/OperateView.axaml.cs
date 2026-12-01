@@ -17,6 +17,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Ft8Client.App.ViewModels;
 using Ft8Client.Core.Keyboard;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -24,7 +25,7 @@ namespace Ft8Client.App.Views;
 public partial class OperateView : UserControl
 {
     /// <summary>"Show all" while Watching is folded, "Fold" once opened.</summary>
-    public static readonly IValueConverter WatchingToggleText = new FuncValueConverter<bool, string>(open => open ? "Fold" : "Show all");
+    public static readonly IValueConverter WatchingToggleText = new FuncValueConverter<bool, string>(open => open ? "Fold" : Loc.T("Show all"));
 
     /// <summary>Creates the view.</summary>
     public OperateView()

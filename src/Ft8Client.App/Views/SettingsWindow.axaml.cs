@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Views;
 
@@ -19,9 +20,9 @@ public partial class SettingsWindow : Window
     // The sidebar's groups, in order. Each name is a page's tab header; SettingsViewModel's page numbers follow the XAML.
     private static readonly (string Group, string[] Pages)[] Groups =
     [
-        ("STATION", ["Station", "Transmitting", "Contacts", "PSK and RTTY"]),
-        ("FINDING STATIONS", ["Who to call", "Hunt list", "Blocked calls", "Notifications"]),
-        ("CONNECTIONS", ["Logbooks", "PSK Reporter and RBN", "Mobile connection", "Other programs", "MQTT"]),
+        ("STATION", ["Station", "Transmitting", "Contacts", Loc.T("PSK and RTTY")]),
+        ("FINDING STATIONS", [Loc.T("Who to call"), Loc.T("Hunt list"), Loc.T("Blocked calls"), "Notifications"]),
+        ("CONNECTIONS", ["Logbooks", Loc.T("PSK Reporter and RBN"), Loc.T("Mobile connection"), Loc.T("Other programs"), "MQTT"]),
         ("COSTAS", ["Appearance", "Updates", "Privacy", "Advanced", "Developer"]),
     ];
 

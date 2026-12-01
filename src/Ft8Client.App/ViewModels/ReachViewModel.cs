@@ -19,6 +19,7 @@ using Ft8Client.Core.Messages;
 using Ft8Client.Core.Neighbours;
 using Ft8Client.Core.Ranking;
 using Ft8Client.Data.Log;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -77,7 +78,7 @@ public sealed partial class ReachViewModel : ObservableObject
 
     /// <summary>Why activity has not arrived yet, when no band has reports or a feed status.</summary>
     [ObservableProperty]
-    public partial string BandActivityStatus { get; set; } = "Waiting for reports of nearby stations.";
+    public partial string BandActivityStatus { get; set; } = Loc.T("Waiting for reports of nearby stations.");
 
     /// <summary>"No spots on 160 m, 80 m and 60 m.": the quiet bands folded into one line under the activity grid.</summary>
     [ObservableProperty]
@@ -92,7 +93,7 @@ public sealed partial class ReachViewModel : ObservableObject
 
     /// <summary>"By country, last 15 minutes".</summary>
     [ObservableProperty]
-    public partial string ByCountryTitle { get; set; } = "By country, last 15 minutes";
+    public partial string ByCountryTitle { get; set; } = Loc.T("By country, last 15 minutes");
 
     /// <summary>By band, last 24 hours.</summary>
     public ObservableCollection<BandReachRowViewModel> ByBand { get; } = [];
@@ -152,7 +153,7 @@ public sealed partial class ReachViewModel : ObservableObject
     public partial string MarkText { get; set; } = string.Empty;
 
     /// <summary>"Mark a change today" or "Remove today's mark".</summary>
-    public string MarkButtonText => MarkedToday ? "Remove today's mark" : "Mark a change today";
+    public string MarkButtonText => MarkedToday ? Loc.T("Remove today's mark") : Loc.T("Mark a change today");
 
     partial void OnMarkedTodayChanged(bool value) => OnPropertyChanged(nameof(MarkButtonText));
 
@@ -183,16 +184,16 @@ public sealed partial class ReachViewModel : ObservableObject
             var days = h.Daily(MyCall, Band, Mode, c, today, NeighbourHistoryText.ChartDays);
             var markIndex = mark is not null && mark.Day >= first ? mark.Day.DayNumber - first.DayNumber : -1;
             var sentence = NeighbourHistoryText.Sentence(h, MyCall, Band, Mode, c, today);
-            var tip = $"{NeighbourText.Continent(c)}, last {NeighbourHistoryText.ChartDays} days. Each dot is a day's median difference from stations near you; the middle line is level with them.";
+            var tip = Loc.F("{0}, last {1} days. Each dot is a day's median difference from stations near you; the middle line is level with them.", NeighbourText.Continent(c), NeighbourHistoryText.ChartDays);
             return new NeighbourHistoryRowViewModel(sentence, days, markIndex, tip);
         }).ToList();
         var key = string.Join('|', rows.Select(r => r.Sentence + ":" + r.MarkIndex + ":" + string.Join(',', r.Days)));
         MarkedToday = mark?.Day == today;
         MarkText = mark is null ? string.Empty
-            : $"Change marked on {NeighbourHistoryText.Date(mark.Day)}" + (mark.Note.Length > 0 ? $" ({mark.Note})." : ".");
+            : Loc.F("Change marked on {0}", NeighbourHistoryText.Date(mark.Day)) + (mark.Note.Length > 0 ? $" ({mark.Note})." : ".");
         HistoryNote = rows.Count > 0
-            ? $"Daily, last {NeighbourHistoryText.ChartDays} days. Below the line you were weaker than stations near you."
-            : $"Nothing recorded on {BandPlan.Display(Band)} {Mode} yet. Costas keeps a daily summary of this comparison whenever it has something to show.";
+            ? Loc.F("Daily, last {0} days. Below the line you were weaker than stations near you.", NeighbourHistoryText.ChartDays)
+            : Loc.F("Nothing recorded on {0} {1} yet. Costas keeps a daily summary of this comparison whenever it has something to show.", BandPlan.Display(Band), Mode);
         if (key == _historyKey) return;
         _historyKey = key;
         HistoryRows.Clear();
@@ -237,13 +238,13 @@ public sealed partial class ReachViewModel : ObservableObject
         var countries = CountryReach.From(pts, _countries, Units);
         var far = pts.MaxBy(p => p.Km);
         var best = pts.MaxBy(p => p.Snr);
-        Headline = Empty ? "No reports yet. Reports appear a few minutes after you transmit."
-            : $"Heard by {pts.Count} stations in {countries.Count} countries · farthest {far!.Call}, {StationText.Distance(far.Km, Units)} · best {Report.Format(best!.Snr)} from {best.Call}";
+        Headline = Empty ? Loc.T("No reports yet. Reports appear a few minutes after you transmit.")
+            : Loc.F("Heard by {0} stations in {1} countries · farthest {2}, {3} · best {4} from {5}", pts.Count, countries.Count, far!.Call, StationText.Distance(far.Km, Units), Report.Format(best!.Snr), best.Call);
         Rows.Clear();
         foreach (var p in pts.OrderByDescending(p => p.Km))
             Rows.Add(new ReachRowViewModel(p.Call, p.Where, StationText.Distance(p.Km, Units), $"{p.Bearing}°", Report.Format(p.Snr),
                 StationText.ShortAgo(now - p.TimeUtc), p.InLog, p.Km));
-        ByCountryTitle = $"By country, last {Window}";
+        ByCountryTitle = Loc.F("By country, last {0}", Loc.T(Window));
         ByCountry.Clear();
         foreach (var c in countries) ByCountry.Add(c);
         ByBand.Clear();
@@ -265,13 +266,13 @@ public sealed partial class ReachViewModel : ObservableObject
         HasNeighbourRows = false;
         if (!enabled)
         {
-            NeighbourHeadline = "Turned off in Settings, PSK Reporter.";
+            NeighbourHeadline = Loc.T("Turned off in Settings, PSK Reporter.");
             NeighbourBasis = string.Empty;
             return;
         }
         if (band != Band)
         {
-            NeighbourHeadline = $"Shown for the band you are on, {BandPlan.Display(band)}.";
+            NeighbourHeadline = Loc.F("Shown for the band you are on, {0}.", BandPlan.Display(band));
             NeighbourBasis = string.Empty;
             return;
         }
@@ -280,7 +281,7 @@ public sealed partial class ReachViewModel : ObservableObject
                 Report.Format(row.MyMedian), Report.Format(row.TheirMedian), NeighbourText.Difference(row.DiffDb), row.DiffDb));
         HasNeighbourRows = NeighbourRows.Count > 0;
         NeighbourHeadline = r.Rows.Count > 0 ? NeighbourText.Headline(r)
-            : "Not enough shared reports yet. It needs 3 receivers on one continent that heard both you and a station near you.";
+            : Loc.T("Not enough shared reports yet. It needs 3 receivers on one continent that heard both you and a station near you.");
         NeighbourBasis = r.Neighbours > 0 ? NeighbourText.Basis(r, Units) : string.Empty;
     }
 

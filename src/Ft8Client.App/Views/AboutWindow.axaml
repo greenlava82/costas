@@ -1,8 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Ft8Client.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Ft8Client.App.Views.AboutWindow"
         Icon="/Assets/costas.ico"
-        Title="About" Width="560" Height="420" WindowStartupLocation="CenterOwner">
+        Title="{l:Tr 'About'}" Width="560" Height="420" WindowStartupLocation="CenterOwner">
   <ScrollViewer Margin="20">
     <StackPanel Spacing="8">
       <TextBlock x:Name="Product" FontSize="20" FontWeight="SemiBold" Background="Transparent" />
@@ -12,19 +13,19 @@
            until it closes (owner report 2026-11-17). -->
       <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" Margin="0,0,10,0" VerticalAlignment="Center">
-          <Button x:Name="CheckUpdates" Content="Check for updates" />
-          <Button x:Name="InstallUpdate" Content="Update" Classes="accent" IsVisible="False" />
+          <Button x:Name="CheckUpdates" Content="{l:Tr 'Check for updates'}" />
+          <Button x:Name="InstallUpdate" Content="{l:Tr 'Update'}" Classes="accent" IsVisible="False" />
         </StackPanel>
         <TextBlock x:Name="UpdateStatus" VerticalAlignment="Center" TextWrapping="Wrap" />
       </DockPanel>
-      <TextBlock TextWrapping="Wrap" Text="Free software under the GNU General Public License, version 3 or later. It comes with no warranty." />
-      <TextBlock Text="Credits" Classes="title" Margin="0,8,0,0" />
-      <TextBlock TextWrapping="Wrap" Text="Decoding by jt9 from WSJT-X, by the WSJT Development Group (K1JT, K9AN, G4WJS and others), GPLv3. https://wsjt.sourceforge.io/" />
-      <TextBlock TextWrapping="Wrap" Text="Transmit encoder ported from ft8_lib by Kārlis Goba, MIT licence. https://github.com/kgoba/ft8_lib" />
-      <TextBlock TextWrapping="Wrap" Text="Rig control by Hamlib (rigctld), LGPL. https://hamlib.github.io/" />
-      <TextBlock TextWrapping="Wrap" Text="Country file cty.dat by Jim Reisert AD1C, https://www.country-files.com/" />
-      <TextBlock TextWrapping="Wrap" Text="Reports of your signal from PSK Reporter (Philip Gladstone, N1DQ) and its MQTT feed by M0LTE. Logbook and lookups by QRZ.com." />
-      <TextBlock TextWrapping="Wrap" Text="Built with .NET, Avalonia, CommunityToolkit.Mvvm, NAudio, MQTTnet, Microsoft.Data.Sqlite, Dapper and Serilog." />
+      <TextBlock TextWrapping="Wrap" Text="{l:Tr 'Free software under the GNU General Public License, version 3 or later. It comes with no warranty.'}" />
+      <TextBlock Text="{l:Tr 'Credits'}" Classes="title" Margin="0,8,0,0" />
+      <TextBlock TextWrapping="Wrap" Text="{l:Tr 'Decoding by jt9 from WSJT-X, by the WSJT Development Group (K1JT, K9AN, G4WJS and others), GPLv3. https://wsjt.sourceforge.io/'}" />
+      <TextBlock TextWrapping="Wrap" Text="{l:Tr 'Transmit encoder ported from ft8_lib by Kārlis Goba, MIT licence. https://github.com/kgoba/ft8_lib'}" />
+      <TextBlock TextWrapping="Wrap" Text="{l:Tr 'Rig control by Hamlib (rigctld), LGPL. https://hamlib.github.io/'}" />
+      <TextBlock TextWrapping="Wrap" Text="{l:Tr 'Country file cty.dat by Jim Reisert AD1C, https://www.country-files.com/'}" />
+      <TextBlock TextWrapping="Wrap" Text="{l:Tr 'Reports of your signal from PSK Reporter (Philip Gladstone, N1DQ) and its MQTT feed by M0LTE. Logbook and lookups by QRZ.com.'}" />
+      <TextBlock TextWrapping="Wrap" Text="{l:Tr 'Built with .NET, Avalonia, CommunityToolkit.Mvvm, NAudio, MQTTnet, Microsoft.Data.Sqlite, Dapper and Serilog.'}" />
     </StackPanel>
   </ScrollViewer>
 </Window>

@@ -20,6 +20,7 @@ using Ft8Client.Data.Secrets;
 using Ft8Client.Integrations.Lotw;
 using Ft8Client.Integrations.Net;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -89,8 +90,8 @@ public sealed class LotwService : IDisposable
     public void Start()
     {
         ShowStatus(null);
-        _ = Task.Run(() => LoopSupervisor.RunAsync("LoTW user list", () => UserListAsync(_cts.Token), _cts.Token));
-        _ = Task.Run(() => LoopSupervisor.RunAsync("LoTW download", () => DownloadLoopAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("LoTW user list"), () => UserListAsync(_cts.Token), _cts.Token));
+        _ = Task.Run(() => LoopSupervisor.RunAsync(Loc.T("LoTW download"), () => DownloadLoopAsync(_cts.Token), _cts.Token));
     }
 
     /// <summary>The TQSL found from the settings, or null.</summary>
@@ -157,13 +158,13 @@ public sealed class LotwService : IDisposable
     {
         var o = _settings.Current.Profile.Lotw;
         var password = _secrets.Get(SecretNames.LotwPassword(ProfileId));
-        if (!_allowed) return ("LoTW is not used in simulation.", true);
+        if (!_allowed) return (Loc.T("LoTW is not used in simulation."), true);
         if (!o.Enabled || string.IsNullOrWhiteSpace(o.Username) || string.IsNullOrEmpty(password))
         {
             ShowStatus(null);
-            return ("LoTW is not set up. Add your LoTW login in Settings.", true);
+            return (Loc.T("LoTW is not set up. Add your LoTW login in Settings."), true);
         }
-        if (!await _downloadLock.WaitAsync(0, ct).ConfigureAwait(false)) return ("A LoTW download is already running.", true);
+        if (!await _downloadLock.WaitAsync(0, ct).ConfigureAwait(false)) return (Loc.T("A LoTW download is already running."), true);
         try
         {
             var call = _settings.Current.Profile.Callsign;
@@ -171,7 +172,7 @@ public sealed class LotwService : IDisposable
             var since = last?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             // The report client keeps its own, longer deadlines (LoTW can take many minutes to start sending).
             using var http = HttpFactory.Create(call, timeout: LotwReportClient.TotalTimeout + TimeSpan.FromMinutes(1));
-            _session.SetService(ServiceNames.Lotw, new ServiceStatus(ServiceHealth.Ok, "Downloading LoTW confirmations", _clock.UtcNow));
+            _session.SetService(ServiceNames.Lotw, new ServiceStatus(ServiceHealth.Ok, Loc.T("Downloading LoTW confirmations"), _clock.UtcNow));
             var report = await new LotwReportClient(http).FetchAsync(o.Username!, password, since, call, ct).ConfigureAwait(false);
             if (!report.Ok)
             {
@@ -188,11 +189,11 @@ public sealed class LotwService : IDisposable
             if (DateTime.TryParse(report.LastQsl, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var lastQsl))
                 _sync.Set(ProfileId, SyncTarget, lastQsl.AddSeconds(1), null); // qso_qslsince is inclusive: the last one came back every time
             LastDownloadUtc = _clock.UtcNow;
-            var text = records.Count == 0 ? "No new LoTW confirmations" : $"{records.Count} new LoTW confirmations";
+            var text = records.Count == 0 ? Loc.T("No new LoTW confirmations") : records.Count == 1 ? Loc.T("1 new LoTW confirmation") : Loc.F("{0} new LoTW confirmations", records.Count);
             _session.SetService(ServiceNames.Lotw, new ServiceStatus(ServiceHealth.Ok, text, _clock.UtcNow));
             Log.Information("LoTW download: {Count} confirmations ({Matched} matched, {Added} added)", records.Count, matched, added);
             if (records.Count > 0) LogChanged?.Invoke();
-            return (added > 0 ? $"{text}; {added} were not in the log and were added." : text + ".", true);
+            return (added > 0 ? Loc.F("{0}; {1} were not in the log and were added.", text, added) : text + ".", true);
         }
         finally
         {
@@ -207,26 +208,26 @@ public sealed class LotwService : IDisposable
     // written, or another upload was running and may have missed the newest contact).
     private async Task<(string Text, bool Retry)> UploadAsync(CancellationToken ct)
     {
-        if (!_allowed) return ("Nothing is uploaded to LoTW in simulation.", false);
+        if (!_allowed) return (Loc.T("Nothing is uploaded to LoTW in simulation."), false);
         var tqsl = TqslPath;
-        if (tqsl is null) return (Remember("TQSL not found. Install TQSL from ARRL or set its path in Settings."), false);
-        if (!await _uploadLock.WaitAsync(0, ct).ConfigureAwait(false)) return ("A LoTW upload is already running.", true);
+        if (tqsl is null) return (Remember(Loc.T("TQSL not found. Install TQSL from ARRL or set its path in Settings.")), false);
+        if (!await _uploadLock.WaitAsync(0, ct).ConfigureAwait(false)) return (Loc.T("A LoTW upload is already running."), true);
         string? file = null;
         try
         {
             var pending = _qsos.PendingLotw(_settings.Current.Profile.Callsign);
-            if (pending.Count == 0) return (Remember("Every contact is already on LoTW."), false);
+            if (pending.Count == 0) return (Remember(Loc.T("Every contact is already on LoTW.")), false);
             Directory.CreateDirectory(_uploadFolder);
             file = Path.Combine(_uploadFolder, $"upload-{_clock.UtcNow:yyyyMMddHHmmss}.adi");
             await File.WriteAllTextAsync(file, AdifWriter.Document(pending.Select(AdifMapper.ToAdif), _clock.UtcNow), ct).ConfigureAwait(false);
             var r = await _tqsl.UploadAsync(tqsl, file, _settings.Current.Profile.Lotw.StationLocation, ct).ConfigureAwait(false);
             if (r.Uploaded) _qsos.SetLotwUploadState(pending.Select(q => q.Id), UploadState.Uploaded);
             Log.Information("TQSL upload of {Count} contacts: {Message}", pending.Count, r.Message);
-            return (Remember(r.Uploaded ? $"{r.Message} ({pending.Count} contacts)." : r.Message + "."), !r.Uploaded);
+            return (Remember(r.Uploaded ? Loc.F("{0} ({1} contacts).", r.Message, pending.Count) : r.Message + "."), !r.Uploaded);
         }
         catch (IOException ex)
         {
-            return (Remember($"Could not write the file for TQSL: {ex.Message}"), true);
+            return (Remember(Loc.F("Could not write the file for TQSL: {0}", ex.Message)), true);
         }
         finally
         {
@@ -253,7 +254,7 @@ public sealed class LotwService : IDisposable
     private void ShowStatus(string? text)
     {
         var o = _settings.Current.Profile.Lotw;
-        if (!_allowed || !o.Enabled) _session.SetService(ServiceNames.Lotw, ServiceStatus.Off("LoTW off"));
+        if (!_allowed || !o.Enabled) _session.SetService(ServiceNames.Lotw, ServiceStatus.Off(Loc.T("LoTW off")));
         else if (text is not null) _session.SetService(ServiceNames.Lotw, new ServiceStatus(ServiceHealth.Ok, text, _clock.UtcNow));
     }
 

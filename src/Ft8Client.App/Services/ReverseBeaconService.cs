@@ -18,6 +18,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Settings;
 using Ft8Client.Integrations.ReverseBeacon;
 using Serilog;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Services;
 
@@ -91,7 +92,7 @@ public sealed class ReverseBeaconService : IAsyncDisposable
             _myCall = on;
             if (on.Length == 0)
             {
-                _session.SetService(ServiceNames.Rbn, ServiceStatus.Off("Reverse Beacon Network off"));
+                _session.SetService(ServiceNames.Rbn, ServiceStatus.Off(Loc.T("Reverse Beacon Network off")));
                 return;
             }
             LoadStored();
@@ -141,8 +142,8 @@ public sealed class ReverseBeaconService : IAsyncDisposable
         _session.SetService(ServiceNames.Rbn, up switch
         {
             2 => new ServiceStatus(ServiceHealth.Ok, "Connected", now),
-            1 when digital?.Health != ServiceHealth.Ok => new ServiceStatus(ServiceHealth.Ok, $"RTTY spots connected; FT8/FT4 spots: {digital?.Message}", now),
-            1 => new ServiceStatus(ServiceHealth.Ok, $"FT8/FT4 spots connected; RTTY spots: {cwRtty?.Message}", now),
+            1 when digital?.Health != ServiceHealth.Ok => new ServiceStatus(ServiceHealth.Ok, Loc.F("RTTY spots connected; FT8/FT4 spots: {0}", digital?.Message), now),
+            1 => new ServiceStatus(ServiceHealth.Ok, Loc.F("FT8/FT4 spots connected; RTTY spots: {0}", cwRtty?.Message), now),
             _ => st,
         });
     }

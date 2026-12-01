@@ -19,6 +19,7 @@ using Ft8Client.Core.Transmit;
 using Ft8Client.Modems;
 using Ft8Client.Modems.Psk;
 using Ft8Client.Modems.Rtty;
+using Ft8Client.App.Localization;
 
 namespace Ft8Client.App.Engine;
 
@@ -160,12 +161,12 @@ public sealed partial class Session
             {
                 var what = field switch
                 {
-                    ExchangeField.Rst => "report (such as 599 or 5NN)",
-                    ExchangeField.Grid => "grid (such as FN31)",
+                    ExchangeField.Rst => Loc.T("report (such as 599 or 5NN)"),
+                    ExchangeField.Grid => Loc.T("grid (such as FN31)"),
                     ExchangeField.Call => "callsign",
-                    _ => "value for that",
+                    _ => Loc.T("value for that"),
                 };
-                _fault = $"\"{word.Trim()}\" is not a {what}: nothing was changed.";
+                _fault = Loc.F("\"{0}\" is not a {1}: nothing was changed.", word.Trim(), what);
             }
         }
         Publish();
@@ -182,7 +183,7 @@ public sealed partial class Session
             if (station is null && !ReadingHas(reading, call)) return false;
             if (_keys.Active)
             {
-                _fault = "Still transmitting: press Esc to stop, or wait for the over to end.";
+                _fault = Loc.T("Still transmitting: press Esc to stop, or wait for the over to end.");
             }
             else
             {
@@ -268,14 +269,14 @@ public sealed partial class Session
     // Under _gate.
     private string? QueueMacro(int key)
     {
-        if (ModeMacros.FirstOrDefault(m => m.Key == key) is not { } macro) return $"F{key} has no macro. Set one in Settings > PSK and RTTY.";
+        if (ModeMacros.FirstOrDefault(m => m.Key == key) is not { } macro) return Loc.F("F{0} has no macro. Set one in Settings > PSK and RTTY.", key);
         // A second press (or a key held down) must not queue the same macro again behind itself.
-        if (_keys.MacroWaiting(key)) return $"{macro.Label} is already waiting to go out.";
+        if (_keys.MacroWaiting(key)) return Loc.F("{0} is already waiting to go out.", macro.Label);
         // Answer while a signal is being read (and no contact is under way): answer the station named in the box.
         if (key == Macro.AnswerKey && !_kbd.InContact && !_keys.Active && ShownReading() is { Call: { } readCall } reading)
             BeginAnswer(readCall, _tracker.Find(readCall), reading);
         if (key != Macro.CqKey && (_kbd.Partner is null || (!_kbd.InContact && key == Macro.AnswerKey)) && macro.Text.Contains("{CALL}", StringComparison.OrdinalIgnoreCase))
-            return $"{macro.Label} needs a station: click a signal whose call has been read, or click Call on a station's row.";
+            return Loc.F("{0} needs a station: click a signal whose call has been read, or click Call on a station's row.", macro.Label);
         var text = MacroText.Expand(macro.Text, MacroValues(), out var missing);
         if (missing.Count > 0)
         {
@@ -338,13 +339,17 @@ public sealed partial class Session
     {
         var unknown = missing.Where(f => !MacroText.IsField(f)).ToList();
         if (unknown.Count > 0)
-            return $"{macro.Label} not sent: {MacroText.Describe(unknown)} {(unknown.Count == 1 ? "is not a field" : "are not fields")}. " +
-                   $"Fix the macro under Settings > PSK and RTTY; the fields are {MacroText.Describe(MacroText.Fields)}.";
+            return (unknown.Count == 1
+                       ? Loc.F("{0} not sent: {1} is not a field. ", macro.Label, MacroText.Describe(unknown))
+                       : Loc.F("{0} not sent: {1} are not fields. ", macro.Label, MacroText.Describe(unknown))) +
+                   Loc.F("Fix the macro under Settings > PSK and RTTY; the fields are {0}.", MacroText.Describe(MacroText.Fields));
         var theirs = missing.Where(f => f is "CALL" or "NAME" or "QTH").ToList();
         var where = theirs.Count == missing.Count
-            ? "Click the word in the conversation to set it, or remove it from the macro."
-            : "Fill it in under Settings > PSK and RTTY, or remove it from the macro.";
-        return $"{macro.Label} not sent: {MacroText.Describe(missing)} {(missing.Count == 1 ? "has" : "have")} no value. {where}";
+            ? Loc.T("Click the word in the conversation to set it, or remove it from the macro.")
+            : Loc.T("Fill it in under Settings > PSK and RTTY, or remove it from the macro.");
+        return missing.Count == 1
+            ? Loc.F("{0} not sent: {1} has no value. {2}", macro.Label, MacroText.Describe(missing), where)
+            : Loc.F("{0} not sent: {1} have no value. {2}", macro.Label, MacroText.Describe(missing), where);
     }
 
     // RTTY keeps a steady level, as FT8 does, and shares FT8's level on each band, so it goes out at full scale like FT8
@@ -487,12 +492,12 @@ public sealed partial class Session
             if (over.Watchdog && over.Idle)
             {
                 // A typed over left with nothing to send just returns to receive; the contact goes on.
-                _fault = "Back to receive: nothing was sent for 20 seconds.";
+                _fault = Loc.T("Back to receive: nothing was sent for 20 seconds.");
             }
             else if (over.Watchdog)
             {
                 _kbd.Watchdog();
-                _fault = "Stopped by watchdog: an over is limited to 3 minutes.";
+                _fault = Loc.T("Stopped by watchdog: an over is limited to 3 minutes.");
             }
         }
         Publish();
