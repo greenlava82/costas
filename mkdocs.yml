@@ -74,6 +74,7 @@ nav:
       - Maps and who hears you: maps.md
       - Raw decodes: raw-decodes.md
       - PSK31, PSK63 and RTTY: keyboard-modes.md
+      - WSPR: wspr.md
       - Hunt list and alerts: hunt.md
       - Contests: contests.md
       - Operating from a phone: phone.md

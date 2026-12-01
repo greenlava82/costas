@@ -404,6 +404,9 @@ The page is called **PSK Reporter and RBN** in Settings.
   [Reverse Beacon Network](https://reversebeacon.net/) feeds with your callsign and keeps only spots of you, in FT8,
   FT4 and RTTY (RBN covers RTTY much better than PSK Reporter). They join PSK Reporter's reports in Reach, the globe,
   the countries line and Chance. A skimmer heard by both networks counts once. Nothing you decode is sent to RBN.
+- **WSPRnet › Report the WSPR signals I hear to WSPRnet**: off. In [WSPR](wspr.md), sends what you decode to wsprnet.org
+  under the callsign and grid of the profile shown on the Station page. Set for each station profile; never in
+  simulation.
 
 ## Other programs
 
