@@ -9,6 +9,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
 
@@ -19,6 +20,7 @@ public partial class PanelWindow : Window
     public PanelWindow()
     {
         InitializeComponent();
+        WindowZoom.Attach(this);
         PopInButton.Click += (_, _) => Close();
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
     }

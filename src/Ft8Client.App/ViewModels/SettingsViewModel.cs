@@ -13,6 +13,7 @@ using CommunityToolkit.Mvvm.Input;
 using Ft8Client.App.Engine;
 using Ft8Client.App.Services;
 using Ft8Client.App.Services.Notifications;
+using Ft8Client.App.Views;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Contacts;
 using Ft8Client.Core.Logbook;
@@ -176,6 +177,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Skin = AppSkin.Find(s.Appearance.Skin);
         Units = s.Appearance.Units;
         Layout = Layouts.Contains(s.Appearance.Layout) ? s.Appearance.Layout : "automatic";
+        Zoom = _openedZoom = ZoomText(ZoomKeys.Clamp(s.Appearance.Zoom));
         Jt9Path = s.Paths.Jt9 ?? string.Empty;
         HamlibDir = s.Paths.HamlibDir ?? string.Empty;
         CheckUpdates = s.Updates.CheckEnabled;
@@ -1804,6 +1806,28 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string Layout { get; set; } = "automatic";
 
+    /// <summary>Zoom choices, such as "100 %".</summary>
+    public IReadOnlyList<string> ZoomChoices { get; } = [.. ZoomKeys.Levels.Select(ZoomText)];
+
+    /// <summary>The zoom for every window, one of <see cref="ZoomChoices"/>.</summary>
+    [ObservableProperty]
+    public partial string Zoom { get; set; } = ZoomText(ZoomKeys.Normal);
+
+    // The zoom when this page opened. Ctrl+Plus and Ctrl+Minus save the zoom straight away, so Save writes the zoom only
+    // when it was changed here; otherwise a zoom key pressed while Settings was open would be undone by Save.
+    private string _openedZoom = ZoomText(ZoomKeys.Normal);
+
+    /// <summary>The text for a zoom level.</summary>
+    /// <param name="percent">The zoom in percent.</param>
+    public static string ZoomText(int percent) => percent.ToString(CultureInfo.InvariantCulture) + " %";
+
+    /// <summary>The zoom level a <see cref="ZoomChoices"/> text names; normal size for anything else.</summary>
+    /// <param name="text">The text.</param>
+    public static int ZoomPercent(string? text) =>
+        int.TryParse(text?.Replace("%", "", StringComparison.Ordinal).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var p)
+            ? ZoomKeys.Clamp(p)
+            : ZoomKeys.Normal;
+
     /// <summary>jt9 path.</summary>
     [ObservableProperty]
     public partial string Jt9Path { get; set; }
@@ -2020,6 +2044,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.Appearance.Skin = Skin.Id;
             s.Appearance.Units = Units;
             s.Appearance.Layout = Layout;
+            if (Zoom != _openedZoom) s.Appearance.Zoom = ZoomPercent(Zoom);
             s.Paths.Jt9 = string.IsNullOrWhiteSpace(Jt9Path) ? null : Jt9Path.Trim();
             s.Paths.HamlibDir = string.IsNullOrWhiteSpace(HamlibDir) ? null : HamlibDir.Trim();
             s.Updates.CheckEnabled = CheckUpdates;

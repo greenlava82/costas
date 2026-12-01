@@ -487,6 +487,12 @@ See [Operating from a phone](phone.md).
 - **Operate layout**: **automatic** (the default) uses the compact layout on a small window, narrower than 1280 or
   shorter than 900, and the roomy layout on a big one; **roomy** or **compact** keeps that layout at any size. See
   [Big and small windows](operate.md#big-and-small-windows).
+- **Zoom**: makes text, buttons and lists bigger or smaller in every Costas window, from 80 % to 150 % (100 % is
+  normal). You can also press ++ctrl+plus++ and ++ctrl+minus++ in any Costas window, and ++ctrl+0++ to go back to
+  100 %; the keys save the zoom straight away. Dialogs such as Settings grow with the zoom so everything still fits
+  (never past the edge of the screen). The main window keeps the size you gave it, so zoomed in it holds less and may
+  switch to the [compact Operate layout](operate.md#big-and-small-windows). Menus, drop-down lists and tooltips stay
+  at their normal size. Windows' own display scaling (Settings › Display › Scale) still applies on top.
 
 ## Updates
 

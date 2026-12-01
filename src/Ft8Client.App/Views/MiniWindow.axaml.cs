@@ -11,6 +11,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
 
@@ -21,6 +22,7 @@ public partial class MiniWindow : Window
     public MiniWindow()
     {
         InitializeComponent();
+        WindowZoom.Attach(this);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => _held.Release(e.Key), RoutingStrategies.Tunnel);
         Deactivated += (_, _) => _held.Reset();

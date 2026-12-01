@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        WindowZoom.Attach(this, scaleSize: false);
         ReceiveWaterfall.ChannelSelected += SelectChannel;
         WaterfallGrip.DragDelta += (_, e) => SetWaterfallHeight(WaterfallHeight - e.Vector.Y, save: false);
         WaterfallGrip.DragCompleted += (_, _) => SetWaterfallHeight(WaterfallHeight, save: true);

@@ -99,7 +99,8 @@ Costas picks one of two layouts for the Operate view from the size of its window
   that you can fold to a thin rail, and the update bar is one slim line.
 
 Sizes are in Windows' scaled pixels, so a 1920 × 1080 laptop screen at 125% scaling counts as 1536 × 864 and gets the
-compact layout.
+compact layout. With [zoom](settings.md#appearance) above 100 % the window counts as smaller again: at 125 %, a
+1440 × 900 window counts as 1152 × 720.
 
 To keep one layout whatever the window size, pick **Roomy** or **Compact** in
 [Settings › Appearance › Operate layout](settings.md#appearance). **Automatic** (the default) switches as above.

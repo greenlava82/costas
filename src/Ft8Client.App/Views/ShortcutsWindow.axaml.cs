@@ -7,6 +7,7 @@
 // see the GNU General Public License in LICENSE for details.
 
 using Avalonia.Controls;
+using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
 
@@ -14,5 +15,9 @@ namespace Ft8Client.App.Views;
 public partial class ShortcutsWindow : Window
 {
     /// <summary>Creates the window.</summary>
-    public ShortcutsWindow() => InitializeComponent();
+    public ShortcutsWindow()
+    {
+        InitializeComponent();
+        WindowZoom.Attach(this);
+    }
 }
