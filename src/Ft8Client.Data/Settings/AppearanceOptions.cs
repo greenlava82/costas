@@ -30,4 +30,10 @@ public sealed class AppearanceOptions
     /// translation for it), <c>en</c>, <c>de</c>, <c>nl</c> or <c>es</c>. Read once at start.
     /// </summary>
     public string Language { get; set; } = "system";
+
+    /// <summary>
+    /// Zoom for every Costas window, in percent: 100 is normal size, from 80 to 150 in steps of 10 (Ctrl+Plus, Ctrl+Minus
+    /// and Ctrl+0 change it too).
+    /// </summary>
+    public int Zoom { get; set; } = 100;
 }

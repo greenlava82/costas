@@ -40,6 +40,7 @@ public partial class AboutWindow : Window
     public AboutWindow(AppSettingsAccessor? settings, UpdateService? updates, UpdateBarViewModel? bar)
     {
         InitializeComponent();
+        WindowZoom.Attach(this);
         _settings = settings;
         _updates = updates;
         _bar = bar;

@@ -15,7 +15,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Ft8Client.App.Tests;
 
-/// <summary>RTTY's own macros, beside PSK's (Ham Digi comparison item 15).</summary>
+/// <summary>RTTY's own macros, beside PSK's.</summary>
 public class RttyMacrosTests
 {
     private static OperatingSettings Operating(bool separate, params (int Key, string Text)[] rtty) => new()

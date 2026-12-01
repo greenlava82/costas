@@ -12,6 +12,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Ft8Client.App.ViewModels;
 using Ft8Client.App.Localization;
+using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
 
@@ -24,6 +25,7 @@ public partial class DiagnosticsWindow : Window
     public DiagnosticsWindow()
     {
         InitializeComponent();
+        WindowZoom.Attach(this);
         // The CAT log follows the radio while its tab is open, scrolled to the newest line.
         _timer.Tick += (_, _) =>
         {

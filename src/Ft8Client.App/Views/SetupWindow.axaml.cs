@@ -8,6 +8,7 @@
 
 using Avalonia.Controls;
 using Ft8Client.App.ViewModels;
+using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
 
@@ -18,6 +19,7 @@ public partial class SetupWindow : Window
     public SetupWindow()
     {
         InitializeComponent();
+        WindowZoom.Attach(this);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is SetupViewModel vm) vm.Close += Close;

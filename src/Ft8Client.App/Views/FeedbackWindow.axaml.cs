@@ -11,6 +11,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Ft8Client.App.ViewModels;
 using Ft8Client.App.Localization;
+using Ft8Client.App.Services;
 
 namespace Ft8Client.App.Views;
 
@@ -18,7 +19,11 @@ namespace Ft8Client.App.Views;
 public partial class FeedbackWindow : Window
 {
     /// <summary>Creates the window.</summary>
-    public FeedbackWindow() => InitializeComponent();
+    public FeedbackWindow()
+    {
+        InitializeComponent();
+        WindowZoom.Attach(this);
+    }
 
     private async void OnCopy(object? sender, RoutedEventArgs e)
     {

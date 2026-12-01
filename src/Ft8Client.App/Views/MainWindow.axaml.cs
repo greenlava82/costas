@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        WindowZoom.Attach(this, scaleSize: false);
         ReceiveWaterfall.ChannelSelected += SelectChannel;
         WaterfallGrip.DragDelta += (_, e) => SetWaterfallHeight(WaterfallHeight - e.Vector.Y, save: false);
         WaterfallGrip.DragCompleted += (_, _) => SetWaterfallHeight(WaterfallHeight, save: true);
@@ -63,6 +64,9 @@ public partial class MainWindow : Window
             }
         });
         SizeChanged += (_, _) => SetWaterfallHeight(WaterfallHeight, save: false);
+        TopBar.SizeChanged += (_, e) => { if (e.WidthChanged) QueueFitStatusLights(); };
+        TopLeft.SizeChanged += (_, e) => { if (e.WidthChanged) QueueFitStatusLights(); };
+        TopRight.SizeChanged += (_, e) => { if (e.WidthChanged) QueueFitStatusLights(); };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnText, RoutingStrategies.Tunnel);
@@ -94,6 +98,11 @@ public partial class MainWindow : Window
         CallsButton.IsCheckedChanged += (_, _) => ShowCallTags(CallsButton.IsChecked == true, save: true);
         OperatePage.LoadColumns(w.ColumnWidths);
         OperatePage.ColumnsSaved += (name, widths) => vm.Host.Settings.Update(s => s.Window.ColumnWidths[name] = [.. widths]);
+        // The lights' words come and go without the top bar changing size while they are folded away.
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.StatusAttentionText)) QueueFitStatusLights();
+        };
         vm.Operate.SideTab = Math.Clamp(w.SideTab, OperateViewModel.BandTab, OperateViewModel.SessionTab);
         vm.Operate.SideCollapsed = w.SideCollapsed;
         vm.Operate.PropertyChanged += (_, e) =>
@@ -242,6 +251,75 @@ public partial class MainWindow : Window
 
     // A choice in the callsign menu closes it; the command itself switches the profile or opens Settings.
     private void OnProfileChosen(object? sender, RoutedEventArgs e) => ProfileButton.Flyout?.Hide();
+
+    private void OnStatusLightsChosen(object? sender, RoutedEventArgs e) => StatusLightsButton.Flyout?.Hide();
+
+    private bool _fitQueued;
+
+    private void QueueFitStatusLights()
+    {
+        if (_fitQueued) return;
+        _fitQueued = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _fitQueued = false;
+            FitStatusLights();
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// Keeps the top bar on one line: the status lights' words go first when the band, mode and dial on the left and the
+    /// tabs, lights and clock on the right do not fit side by side, then the dots fold into one dot of the worst colour.
+    /// The tooltip and the list behind the click always have them all. The widths it compares do not depend on the
+    /// lights' own state, so a resize settles at once instead of flipping between two states.
+    /// </summary>
+    internal void FitStatusLights()
+    {
+        var room = TopBar.Bounds.Width;
+        if (room <= 0) return;
+        var left = RowWidth(TopLeft, null);
+        var others = RowWidth(TopRight, StatusLightsButton);
+        var b = StatusLightsButton;
+        var chrome = b.Margin.Left + b.Margin.Right + b.Padding.Left + b.Padding.Right + b.BorderThickness.Left + b.BorderThickness.Right
+                     + TopRight.Spacing;
+        var count = Vm?.Indicators.Count ?? 0;
+        var dots = count == 0 ? 0 : (count * StatusDotSize) + ((count - 1) * StatusDotSpacing);
+        StatusAttention.Measure(Size.Infinity);
+        var hasWords = StatusAttention.IsVisible && StatusAttention.DesiredSize.Width > 0;
+        var words = hasWords ? StatusLightsSpacing + StatusAttention.DesiredSize.Width : 0;
+        var fixedWidth = left + others + chrome + TopBarGap;
+        var level = fixedWidth + dots + words <= room ? 0 : fixedWidth + dots <= room ? 1 : 2;
+        SetIfChanged(StatusWordsRoom, level == 0 && hasWords);
+        SetIfChanged(StatusDots, level < 2);
+        SetIfChanged(StatusOneDot, level == 2);
+
+        static void SetIfChanged(Control c, bool visible)
+        {
+            if (c.IsVisible != visible) c.IsVisible = visible;
+        }
+    }
+
+    // The natural width of a row of controls, leaving one out: its children as measured (a horizontal stack measures them
+    // without a width limit), plus the gaps between them.
+    private static double RowWidth(StackPanel row, Control? except)
+    {
+        var width = 0.0;
+        var shown = 0;
+        foreach (var child in row.Children)
+        {
+            if (!child.IsVisible || ReferenceEquals(child, except)) continue;
+            width += child.DesiredSize.Width;
+            shown++;
+        }
+
+        return width + (Math.Max(0, shown - 1) * row.Spacing);
+    }
+
+    // Space kept between the dial and the tabs, so the two groups never touch; and the lights' sizes in the XAML.
+    private const double TopBarGap = 12;
+    private const double StatusDotSize = 8;
+    private const double StatusDotSpacing = 4;
+    private const double StatusLightsSpacing = 6;
 
     private void OnGripKey(object? sender, KeyEventArgs e)
     {

@@ -87,6 +87,8 @@
           </StackPanel>
           <StackPanel Spacing="8" IsEnabled="{Binding !AudioOnly}" Margin="130,0,0,0">
             <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{l:Tr 'Find my radio'}" Command="{Binding FindRadioCommand}" IsEnabled="{Binding !Busy}"
+                      ToolTip.Tip="{l:Tr 'Asks every serial port which radio is there, then fills in the make, model, port, speed and CI-V address. It only asks; it never tunes or keys the radio.'}" />
               <Button Content="{l:Tr 'Test connection'}" Command="{Binding ScanCommand}" IsEnabled="{Binding !Busy}" />
               <Button Content="{l:Tr 'Stop'}" Command="{Binding CancelScanCommand}" IsVisible="{Binding Busy}" />
             </StackPanel>
