@@ -289,6 +289,9 @@ public sealed class AppHost : IAsyncDisposable
     /// <summary>WSJT-X UDP interop.</summary>
     public UdpInteropService Udp { get; private set; } = null!;
 
+    /// <summary>The read-only shared CAT port for other programs.</summary>
+    public CatShareService CatShare { get; private set; } = null!;
+
     /// <summary>The radio's transmit power setting, for the desk and the phone.</summary>
     public RadioPowerService RadioPower { get; private set; } = null!;
 
@@ -606,6 +609,9 @@ public sealed class AppHost : IAsyncDisposable
         Udp = new UdpInteropService(Session, Settings, offAir: Simulating);
         LogHold.Released += Udp.OnLogged;
         Udp.Start();
+
+        CatShare = new CatShareService(Settings, () => _rig);
+        CatShare.Start();
 
         RadioPower = new RadioPowerService(() => _rig, () => Transmitter.Transmitting || Session.Snapshot.Transmitting);
         RadioPower.Start();
@@ -1536,6 +1542,7 @@ public sealed class AppHost : IAsyncDisposable
         Session?.SetService(ServiceNames.Radio, status);
         if (Session is not null && status.Health == ServiceHealth.Ok) _ = ApplyKeyboardRadioAsync();
         if (!ReferenceEquals(old, rig)) await old.DisposeAsync().ConfigureAwait(false);
+        CatShare?.RadioChanged();
     }
 
     private async Task RigPollLoopAsync()
@@ -1798,6 +1805,7 @@ public sealed class AppHost : IAsyncDisposable
         }
         _cts.Cancel();
         if (Remote is not null) await Remote.DisposeAsync().ConfigureAwait(false);
+        if (CatShare is not null) await CatShare.DisposeAsync().ConfigureAwait(false);
         if (RadioPower is not null) await RadioPower.DisposeAsync().ConfigureAwait(false);
         if (RadioControls is not null) await RadioControls.DisposeAsync().ConfigureAwait(false);
         if (Accessories is not null) await Accessories.DisposeAsync().ConfigureAwait(false);

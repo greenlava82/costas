@@ -37,7 +37,8 @@ Commander; with no radio set up, or a VOX-only radio, there is nothing to log.
 - `>` is the command sent and `<` the answer. `!` marks a command that failed, with the reason.
 - **control** carries frequency, mode and PTT changes, **meters** the readings while you transmit, and **reads** the
   regular frequency and PTT reads. **rigctld** lines are messages Hamlib wrote on its own, such as why it could not
-  open the radio's port.
+  open the radio's port. **shared** lines are other programs using [Share the radio](settings.md#share-the-radio):
+  each one connecting and leaving, and every command Costas refused because it would have changed the radio.
 - The list follows the radio while the tab is open. **Pause** stops it moving so you can read or select lines; **Copy**
   puts the whole log on the clipboard; **Clear** empties it.
 

@@ -82,6 +82,12 @@ public sealed class RigctldRig : IRig
     public string Name => $"Hamlib model {_options.Model}";
 
     /// <summary>Restarts so far.</summary>
+    /// <summary>
+    /// The 127.0.0.1 port Costas's rigctld listens on while it is running, else null. It changes when rigctld is
+    /// restarted, so read it again for each new connection (the shared CAT port does).
+    /// </summary>
+    public int? ListenPort => !_disposed && _client is not null && ProcessRunning ? _port : null;
+
     public int Restarts => _restarts;
 
     /// <summary>CAT round trip of the last command.</summary>

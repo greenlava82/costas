@@ -151,6 +151,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ClusterHost = s.DxCluster.Host;
         ClusterPort = s.DxCluster.Port.ToString(CultureInfo.InvariantCulture);
         LoadMqtt(s);
+        LoadCatShare(s);
         UdpEnabled = s.Udp.Enabled;
         UdpAddress = s.Udp.Address;
         UdpPort = s.Udp.Port.ToString(CultureInfo.InvariantCulture);
@@ -1543,6 +1544,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _host.Remote.Changed -= OnRemoteChanged;
         if (_host.LogCopy is { } copy) copy.StatusChanged -= OnLogCopyChanged;
         _host.Accessories.Changed -= OnFlexChanged;
+        DetachCatShare();
     }
 
     private void OnFlexChanged() => MainViewModel.Dispatch(RefreshFlex);
@@ -1951,6 +1953,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             ApplyProfiles(s, Profiles, activeId);
             StoreMqtt(s);
+            StoreCatShare(s);
             s.Ranking.TierOrder = SettingsMapper.TierNames(TierOrder.Select(t => t.Tag));
             s.Ranking.PreferHearsMe = PreferHearsMe;
             s.Ranking.OnlyCallingCq = OnlyCallingCq;
