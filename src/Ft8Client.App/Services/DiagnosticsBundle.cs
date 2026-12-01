@@ -13,11 +13,63 @@ namespace Ft8Client.App.Services;
 /// <summary>The support bundle: settings, the latest logs and the diagnostics values, with every secret value removed.</summary>
 public static class DiagnosticsBundle
 {
-    /// <summary>Writes the zip. <paramref name="catLog"/>, when given, goes in as <c>cat-log.txt</c>.</summary>
+    /// <summary>
+    /// Saves a new bundle in <paramref name="folder"/>, named by the UTC time. Never throws for a file problem: on failure
+    /// <paramref name="error"/> says why and no file is left behind. A second save in the same second gets its own name.
+    /// </summary>
+    public static bool TrySave(string folder, DateTime utcNow, string settingsFile, string logsFolder, IEnumerable<(string Key, string Value)> rows,
+                               IReadOnlyList<string> secrets, string? catLog, out string path, out string? error)
+    {
+        path = string.Empty;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            path = NewPath(folder, utcNow);
+            Write(path, settingsFile, logsFolder, rows, secrets, catLog);
+            error = null;
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException
+                                       or System.Security.SecurityException)
+        {
+            error = e.Message;
+            return false;
+        }
+    }
+
+    /// <summary><c>diagnostics-yyyyMMdd-HHmmss.zip</c> in <paramref name="folder"/>, with <c>-2</c>, <c>-3</c>… added when that name is taken.</summary>
+    public static string NewPath(string folder, DateTime utcNow)
+    {
+        var stem = $"diagnostics-{utcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}";
+        var path = Path.Combine(folder, stem + ".zip");
+        for (var n = 2; File.Exists(path) || Directory.Exists(path); n++) path = Path.Combine(folder, $"{stem}-{n}.zip");
+        return path;
+    }
+
+    /// <summary>
+    /// Writes the zip, replacing any file already at <paramref name="path"/>. It is built in a temporary file beside it and
+    /// moved into place, so a failure part-way leaves no half-written bundle. <paramref name="catLog"/>, when given, goes in as <c>cat-log.txt</c>.
+    /// </summary>
     public static void Write(string path, string settingsFile, string logsFolder, IEnumerable<(string Key, string Value)> rows, IReadOnlyList<string> secrets,
                              string? catLog = null)
     {
-        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var zip = ZipFile.Open(temp, ZipArchiveMode.Create))
+                WriteEntries(zip, settingsFile, logsFolder, rows, secrets, catLog);
+            File.Move(temp, path, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(temp); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* best effort: the move already failed or succeeded */ }
+        }
+    }
+
+    private static void WriteEntries(ZipArchive zip, string settingsFile, string logsFolder, IEnumerable<(string Key, string Value)> rows, IReadOnlyList<string> secrets,
+                                     string? catLog)
+    {
         AddScrubbed(zip, settingsFile, "settings.json", secrets);
         if (Directory.Exists(logsFolder))
         {

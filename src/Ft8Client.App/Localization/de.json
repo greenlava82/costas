@@ -578,6 +578,7 @@
  "Could not read the decode journal: ": "Das Dekodierjournal konnte nicht gelesen werden: ",
  "Could not remove it: {0}": "Entfernen nicht möglich: {0}",
  "Could not save the Cabrillo log {0}: {1}": "Das Cabrillo-Log {0} konnte nicht gespeichert werden: {1}",
+ "Could not save the diagnostics bundle: {0}": "Das Diagnosepaket konnte nicht gespeichert werden: {0}",
  "Could not store a WSPR spot: {0}": "WSPR-Spot konnte nicht gespeichert werden: {0}",
  "Could not write the ADIF log copy: {0} Trying again at {1:HH:mm}.": "Die ADIF-Logkopie konnte nicht geschrieben werden: {0} Neuer Versuch um {1:HH:mm}.",
  "Could not write the ADIF log copy: {0} Trying again later.": "Die ADIF-Logkopie konnte nicht geschrieben werden: {0} Neuer Versuch später.",
