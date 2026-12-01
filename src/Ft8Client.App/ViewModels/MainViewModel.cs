@@ -603,6 +603,12 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         StatusLightsTip = StatusLights.Tip(lights);
     }
 
+    /// <summary>
+    /// Tests that set the lights themselves turn this on, so the live session's next snapshot does not put its own lights
+    /// back between the test's <see cref="ApplyLights"/> and its check.
+    /// </summary>
+    internal bool HoldLightsForTests { get; set; }
+
     /// <summary>True in simulation.</summary>
     public bool Simulating => _host.Simulating;
 
@@ -742,7 +748,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         // Shown only once turned on: the cluster is off until the operator picks a node.
         if (s.Services.TryGetValue(ServiceNames.Cluster, out var cluster) && cluster.Health != ServiceHealth.Off)
             lights.Add(Indicator("DX cluster", s, ServiceNames.Cluster));
-        ApplyLights(lights);
+        if (!HoldLightsForTests) ApplyLights(lights);
         // The band or mode changed (or a minute passed): the cluster list's Go to buttons and ages follow.
         if (s.Band != _clusterBand || s.Mode != _clusterMode || _host.Clock.UtcNow - _clusterFilled > TimeSpan.FromSeconds(30))
         {
