@@ -204,9 +204,9 @@ public class RigTests
     {
         var ct = TestContext.Current.CancellationToken;
         var rig = new SimulatedRig(SystemClock.Instance) { PowerWatts = 40 };
-        (await rig.ReadPowerAsync(ct)).Should().Be(new RigPower(40, 100));
-        (await rig.SetPowerWattsAsync(2, ct)).Should().Be(new RigPower(5, 100), "the radio's minimum is 5 W");
-        (await rig.SetPowerWattsAsync(150, ct)).Should().Be(new RigPower(100, 100));
+        (await rig.ReadPowerAsync(ct)).Should().Be(new RigPower(40, 100, 5));
+        (await rig.SetPowerWattsAsync(2, ct)).Should().Be(new RigPower(5, 100, 5), "the radio's minimum is 5 W");
+        (await rig.SetPowerWattsAsync(150, ct)).Should().Be(new RigPower(100, 100, 5));
         rig.Ptt.Should().BeFalse();
     }
 
@@ -786,7 +786,10 @@ public class RigTests
         await rig.SetModeAsync(RigMode.PktUsb, ct);
         rig.MaxPowerOverride = () => 200;
 
-        (await rig.SetPowerWattsAsync(50, ct)).Should().Be(new RigPower(50, 200));
+        var set = await rig.SetPowerWattsAsync(50, ct);
+        (set!.Watts, set.MaxWatts).Should().Be((50, 200));
+        // The floor is the driver's: Hamlib 4.6.5's dummy lists RFPOWER from 0.05 (10 W of 200); 4.5.5's (Ubuntu, CI) from 0 (1 W).
+        set.MinWatts.Should().BeOneOf(10, 1);
         (await rig.ReadPowerLevelAsync(ct)).Should().BeApproximately(0.25, 0.01);
         (await rig.ReadPowerWattsAsync(ct)).Should().Be(50);
 
@@ -819,8 +822,8 @@ public class RigTests
                 await rig.SetModeAsync(RigMode.PktUsb, ct);
                 if (trusted)
                 {
-                    (await rig.ReadPowerAsync(ct)).Should().Be(new RigPower(50, 100), "the emulator starts at PC050");
-                    (await rig.SetPowerWattsAsync(25, ct)).Should().Be(new RigPower(25, 100));
+                    (await rig.ReadPowerAsync(ct)).Should().Be(new RigPower(50, 100, 5), "the emulator starts at PC050; Hamlib's FT-710 RFPOWER starts at 0.05");
+                    (await rig.SetPowerWattsAsync(25, ct)).Should().Be(new RigPower(25, 100, 5));
                     (await rig.ReadPowerWattsAsync(ct)).Should().Be(25);
                 }
                 else

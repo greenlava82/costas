@@ -31,7 +31,7 @@ using Ft8Client.Modems.Rtty;
 namespace Ft8Client.App.ViewModels;
 
 /// <summary>The main window: top bar, views, bottom bar, keyboard.</summary>
-public sealed partial class MainViewModel : ObservableObject, IOperateCommands
+public sealed partial class MainViewModel : ObservableObject, IOperateCommands, IWsprCommands
 {
     private readonly AppHost _host;
     private readonly CallerAlert _callers = new();
@@ -109,6 +109,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         Awards.SetDxpeditions(host.Dxpeditions.Current);
         host.Dxpeditions.Changed += cal => Dispatch(() => Awards.SetDxpeditions(cal));
         Contest = new ContestViewModel(this, () => host.Clock.UtcNow);
+        Wspr = new WsprViewModel(this, () => host.Clock.UtcNow);
         StationDetailsViewModel.HeardHistory = (call, key) =>
         {
             _ = heard.RefreshIfOlderThan(HeardHistoryService.MaxAge);
@@ -275,6 +276,13 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
 
     /// <summary>Operate view.</summary>
     public OperateViewModel Operate { get; }
+
+    /// <summary>The WSPR screen, shown in place of Operate in WSPR mode.</summary>
+    public WsprViewModel Wspr { get; }
+
+    /// <summary>Operate is showing: the Operate tab, and not WSPR mode (which has its own screen).</summary>
+    [ObservableProperty]
+    public partial bool ShowOperate { get; set; } = true;
 
     /// <summary>Raw decodes view.</summary>
     public RawDecodesViewModel Raw { get; }
@@ -671,6 +679,9 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         Operate.DoubleClickSwitches = _host.Settings.Current.Operating.DoubleClickSwitches;
         Operate.ShowCqModifier(_host.Settings.Current.Operating.CqModifier, SettingsMapper.ContestOf(_host.Settings.Current.Operating.Contest));
         Operate.Apply(s, tonight.Rows, tonight.Total);
+        Wspr.Units = Operate.Units;
+        Wspr.Apply(s);
+        RefreshWsprVisibility(s.Mode);
         Contest.Apply(s.Contest, s.Band);
         // Ending the contest hides its tab: go back to Operate rather than show an empty view.
         if (!Contest.Visible && Tab == 5) Tab = 0;
@@ -685,7 +696,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             foreach (var w in _callers.Fresh) _host.Notifications.Raise(NotificationText.Caller(w, s.Band, modeKey));
         }
         Raw.Units = Operate.Units;
-        Raw.Apply(s.RawDecodes, s.Rank, s.Contact?.DxCall, keyboard: !ModeInfo.IsSlotted(s.Mode), band: s.Band);
+        Raw.Apply(s.RawDecodes, s.Rank, s.Contact?.DxCall, keyboard: ModeInfo.IsKeyboard(s.Mode), band: s.Band);
         Logged.Apply(s.LastLogged);
         if (!ReferenceEquals(s.LastLogged, _lastLogged))
         {
@@ -726,7 +737,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             _applyingStatus = false;
         }
         (MeterText, MeterWarningTip, MeterKind) = TxMeterText.Warning(s.TxMeters);
-        ApplyMeters(TxMeterText.Strip(s.TxMetersLive, s.TxMeters, _host.RadioPower.Power?.MaxWatts));
+        ApplyMeters(TxMeterText.Strip(s.TxMetersLive, s.TxMeters, _host.RadioPower.Power?.MaxWatts, s.Wspr?.Beacon.EstimateWatts, _host.RadioPower.Power?.Watts));
         var lights = new List<IndicatorViewModel>();
         lights.Add(Indicator("Radio", s, ServiceNames.Radio));
         lights.Add(Indicator("Audio", s, ServiceNames.Audio));
@@ -737,6 +748,8 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
             lights.Add(Indicator("Wavelog/Cloudlog", s, ServiceNames.Cloudlog));
         if (s.Services.TryGetValue(ServiceNames.ClubLog, out var clubLog) && clubLog.Health != ServiceHealth.Off)
             lights.Add(Indicator("Club Log", s, ServiceNames.ClubLog));
+        if (s.Services.TryGetValue(ServiceNames.Wsprnet, out var wsprnet) && wsprnet.Health != ServiceHealth.Off)
+            lights.Add(Indicator("WSPRnet", s, ServiceNames.Wsprnet));
         if (s.Services.TryGetValue(ServiceNames.Mqtt, out var mqtt) && mqtt.Health != ServiceHealth.Off)
             lights.Add(Indicator("MQTT", s, ServiceNames.Mqtt));
         // Shown only when the ADIF log copy cannot be written (disk full, folder gone).
@@ -777,7 +790,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var now = _host.Clock.UtcNow;
         ClockText = now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " UTC";
         var mode = _host.Session.Config.Mode;
-        if (ModeInfo.IsSlotted(mode))
+        if (ModeInfo.HasSlots(mode))
         {
             var len = ModeInfo.SlotLength(mode);
             var start = SlotMath.SlotStart(now, mode);
@@ -795,6 +808,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         }
         UpdateTune(_host.Session.Snapshot);
         Operate.Tick();
+        Wspr.Tick(now);
         Logged.Tick();
         _host.LogHold.Tick();
         Mini.Refresh(SelectedBand, SelectedMode);
@@ -812,6 +826,13 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         if (_updatingBand || value is null) return;
         var band = value.Replace(" ", string.Empty, StringComparison.Ordinal);
         ModeInfo.TryParse(SelectedMode, out var mode);
+        if (_host.Session.BeaconOn)
+        {
+            // A running beacon is not stopped by a click: ask, and keep the old band shown meanwhile.
+            Wspr.AskLeave(band, mode);
+            FollowBand(_host.Session.Config.Band);
+            return;
+        }
         _ = _host.SetBandAsync(band, mode);
     }
 
@@ -834,6 +855,15 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     {
         if (_updatingBand) return;
         ModeInfo.TryParse(value, out var mode);
+        if (_host.Session.BeaconOn)
+        {
+            // Leaving WSPR ends the beacon: ask first, and keep WSPR shown meanwhile.
+            Wspr.AskLeave(SelectedBand?.Replace(" ", string.Empty, StringComparison.Ordinal) ?? _host.Session.Config.Band, mode);
+            _updatingBand = true;
+            SelectedMode = ModeInfo.Name(_host.Session.Config.Mode);
+            _updatingBand = false;
+            return;
+        }
         RefreshBands(mode);
         var band = SelectedBand?.Replace(" ", string.Empty, StringComparison.Ordinal) ?? "20m";
         if (_host.Frequencies.Find(band, mode) is null) band = _host.Frequencies.Bands(mode).FirstOrDefault() ?? band;
@@ -854,6 +884,33 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         RefreshQuiet();
         if (value >= 0 && value < TabNames.Length) _host.Usage.Track("view_opened", "view", TabNames[value]);
         RefreshView(value);
+        RefreshWsprVisibility(_host.Session.Config.Mode);
+    }
+
+    // In WSPR mode the Operate tab shows the WSPR screen: there are no contacts, no Next in line and no calling.
+    private void RefreshWsprVisibility(Mode mode)
+    {
+        var wspr = ModeInfo.IsWspr(mode);
+        Wspr.Visible = Tab == 0 && wspr;
+        ShowOperate = Tab == 0 && !wspr;
+    }
+
+    // ---------------------------------------------------------------- WSPR (IWsprCommands)
+
+    Task<string?> IWsprCommands.StartBeaconAsync() => _host.Session.StartBeaconAsync();
+
+    void IWsprCommands.StopBeacon() => _host.Session.StopBeacon(null);
+
+    void IWsprCommands.ImHere() => _host.Session.NoteWsprPresence();
+
+    Data.Settings.WsprOptions IWsprCommands.Options => _host.Settings.Current.Profile.Wspr;
+
+    void IWsprCommands.UpdateOptions(Action<Data.Settings.WsprOptions> change) => _host.Settings.Update(s => change(s.Profile.Wspr));
+
+    void IWsprCommands.LeaveWspr(string band, Mode mode)
+    {
+        _host.Session.StopBeacon("Beacon stopped: you changed band or mode.");
+        _ = _host.SetBandAsync(band, mode);
     }
 
     private LoggedContact? _lastLogged;
@@ -1172,7 +1229,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     /// <inheritdoc />
     public void KeyboardListen(int hz)
     {
-        if (!ModeInfo.IsSlotted(_host.Session.Config.Mode)) _host.Keyboard.Listen(hz);
+        if (ModeInfo.IsKeyboard(_host.Session.Config.Mode)) _host.Keyboard.Listen(hz);
     }
 
     /// <inheritdoc />
@@ -1353,7 +1410,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     private Task PowerStep(string step)
     {
         if (_host.RadioPower.Power is not { } p || !int.TryParse(step, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var d)) return Task.CompletedTask;
-        return SetPowerAsync(Math.Clamp(p.Watts + d, RadioPowerService.MinWatts, p.MaxWatts));
+        return SetPowerAsync(Math.Clamp(p.Watts + d, p.MinWatts, p.MaxWatts));
     }
 
     private async Task SetPowerAsync(int watts)
@@ -1422,7 +1479,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         var p = _host.RadioPower.Power;
         HasPower = p is not null;
         PowerText = p is null ? string.Empty : $"{p.Watts} W";
-        PowerRange = p is null ? string.Empty : $"{RadioPowerService.MinWatts} to {p.MaxWatts} W";
+        PowerRange = p is null ? string.Empty : $"{p.MinWatts} to {p.MaxWatts} W";
         if (p is not null) PowerEntry = p.Watts.ToString(CultureInfo.InvariantCulture);
     }
 
@@ -1453,7 +1510,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
     {
         Operate.CloseDetails();
         var s = _host.Session.Snapshot;
-        if (!ModeInfo.IsSlotted(s.Mode))
+        if (ModeInfo.IsKeyboard(s.Mode))
         {
             // PSK and RTTY: the first Esc stops the over and keeps the contact, the second abandons.
             var action = EscapeDecision(s, _escArmed);
@@ -1647,7 +1704,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         if (s.Contact is { Outcome: ContactOutcome.InProgress } c)
         {
             if (!s.Transmitting) return ($"Waiting for {c.DxCall}.", TextKind.Normal);
-            if (!ModeInfo.IsSlotted(s.Mode)) return ($"Transmitting to {c.DxCall}.", TextKind.Critical);
+            if (ModeInfo.IsKeyboard(s.Mode)) return ($"Transmitting to {c.DxCall}.", TextKind.Critical);
             // An answer decoded after the slot began cannot change what is already on the air (usually still the CQ).
             var onAir = s.TransmittingMessage;
             var toDx = onAir is not null && Callsign.EqualsCall(onAir.Split(' ')[0].Trim('<', '>'), c.DxCall);
@@ -1665,7 +1722,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands
         if (s.CqListening) return ("CQ sent. Listening for an answer.", TextKind.Normal);
         if (s.Contact is { Outcome: ContactOutcome.NoReply, Flow: ContactFlow.Hound } fox) return (fox.StatusText, TextKind.Caution);
         var top = s.Rank.Line.FirstOrDefault();
-        if (!ModeInfo.IsSlotted(s.Mode))
+        if (ModeInfo.IsKeyboard(s.Mode))
         {
             var name = KeyboardModeName(s.Mode, rtty ?? RttyFormat.Standard);
             if (s.Transmitting) return ($"Transmitting {name}.", TextKind.Critical);

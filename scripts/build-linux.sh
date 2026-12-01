@@ -60,13 +60,13 @@ stage_jt9() {
 h=open(sys.argv[1],"rb").read(64)
 assert h[:4]==b"\x7fELF" and h[4]==2
 print(struct.unpack_from("<Q",h,0x28)[0]+struct.unpack_from("<H",h,0x3A)[0]*struct.unpack_from("<H",h,0x3C)[0])' "$appimage")
-  unsquashfs -q -n -o "$offset" -d "$tmp/sq" "$appimage" usr/bin/jt9 usr/bin/wsjtx_app_version usr/lib usr/share/doc > /dev/null
+  unsquashfs -q -n -o "$offset" -d "$tmp/sq" "$appimage" usr/bin/jt9 usr/bin/wsjtx_app_version usr/bin/wsprd usr/lib usr/share/doc > /dev/null
   out="$stage/third_party/wsjtx"
   lib="$tmp/sq/usr/lib"
   mkdir -p "$out/bin" "$out/lib" "$stage/third_party/licences/wsjtx"
-  cp "$tmp/sq/usr/bin/jt9" "$tmp/sq/usr/bin/wsjtx_app_version" "$out/bin/"
-  # The libraries those two need, and theirs in turn, that the AppImage carries; anything else is the system's.
-  python3 -I - "$out/bin/jt9" "$out/bin/wsjtx_app_version" "$lib" "$out/lib" <<'PY'
+  cp "$tmp/sq/usr/bin/jt9" "$tmp/sq/usr/bin/wsjtx_app_version" "$tmp/sq/usr/bin/wsprd" "$out/bin/"
+  # The libraries those three need, and theirs in turn, that the AppImage carries; anything else is the system's.
+  python3 -I - "$out/bin/jt9" "$out/bin/wsjtx_app_version" "$out/bin/wsprd" "$lib" "$out/lib" <<'PY'
 import os, shutil, subprocess, sys
 *progs, src, dest = sys.argv[1:]
 def needed(path):
@@ -87,7 +87,7 @@ PY
   done
   cp "$tmp/sq/usr/share/doc/wsjtx/COPYING" "$stage/third_party/licences/wsjtx/COPYING"
   cat > "$stage/third_party/THIRD-PARTY.txt" <<TXT
-Costas bundles jt9 (the FT8/FT4 decoder) and wsjtx_app_version, unmodified, as separate executables, with the
+Costas bundles jt9 (the FT8/FT4 decoder), wsprd (the WSPR decoder) and wsjtx_app_version, unmodified, as separate executables, with the
 libraries they load, all taken from the official WSJT-X $wsjtx_version AppImage (wsjtx-$wsjtx_version-linux-x86_64.AppImage).
 
 WSJT-X - GNU GPL version 3. Source: https://sourceforge.net/projects/wsjt/files/
@@ -108,6 +108,16 @@ fi
 decodes=$(dotnet run --project tools/Ft8Client.DecodeCli -c Release -- --jt9 "$stage/third_party/wsjtx/bin/jt9" samples/ft8/181201_180245.wav)
 echo "$decodes" | tail -3
 [ "$(echo "$decodes" | grep -c '~')" -ge 5 ] || { echo "The staged jt9 did not decode the sample" >&2; exit 1; }
+# And the staged wsprd decodes the WSPR sample (9 spots, as samples/wspr/README.md says) on the bundle's libraries.
+if ldd "$stage/third_party/wsjtx/bin/wsprd" | grep -E '=> (not found|/(usr/)?lib)' | grep -vE 'lib(c|m|mvec|stdc\+\+|gcc_s|z)\.so'; then
+  echo "The staged wsprd loads a library from outside the bundle (above)" >&2; exit 1
+fi
+wsprtmp=$(mktemp -d)
+cp samples/wspr/150426_0918.wav "$wsprtmp/"
+spots=$("$stage/third_party/wsjtx/bin/wsprd" -f 14.0956 -a "$wsprtmp" "$wsprtmp/150426_0918.wav" | grep -cE '^[0-9]{4} ' || true)
+rm -rf "$wsprtmp"
+echo "Staged wsprd decoded $spots spots"
+[ "$spots" -ge 9 ] || { echo "The staged wsprd did not decode the WSPR sample" >&2; exit 1; }
 
 tar -C "$art" -czf "$art/$name.tar.gz" "$name"
 (cd "$art" && sha256sum "$name.tar.gz" | cut -d' ' -f1 > "$name.tar.gz.sha256")
