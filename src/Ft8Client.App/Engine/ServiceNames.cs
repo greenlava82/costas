@@ -50,6 +50,9 @@ public static class ServiceNames
     /// <summary>Real-time uploads to Club Log.</summary>
     public const string ClubLog = "clublog";
 
+    /// <summary>Uploads to HRDLog.net.</summary>
+    public const string HrdLog = "hrdlog";
+
     /// <summary>Uploads of the WSPR signals heard to WSPRnet; shown once turned on.</summary>
     public const string Wsprnet = "wsprnet";
 

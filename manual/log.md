@@ -158,6 +158,13 @@ shows how uploads are going. If Club Log refuses the login, Costas stops sending
 password, because Club Log blocks programs that keep trying. Real-time upload is for new contacts only: to send an
 older log, upload an ADIF export on the Club Log site.
 
+## HRDLog.net
+
+To send each contact to your [HRDLog.net](https://www.hrdlog.net) online log, open
+[Settings › Logbooks › HRDLog.net](settings.md#hrdlog), paste your HRDLog.net upload code and tick **Upload each new
+contact**. The HRDLog light in the bottom bar shows how uploads are going. Contacts made while offline go out once
+HRDLog.net can be reached.
+
 ## Backups {#backups}
 
 Once a day Costas copies the log and your settings into the `backups` folder in its data folder

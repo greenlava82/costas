@@ -102,7 +102,8 @@ public sealed class AppHost : IAsyncDisposable
     // Services whose health changes are counted: the logbooks and the online feeds.
     private static readonly HashSet<string> TrackedServices = new(StringComparer.Ordinal)
     {
-        ServiceNames.Qrz, ServiceNames.Lotw, ServiceNames.Eqsl, ServiceNames.ClubLog, ServiceNames.Wsprnet, ServiceNames.Cloudlog, ServiceNames.Psk,
+        ServiceNames.Qrz, ServiceNames.Lotw, ServiceNames.Eqsl, ServiceNames.ClubLog, ServiceNames.HrdLog, ServiceNames.Wsprnet, ServiceNames.Cloudlog,
+        ServiceNames.Psk,
         ServiceNames.Rbn, ServiceNames.Cluster, ServiceNames.Pota, ServiceNames.Dxpeditions, ServiceNames.LogCopy,
     };
     private TaskCompletionSource _clockRecheck = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -223,6 +224,9 @@ public sealed class AppHost : IAsyncDisposable
 
     /// <summary>Optional Club Log real-time uploads.</summary>
     public ClubLogService ClubLog { get; private set; } = null!;
+
+    /// <summary>HRDLog.net uploads.</summary>
+    public HrdLogService HrdLog { get; private set; } = null!;
 
     /// <summary>Optional WSPRnet uploads of the WSPR signals heard.</summary>
     public WsprnetService Wsprnet { get; private set; } = null!;
@@ -490,7 +494,8 @@ public sealed class AppHost : IAsyncDisposable
             () => TxMeters.PowerWatts, () => !Simulating && Settings.Current.Profile.Eqsl.UploadOnComplete, (call, band) => Pota?.ParkFor(call, band),
             LogHold, () => !Simulating && Settings.Current.Profile.Cloudlog.UploadOnComplete,
             () => !Simulating && Settings.Current.Profile.ClubLog.UploadOnComplete,
-            () => Settings.Current.Operating.MetersInComment && TxMeters.LastOver is { } over ? Core.Messages.LogComment.Meters(over.Watts, over.Swr) : null);
+            () => Settings.Current.Operating.MetersInComment && TxMeters.LastOver is { } over ? Core.Messages.LogComment.Meters(over.Watts, over.Swr) : null,
+            () => !Simulating && Settings.Current.Profile.HrdLog.UploadOnComplete);
         Session = new Session(config, decoder, source, Transmitter, Clock, Countries, Frequencies, log);
         // WSPR is decoded by wsprd, which WSJT-X ships beside jt9. Without it WSPR still opens, and says why it hears nothing.
         if (WsprdLocator.Find(Jt9Path) is { } wsprd)
@@ -570,6 +575,8 @@ public sealed class AppHost : IAsyncDisposable
         Cloudlog.Start();
         ClubLog = new ClubLogService(Session, Settings, Secrets, Qsos, Uploads, Clock, ClubLogApiKey, uploadsAllowed: !Simulating);
         ClubLog.Start();
+        HrdLog = new HrdLogService(Session, Settings, Secrets, Qsos, Uploads, Clock, uploadsAllowed: !Simulating);
+        HrdLog.Start();
         Wsprnet = new WsprnetService(Session, Settings, WsprSpots, Clock, uploadsAllowed: !Simulating);
         Wsprnet.Start();
         Mqtt = new MqttService(Session, Transmitter, Settings, Secrets, Clock, allowed: !Simulating,
@@ -1845,6 +1852,7 @@ public sealed class AppHost : IAsyncDisposable
         if (Eqsl is not null) await Eqsl.DisposeAsync().ConfigureAwait(false);
         if (Cloudlog is not null) await Cloudlog.DisposeAsync().ConfigureAwait(false);
         if (ClubLog is not null) await ClubLog.DisposeAsync().ConfigureAwait(false);
+        if (HrdLog is not null) await HrdLog.DisposeAsync().ConfigureAwait(false);
         if (Wsprnet is not null) await Wsprnet.DisposeAsync().ConfigureAwait(false);
         if (Mqtt is not null) await Mqtt.DisposeAsync().ConfigureAwait(false);
         Udp?.Dispose();

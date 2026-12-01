@@ -67,7 +67,7 @@ public sealed class LoggingPipelineTests : IDisposable
     {
         var slotted = ModeInfo.IsSlotted(mode);
         var log = new DatabaseSessionLog(_qsos, _queue, () => "home", () => true, () => 50, eqslUploadEnabled: () => true,
-            cloudlogUploadEnabled: () => true, clubLogUploadEnabled: () => true, hold: hold);
+            cloudlogUploadEnabled: () => true, clubLogUploadEnabled: () => true, hold: hold, hrdLogUploadEnabled: () => true);
         var entry = new ContactLogEntry("DL1ABC", "JO31", slotted ? sent : 599, slotted ? rcvd : 579, On, Off);
         var context = new LogContext("20m", mode, hz, "DF2RG", "JO31ab", 100, new NeedResult(NeedTag.NewCall, 1), "230",
             "Federal Republic of Germany", "Jürgen Weiß", "NW", "EU", "Köln-Mülheim");
@@ -98,7 +98,7 @@ public sealed class LoggingPipelineTests : IDisposable
         row.MyGridsquare.Should().Be("JO31ab");
         row.TxPwr.Should().Be("50", "the radio's power wins over the settings");
         row.Source.Should().Be(QsoSource.Local);
-        _queue.All().Select(i => i.Target).Should().BeEquivalentTo(["qrz", "eqsl", "cloudlog", "clublog"]);
+        _queue.All().Select(i => i.Target).Should().BeEquivalentTo(["qrz", "eqsl", "cloudlog", "clublog", "hrdlog"]);
     }
 
     [Theory]

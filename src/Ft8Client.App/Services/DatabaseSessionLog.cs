@@ -28,7 +28,7 @@ public sealed class DatabaseSessionLog(QsoRepository qsos, UploadQueueRepository
                                        Func<int?>? radioPowerWatts = null, Func<bool>? eqslUploadEnabled = null,
                                        Func<string, string, string?>? parkFor = null, LogHold? hold = null,
                                        Func<bool>? cloudlogUploadEnabled = null, Func<bool>? clubLogUploadEnabled = null,
-                                       Func<string?>? meterComment = null) : ISessionLog
+                                       Func<string?>? meterComment = null, Func<bool>? hrdLogUploadEnabled = null) : ISessionLog
 {
     /// <summary>Raised after a contact is stored, with its row.</summary>
     public event Action<QsoRecord>? Stored;
@@ -83,6 +83,7 @@ public sealed class DatabaseSessionLog(QsoRepository qsos, UploadQueueRepository
         if (eqslUploadEnabled?.Invoke() == true) queue.Enqueue(id, "eqsl", due);
         if (cloudlogUploadEnabled?.Invoke() == true) queue.Enqueue(id, "cloudlog", due);
         if (clubLogUploadEnabled?.Invoke() == true) queue.Enqueue(id, "clublog", due);
+        if (hrdLogUploadEnabled?.Invoke() == true) queue.Enqueue(id, "hrdlog", due);
         Stored?.Invoke(q);
         return q;
     }

@@ -285,3 +285,21 @@ succeeds with the radio off and logs "use --set-conf=auto_power_on=1 or set_powe
 `auto_power_on=1` in rigctld's `-C` for the start, and sends `\set_powerstat 0` itself at close, because rigctld is
 stopped rather than closed cleanly (so `auto_power_off` would never run). Not yet tried on the FT-710: whether its USB
 CAT port answers `PS1` while the radio is off is unconfirmed.
+
+### HRDLog.net upload (read 2026-11-30)
+
+HRDLog.net has no published API page. CQRLOG (`src/dLogUpload.pas`) and Wavelog (`application/models/Logbook_model.php`,
+`push_qso_to_hrdlog`) both `POST` to `https://robot.hrdlog.net/NewEntry.aspx` with `Callsign`, `Code` and `ADIFData`
+(one record ending `<EOR>`); CQRLOG adds `App`. Wavelog reads `<insert>1` as stored, `<insert>0` as a duplicate, and
+`Unknown user</error>` or `Invalid token</error>` as a login error. Costas follows that (see docs/05-integrations.md
+section 7a2). Not yet tried against a real account.
+
+### Logged contacts to other loggers (read 2026-11-30)
+
+ADIF over UDP: WSJT-X `widgets/mainwindow.cpp` `acceptQSO` sends `ADIF + " <eor>"` to the N1MM/secondary server, where
+`ADIF` is the record from `LogBook::QSOToADIF` with no header (the header is added only in the WSJT-X *Logged ADIF*
+message, `Network/MessageClient.cpp`). HRD Logbook's QSO Forwarding listens on 2333 for WSJT-X and 12060 for N1MM.
+N3FJP: n3fjp.com/help/api.html (API 2.2): TCP, default port 1100, enabled under Settings › Application Program
+Interface › TCP API Enabled; `<CMD><ADDADIFRECORD><VALUE>…<EOR></VALUE></CMD>` adds a record straight to the log;
+CR LF ends a transmission and a lone CR LF closes the connection; no reply is documented for this command. Not yet
+tried against real HRD Logbook, N1MM or N3FJP installs.

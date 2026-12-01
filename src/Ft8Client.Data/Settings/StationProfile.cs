@@ -34,6 +34,9 @@ public sealed class StationProfile
     /// <summary>Club Log real-time uploads for this station.</summary>
     public ClubLogOptions ClubLog { get; set; } = new();
 
+    /// <summary>HRDLog.net uploads for this station.</summary>
+    public HrdLogOptions HrdLog { get; set; } = new();
+
     /// <summary>WSPR upload and beacon settings for this station.</summary>
     public WsprOptions Wspr { get; set; } = new();
 

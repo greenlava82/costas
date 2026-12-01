@@ -748,6 +748,8 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
             lights.Add(Indicator("Wavelog/Cloudlog", s, ServiceNames.Cloudlog));
         if (s.Services.TryGetValue(ServiceNames.ClubLog, out var clubLog) && clubLog.Health != ServiceHealth.Off)
             lights.Add(Indicator("Club Log", s, ServiceNames.ClubLog));
+        if (s.Services.TryGetValue(ServiceNames.HrdLog, out var hrdLog) && hrdLog.Health != ServiceHealth.Off)
+            lights.Add(Indicator("HRDLog", s, ServiceNames.HrdLog));
         if (s.Services.TryGetValue(ServiceNames.Wsprnet, out var wsprnet) && wsprnet.Health != ServiceHealth.Off)
             lights.Add(Indicator("WSPRnet", s, ServiceNames.Wsprnet));
         if (s.Services.TryGetValue(ServiceNames.Mqtt, out var mqtt) && mqtt.Health != ServiceHealth.Off)

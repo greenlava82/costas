@@ -297,6 +297,22 @@ Confirmed 2026-11-15 from clublog.org's developer pages ("How to upload QSOs in 
 - API key: requested at https://clublog.org/requestapikey.php. Club Log deletes keys found published in a Git repository, so Costas's key is the `CLUBLOG_API_KEY` repository secret, passed to release and development builds only. A build without it shows Club Log as unavailable.
 - **VERIFY** the exact 403 body for a wrong password and the live behaviour once the key exists; the delete endpoint is not used.
 
+## 7a2. HRDLog.net upload
+
+Read 2026-11-30 from two open-source loggers that upload to it (CQRLOG `src/dLogUpload.pas`, Wavelog
+`application/models/Logbook_model.php` `push_qso_to_hrdlog`); HRDLog.net publishes no API page.
+
+- `POST https://robot.hrdlog.net/NewEntry.aspx`, form fields `Callsign` (the HRDLog.net account), `Code` (its upload
+  code, shown in the account settings), `App` (sent by CQRLOG; Costas sends `Costas`) and `ADIFData` (one record ending
+  `<EOR>`, no header). Wavelog sends `application/x-www-form-urlencoded`, CQRLOG multipart; Costas sends form-encoded.
+- The answer is XML: `<insert>1` stored, `<insert>0` already there (treated as stored), `<error>Unknown user</error>`
+  or `<error>Invalid token</error>` a refused login, any other `<error>` a refused record. CQRLOG treats every
+  `<error>` the same; Wavelog separates the two login errors as Costas does.
+- No published rate limit. Costas sends at most one contact every 2 s, holds every upload after a refused login until
+  the callsign or code changes, and retries faults with the network back-off (2 s to 5 min). The code is in the OS
+  credential store (`hrdlog-code:<profile>`).
+- **VERIFY** against a real HRDLog.net account: the exact success document and whether a non-200 status is ever used.
+
 ## 7b. LoTW (ARRL Logbook of the World)
 
 Optional, off until the operator enters a LoTW login. The account (login, TQSL Station Location, upload on log) belongs to each station profile (`StationProfile.Lotw`), so another operator's profile downloads and signs with their own; the password is in the credential store per profile (`lotw-password:<profile>`). The TQSL path, the download interval and the LoTW user list are shared (`AppSettings.Lotw`). Settings schema 3 copied the account every profile had been sharing into each profile, and at start-up the shared password is copied to each profile without one and then deleted (`LegacyMigration.SplitLotwPassword`).

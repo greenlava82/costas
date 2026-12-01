@@ -106,6 +106,12 @@ public sealed partial class ProfileDraft : ObservableObject
     /// <summary>Upload each contact to Club Log when it is logged.</summary>
     public bool ClubLogUpload { get; set; }
 
+    /// <summary>HRDLog.net upload code as typed (credential store, per profile).</summary>
+    public string HrdLogCode { get; set; } = string.Empty;
+
+    /// <summary>Upload each contact to HRDLog.net when it is logged.</summary>
+    public bool HrdLogUpload { get; set; }
+
     /// <summary>Download this profile's LoTW confirmations.</summary>
     public bool LotwEnabled { get; set; }
 

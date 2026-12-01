@@ -57,6 +57,8 @@ public sealed partial class SettingsViewModel : ObservableObject
                 ClubLogPassword = host.Secrets.Get(SecretNames.ClubLogPassword(p.Id)) ?? string.Empty,
                 ClubLogPasswordSaved = host.Secrets.Get(SecretNames.ClubLogPassword(p.Id)) ?? string.Empty,
                 ClubLogStop = p.ClubLog.Stop,
+                HrdLogUpload = p.HrdLog.UploadOnComplete,
+                HrdLogCode = host.Secrets.Get(SecretNames.HrdLogCode(p.Id)) ?? string.Empty,
                 LotwEnabled = p.Lotw.Enabled, LotwUser = p.Lotw.Username ?? string.Empty,
                 LotwPassword = host.Secrets.Get(SecretNames.LotwPassword(p.Id)) ?? string.Empty,
                 LotwStationLocation = p.Lotw.StationLocation ?? string.Empty, LotwUpload = p.Lotw.UploadOnComplete,
@@ -382,6 +384,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _shownProfile.ClubLogEmail = ClubLogEmail;
         _shownProfile.ClubLogPassword = ClubLogPassword;
         _shownProfile.ClubLogUpload = ClubLogUploadOnComplete;
+        _shownProfile.HrdLogCode = HrdLogCode;
+        _shownProfile.HrdLogUpload = HrdLogUploadOnComplete;
         _shownProfile.LotwEnabled = LotwEnabled;
         _shownProfile.LotwUser = LotwUser;
         _shownProfile.LotwPassword = LotwPassword;
@@ -397,6 +401,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         CloudlogStatus = string.Empty;
         (ClubLogEmail, ClubLogPassword, ClubLogUploadOnComplete) = (d.ClubLogEmail, d.ClubLogPassword, d.ClubLogUpload);
         ClubLogStopText = d.ClubLogStop is { } stop && !d.ClubLogResume ? Ft8Client.Integrations.ClubLog.ClubLogUploadService.Describe(stop) : string.Empty;
+        (HrdLogCode, HrdLogUploadOnComplete) = (d.HrdLogCode, d.HrdLogUpload);
         (LotwEnabled, LotwUser, LotwPassword, StationLocation, LotwUploadOnComplete) = (d.LotwEnabled, d.LotwUser, d.LotwPassword, d.LotwStationLocation, d.LotwUpload);
         (OperatorName, Qth, RigDescription, Antenna) = (d.OperatorName, d.Qth, d.RigDescription, d.Antenna);
     }
@@ -442,6 +447,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (ClubLogStopEnds(p.ClubLog.Stop, d)) p.ClubLog.Stop = null;
             p.ClubLog.Email = d.ClubLogEmail.Trim();
             p.ClubLog.UploadOnComplete = d.ClubLogUpload;
+            p.HrdLog.UploadOnComplete = d.HrdLogUpload;
             p.Lotw.Enabled = d.LotwEnabled;
             p.Lotw.Username = string.IsNullOrWhiteSpace(d.LotwUser) ? null : d.LotwUser.Trim();
             p.Lotw.StationLocation = string.IsNullOrWhiteSpace(d.LotwStationLocation) ? null : d.LotwStationLocation.Trim();
@@ -1201,6 +1207,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         _shownProfile.ClubLogResume = true;
         ClubLogStopText = string.Empty;
     }
+
+    /// <summary>HRDLog.net upload code (credential store, per profile).</summary>
+    [ObservableProperty]
+    public partial string HrdLogCode { get; set; } = string.Empty;
+
+    /// <summary>Upload each new contact to HRDLog.net.</summary>
+    [ObservableProperty]
+    public partial bool HrdLogUploadOnComplete { get; set; }
 
     /// <summary>Why Club Log uploads cannot run in this build, or blank.</summary>
     public string ClubLogBuildNote => AppHost.ClubLogApiKey is null
@@ -2106,6 +2120,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Set(SecretNames.EqslPassword(d.Id), d.EqslPassword);
             Set(SecretNames.CloudlogKey(d.Id), d.CloudlogKey.Trim());
             Set(SecretNames.ClubLogPassword(d.Id), d.ClubLogPassword.Trim());
+            Set(SecretNames.HrdLogCode(d.Id), d.HrdLogCode.Trim());
             Set(SecretNames.LotwPassword(d.Id), d.LotwPassword);
         }
         foreach (var id in removedRemote)
@@ -2126,6 +2141,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             _host.Secrets.Delete(SecretNames.EqslPassword(id));
             _host.Secrets.Delete(SecretNames.CloudlogKey(id));
             _host.Secrets.Delete(SecretNames.ClubLogPassword(id));
+            _host.Secrets.Delete(SecretNames.HrdLogCode(id));
             _host.Secrets.Delete(SecretNames.LotwPassword(id));
         }
         Set(SecretNames.QrzUsername, QrzUser.Trim());
