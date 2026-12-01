@@ -18,7 +18,7 @@ make it transmit. It is off until you turn it on, and off while Costas replays r
 3. Press **Test connection**. Costas connects, publishes one test message and says how long it took, or what went
    wrong in plain words ("The broker refused the user name or password", "Nothing answered at ... Is the broker
    running?").
-4. Press **Save**. The **MQTT** indicator in the bottom bar shows the connection.
+4. Press **Save**. The **MQTT** light in the top bar shows the connection.
 
 With Home Assistant's Mosquitto broker app, use your Home Assistant address and a Home Assistant user.
 
@@ -132,7 +132,7 @@ Notes on a few of them:
   the newest. Its state still counts every grid worked this week.
 - `new_dxcc_today` and `daily_qsos` by band count each contact's entity and band as logged; entities the country file
   does not list are not counted, as on the Awards page.
-- `qrz_sync` is `disabled` without a QRZ logbook key, `error` while the QRZ indicator in the bottom bar shows a
+- `qrz_sync` is `disabled` without a QRZ logbook key, `error` while the QRZ light in the top bar shows a
   failure (`last_error` says what), `pending` while contacts wait to upload, else `ok`. `last_sync_ts` is the last
   logbook download.
 - `psk_spots_15m` counts PSK Reporter spots only (not Reverse Beacon Network or cluster spots). PSK Reporter keeps one

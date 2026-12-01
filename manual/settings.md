@@ -202,7 +202,7 @@ line*.
 - **Parks on the Air: Show which park a station is activating (POTA spots)**: on. Costas reads the public spot list
   at pota.app every two minutes while it runs and shows *New park* or *Park* with the reference under **Why**
   ([Operate](operate.md#next-in-line)). When you log a contact with a spotted activator, the park goes into the log
-  (see [Log](log.md#what-costas-logs)). If pota.app cannot be reached, the **POTA** indicator says so and Costas tries
+  (see [Log](log.md#what-costas-logs)). If pota.app cannot be reached, the **POTA** light says so and Costas tries
   again less often; nothing else is affected. Off makes no requests.
   - **Rank stations at a park I have not worked higher**: on. A spotted activator at a park that is not in your log
     comes right after your first need (new DXCC by default) and ahead of everything else, and it is listed in
@@ -219,7 +219,7 @@ line*.
   only reads the spots: it never sends spots, filters or commands. Needed stations spotted in the mode you are in are
   listed on the [Awards](awards.md#spotted-on-the-dx-cluster) view, and a station you are hearing shows *Spotted 4 min
   ago* under **Why** ([Operate](operate.md#next-in-line)). Spots never change the order, who is called or the radio's
-  frequency. While it is on, a **DX cluster** indicator in the bottom bar says whether Costas is connected; if the node
+  frequency. While it is on, a **DX cluster** light in the top bar says whether Costas is connected; if the node
   cannot be reached Costas tries again less often, and nothing else is affected. Nodes that ask for a password are not
   supported. Which spots a node sends (FT8 skimmer spots in particular) depends on your settings stored on that node.
 
@@ -337,7 +337,7 @@ there as soon as it is logged. In **Settings › Logbooks › Wavelog / Cloudlog
 
 Contacts queue locally and retry when the site is down, even after restarting Costas. A contact already in that
 logbook is left alone and counts as sent. A wrong key or station id waits an hour before the next try; the
-**Wavelog/Cloudlog** indicator in the bottom bar (shown once this is set up) says what the logbook answered. Each
+**Wavelog/Cloudlog** light in the top bar (shown once this is set up) says what the logbook answered. Each
 station profile has its own settings. Off by default. Simulation never contacts the site.
 
 #### Using Wavelog as your logbook for worked-before
@@ -355,7 +355,7 @@ settings.
   in Costas is still waiting to upload when the download finds it already in Wavelog, Costas does not send it again.
 - A contact you delete in Costas stays deleted; the next download does not bring it back. A contact you edited keeps
   your edits.
-- The **Wavelog/Cloudlog** indicator shows the download's result, such as "Downloaded 1,204 contacts from
+- The **Wavelog/Cloudlog** light shows the download's result, such as "Downloaded 1,204 contacts from
   log.example.com" or "log.example.com log up to date". A refused token waits an hour before the next try.
 
 ### Club Log {#club-log}
@@ -370,7 +370,7 @@ log shows it at once. In **Settings › Logbooks › Club Log**:
 
 The profile's callsign must be one of the callsigns on that Club Log account. Contacts queue locally and retry when
 Club Log is down. A contact Club Log already has counts as sent; one it rejects (a bad date, say) is dropped from the
-queue and the **Club Log** indicator says why. If Club Log refuses the login, uploads stop until you change the email
+queue and the **Club Log** light says why. If Club Log refuses the login, uploads stop until you change the email
 or password, because Club Log blocks programs that keep trying. Each station profile has its own settings. Off by
 default. Simulation never contacts Club Log.
 ### Backups {#backups}

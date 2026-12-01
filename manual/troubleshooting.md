@@ -1,7 +1,7 @@
 # Troubleshooting
 
-Start with the four indicators at the bottom right (**Radio**, **Audio**, **QRZ**, **PSK Reporter**). Hover for the
-detail; click to open **Diagnostics**.
+Start with the status lights in the top bar, beside the clock (**Radio**, **Audio**, **QRZ**, **PSK Reporter** and the
+other connections). Hover for their names; click for each one's detail and **Open Diagnostics**.
 
 ## Diagnostics
 
