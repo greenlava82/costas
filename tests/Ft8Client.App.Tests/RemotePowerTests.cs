@@ -40,7 +40,7 @@ public class RemotePowerTests
     public async Task RefreshAsync_RadioReports_PowerAndMaximum()
     {
         var p = await PowerAsync();
-        p.Power.Should().Be(new RigPower(50, 100));
+        p.Power.Should().Be(new RigPower(50, 100, 5));
     }
 
     [Fact]
@@ -77,20 +77,23 @@ public class RemotePowerTests
     }
 
     [Theory]
-    [InlineData(0)]
+    [InlineData(4)]
     [InlineData(150)]
     public async Task SetAsync_OutsideRadioRange_RefusedNotRounded(int watts)
     {
         var p = await PowerAsync();
-        (await p.SetAsync(watts)).Should().Be("Power must be between 1 and 100 W.");
+        (await p.SetAsync(watts)).Should().Be("Power must be between 5 and 100 W.", "the radio's driver says its lowest setting is 5 W");
         _rig.PowerWatts.Should().Be(50);
     }
 
     [Fact]
-    public async Task SetAsync_RadioRaisesToItsMinimum_SaysWhatItSet()
+    public async Task SetAsync_RadioRaisesToItsMinimum_SaysWhatItSetAndLearnsIt()
     {
+        _rig.DriverMinWatts = 1; // a driver that does not know the floor
         var p = await PowerAsync();
-        (await p.SetAsync(2)).Should().Be("The radio set 5 W.");
+        (await p.SetAsync(2)).Should().Be("The radio set 5 W, its lowest setting.");
+        p.Power!.MinWatts.Should().Be(5);
+        (await p.SetAsync(3)).Should().Be("Power must be between 5 and 100 W.");
     }
 
     [Fact]

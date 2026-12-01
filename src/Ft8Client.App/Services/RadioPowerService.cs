@@ -19,9 +19,6 @@ namespace Ft8Client.App.Services;
 /// </summary>
 public sealed class RadioPowerService : IAsyncDisposable
 {
-    /// <summary>Lowest power that can be asked for; the radio may raise it to its own minimum.</summary>
-    public const int MinWatts = 1;
-
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
@@ -45,8 +42,17 @@ public sealed class RadioPowerService : IAsyncDisposable
     /// <summary>Raised when the power setting read from the radio changes, or stops being readable.</summary>
     public event Action? Changed;
 
-    /// <summary>The power setting as last read, or null when the radio does not report it in watts.</summary>
-    public RigPower? Power => Volatile.Read(ref _shown) ?? Volatile.Read(ref _power);
+    // The lowest setting this radio was seen to take at a given maximum, when it raised a lower request (learned, for a
+    // driver whose range does not say). Null until then.
+    private LearnedFloor? _learned;
+
+    private sealed record LearnedFloor(int MaxWatts, int MinWatts);
+
+    /// <summary>
+    /// The power setting as last read, or null when the radio does not report it in watts. Its <see cref="RigPower.MinWatts"/>
+    /// is the driver's floor, or a higher one learned when the radio raised a lower request.
+    /// </summary>
+    public RigPower? Power => Volatile.Read(ref _shown) ?? Floored(Volatile.Read(ref _power));
 
     /// <summary>False while transmitting.</summary>
     public bool CanChange => !_transmitting();
@@ -82,13 +88,14 @@ public sealed class RadioPowerService : IAsyncDisposable
 
     /// <summary>
     /// Changes the power setting. Returns null when the radio took it exactly, else one line saying why it was refused
-    /// or what the radio set instead. Anything outside 1 W to the radio's maximum is refused, never rounded.
+    /// or what the radio set instead. Anything outside the radio's lowest setting to its maximum is refused, never rounded.
+    /// A radio that raises a request to a higher setting teaches its floor: lower requests are refused from then on.
     /// </summary>
     public async Task<string?> SetAsync(int watts)
     {
         if (Power is not { } now) return "The radio does not report its power, so Costas cannot change it.";
         if (_transmitting()) return "Wait until this transmission ends to change power.";
-        if (watts < MinWatts || watts > now.MaxWatts) return $"Power must be between {MinWatts} and {now.MaxWatts} W.";
+        if (watts < now.MinWatts || watts > now.MaxWatts) return $"Power must be between {now.MinWatts} and {now.MaxWatts} W.";
         await _busy.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -105,14 +112,25 @@ public sealed class RadioPowerService : IAsyncDisposable
             }
             Log.Information("Radio power set to {Watts} W; radio reads {Read}", watts, set?.Watts);
             if (set is null) return "The radio did not take the power change.";
+            if (set.Watts > watts && set.Watts > set.MinWatts)
+            {
+                Volatile.Write(ref _learned, new LearnedFloor(set.MaxWatts, set.Watts));
+                Log.Information("Radio raised {Asked} W to {Set} W; taking {Set} W as its lowest setting", watts, set.Watts, set.Watts);
+            }
             Update(set);
-            return set.Watts == watts ? null : $"The radio set {set.Watts} W.";
+            return set.Watts == watts ? null
+                : set.Watts > watts ? $"The radio set {set.Watts} W, its lowest setting." : $"The radio set {set.Watts} W.";
         }
         finally
         {
             _busy.Release();
         }
     }
+
+    private RigPower? Floored(RigPower? p) =>
+        p is not null && Volatile.Read(ref _learned) is { } f && f.MaxWatts == p.MaxWatts && f.MinWatts > p.MinWatts
+            ? p with { MinWatts = f.MinWatts }
+            : p;
 
     private void Update(RigPower? p)
     {

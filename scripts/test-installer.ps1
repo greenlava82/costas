@@ -20,6 +20,7 @@ Write-Host "Fresh install of $($setup.Name)"
 Start-Process $setup.FullName -ArgumentList $silent -Wait
 Assert-File (Join-Path $dir 'Costas.exe')
 Assert-File (Join-Path $dir 'third_party\wsjtx\bin\jt9.exe')
+Assert-File (Join-Path $dir 'third_party\wsjtx\bin\wsprd.exe')
 Assert-File (Join-Path $dir 'third_party\hamlib\bin\rigctld.exe')
 Assert-File (Join-Path $startMenu 'Costas.lnk')
 

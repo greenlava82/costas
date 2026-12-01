@@ -53,6 +53,9 @@ public static class ServiceNames
     /// <summary>Uploads to HRDLog.net.</summary>
     public const string HrdLog = "hrdlog";
 
+    /// <summary>Uploads of the WSPR signals heard to WSPRnet; shown once turned on.</summary>
+    public const string Wsprnet = "wsprnet";
+
     /// <summary>The connection to a FlexRadio's API for its paired amplifier and tuner.</summary>
     public const string Accessories = "accessories";
 

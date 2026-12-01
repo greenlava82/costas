@@ -255,7 +255,7 @@ and your past contacts with it. When the station can be called, the sheet has a 
 ### Band, mode and Tx offset
 
 Tap the frequency at the top to change band or mode, or the transmit offset. These work like the band menu and the
-offset box on the desk: band changes wait until the current transmission ends, changing band ends a contact or CQ
+offset box on the desk (the mode buttons include **WSPR**; see [WSPR](wspr.md#on-the-phone)): band changes wait until the current transmission ends, changing band ends a contact or CQ
 (the phone asks first), and a fixed offset must be between 200 and 2900 Hz. Changes are saved, so the desk shows
 them too.
 

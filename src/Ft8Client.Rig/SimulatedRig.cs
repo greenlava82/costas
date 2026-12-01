@@ -147,10 +147,22 @@ public sealed class SimulatedRig(IClock clock, long frequencyHz = 14_074_000) : 
     /// <summary>Lowest power the simulated radio accepts; a lower setting reads back as this. 5 W by default, as the FT-710.</summary>
     public int MinPowerWatts { get; set; } = 5;
 
+    /// <summary>
+    /// The lowest setting the driver says the radio has, or null for <see cref="MinPowerWatts"/>. Set it to 1 to act as a
+    /// driver that does not know the radio's floor.
+    /// </summary>
+    public int? DriverMinWatts { get; set; }
+
+    /// <summary>
+    /// True to refuse a setting under <see cref="MinPowerWatts"/> (no reply, the old setting kept), as an FT-710 asked for
+    /// 4 W did on air; false (the default) to raise it to the minimum.
+    /// </summary>
+    public bool RefusesUnderMin { get; set; }
+
     /// <inheritdoc />
     public Task<RigPower?> ReadPowerAsync(CancellationToken ct)
     {
-        lock (_gate) return Task.FromResult(PowerWatts is { } w ? new RigPower(w, MaxPowerWatts) : null);
+        lock (_gate) return Task.FromResult(PowerWatts is { } w ? new RigPower(w, MaxPowerWatts, DriverMinWatts ?? MinPowerWatts) : null);
     }
 
     /// <inheritdoc />
@@ -158,8 +170,9 @@ public sealed class SimulatedRig(IClock clock, long frequencyHz = 14_074_000) : 
     {
         lock (_gate)
         {
+            if (RefusesUnderMin && watts < MinPowerWatts) return Task.FromResult<RigPower?>(null);
             PowerWatts = Math.Clamp(watts, MinPowerWatts, MaxPowerWatts);
-            return Task.FromResult<RigPower?>(new RigPower(PowerWatts.Value, MaxPowerWatts));
+            return Task.FromResult<RigPower?>(new RigPower(PowerWatts.Value, MaxPowerWatts, DriverMinWatts ?? MinPowerWatts));
         }
     }
 

@@ -86,14 +86,18 @@ public class StatusLightsTests
     public Task ApplyLights_SameLights_ListLeftAlone() =>
         RadioControlsLayoutTests.RunAsync(1440, 900, (_, vm, window) =>
         {
+            vm.HoldLightsForTests = true;
             vm.ApplyLights(AllOk);
             var changes = 0;
             void Count(object? s, NotifyCollectionChangedEventArgs e) => changes++;
             vm.Indicators.CollectionChanged += Count;
             try
             {
+                vm.HoldLightsForTests = true;
                 vm.ApplyLights([.. AllOk]);
                 changes.Should().Be(0, "an unchanged set must not rebuild the open list (it flickered)");
+
+                vm.HoldLightsForTests = true;
 
                 vm.ApplyLights([AllOk[0], Light("Audio", ServiceHealth.Down), AllOk[2]]);
                 changes.Should().Be(1, "only the light that changed is replaced");
@@ -102,10 +106,14 @@ public class StatusLightsTests
                 vm.StatusAttentionHealth.Should().Be(ServiceHealth.Down);
                 vm.StatusOverallHealth.Should().Be(ServiceHealth.Down);
 
+                vm.HoldLightsForTests = true;
+
                 vm.ApplyLights([AllOk[0]]);
                 vm.Indicators.Should().Equal(AllOk[0]);
                 vm.StatusAttentionText.Should().BeEmpty();
                 vm.StatusLightsTip.Should().Be("Radio ok");
+
+                vm.HoldLightsForTests = true;
 
                 vm.ApplyLights([.. AllOk, Light("MQTT", ServiceHealth.Ok)]);
                 vm.Indicators.Select(i => i.Label).Should().Equal("Radio", "Audio", "QRZ", "MQTT");
@@ -125,6 +133,7 @@ public class StatusLightsTests
         RadioControlsLayoutTests.RunAsync(width, height, (_, vm, window) =>
         {
             vm.Tick();
+            vm.HoldLightsForTests = true;
             vm.ApplyLights([.. AllOk, Light("eQSL", ServiceHealth.Degraded), Light("PSK Reporter", ServiceHealth.Ok)]);
             Settle(window);
 
@@ -149,6 +158,7 @@ public class StatusLightsTests
         RadioControlsLayoutTests.RunAsync(1920, 1080, (_, vm, window) =>
         {
             vm.Tick();
+            vm.HoldLightsForTests = true;
             vm.ApplyLights([.. AllOk, Light("eQSL", ServiceHealth.Degraded)]);
             Settle(window);
             var words = window.FindControl<TextBlock>("StatusAttention")!;
@@ -189,10 +199,13 @@ public class StatusLightsTests
         RadioControlsLayoutTests.RunAsync(1920, 1080, (_, vm, window) =>
         {
             vm.Tick();
+            vm.HoldLightsForTests = true;
             vm.ApplyLights(AllOk);
             Settle(window);
             var words = window.FindControl<TextBlock>("StatusAttention")!;
             words.IsEffectivelyVisible.Should().BeFalse("nothing needs a look");
+
+            vm.HoldLightsForTests = true;
 
             vm.ApplyLights([AllOk[0], Light("Audio", ServiceHealth.Down), AllOk[2]]);
             Settle(window);
@@ -204,6 +217,7 @@ public class StatusLightsTests
     public Task Lights_Click_ListsEveryConnectionWithDetail() =>
         RadioControlsLayoutTests.RunAsync(1440, 900, (_, vm, window) =>
         {
+            vm.HoldLightsForTests = true;
             vm.ApplyLights([.. AllOk, Light("eQSL", ServiceHealth.Degraded)]);
             Settle(window);
             var lights = Lights(window);

@@ -104,6 +104,10 @@ A reply of `RPRT -N` (negative) is an error. **VERIFY** exact reply shapes again
 - VOX / audio-only mode: no `rigctld`; band is chosen by the operator; PTT calls are no-ops.
 - Split: default off in v1 (transmit offset is used as is). A setting enables "Fake it" (shift the dial during Tx to keep Tx audio between 1500 and 2000 Hz) once basic operation is proven.
 
+### Sharing the radio with other programs (read only)
+
+Settings › Other programs › Share the radio (off by default) opens a rigctld-protocol TCP port, 4532 by default, on 127.0.0.1 (optionally all interfaces) for loggers and rotator programs while Costas holds the radio. It is a filter in front of Costas's own `rigctld` (`Ft8Client.Rig/Share`): each program gets its own connection to that rigctld, and only reads on a fixed list (`f m v t s i x k l u p j z n a _ r o c d 2 4`, `get_powerstat`, `get_dcd`, `get_vfo_info`, `get_lock_mode`, `dump_state`) are passed on, rebuilt as `\long_name` with exactly the arguments each takes. Every other command (all capitals, every `set_`/`send_` long name, `w`/`send_cmd`, `b`/`send_morse`, `set_vfo_opt`, which would change rigctld for Costas too) is answered `RPRT -9` or `RPRT -11` and never reaches rigctld (rule 1). `\chk_vfo` is answered locally with 0 (no VFO mode). Answers in the default format are read by line count (a value per line, or `RPRT` on error; `dump_state` ends with `done`); the extended format (`+` or another punctuation prefix) is read to its `RPRT` line. A timeout answers `RPRT -5` and drops that program's rigctld connection so later answers stay in step. Refusals, failures and connections go to the CAT log as **shared**. Up to 8 programs; lines over 1,024 characters close the connection.
+
 ## 2a. FlexRadio amplifier and tuner (SmartSDR TCP API)
 
 Customer request 2026-11-18 (FLEX-8600 with a 4O3A PowerGenius XL amplifier and TunerGenius XL tuner): Operate and Standby in Costas, as SmartSDR's own amplifier and tuner panels have. Hamlib has no amplifier or tuner commands, so Costas opens its own connection to the radio's API, beside Hamlib's (`FlexAccessoryClient` in `Ft8Client.Rig/Flex`, `FlexAccessoryService` in the app).

@@ -37,6 +37,9 @@ public sealed class StationProfile
     /// <summary>HRDLog.net uploads for this station.</summary>
     public HrdLogOptions HrdLog { get; set; } = new();
 
+    /// <summary>WSPR upload and beacon settings for this station.</summary>
+    public WsprOptions Wspr { get; set; } = new();
+
     /// <summary>This station's LoTW account: confirmations and TQSL uploads.</summary>
     public LotwAccountOptions Lotw { get; set; } = new();
 

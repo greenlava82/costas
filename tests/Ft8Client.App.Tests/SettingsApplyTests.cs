@@ -226,6 +226,33 @@ public class SettingsApplyTests
         System.Text.Json.JsonSerializer.Serialize(host.Settings.Current, SettingsStore.Json).Should().NotContain("s3cret");
     });
 
+    [Fact]
+    public Task Apply_ShareTheRadio_SavedAndPortOpens() => WithSettings((host, vm, _) =>
+    {
+        vm.CatShareStatus.Should().Be("Off.");
+        vm.CatShareEnabled = true;
+        vm.CatSharePort = " 0 ";
+        vm.CatShareLan = true;
+        vm.ApplyCommand.Execute(null);
+
+        var o = host.Settings.Current.CatShare;
+        o.Enabled.Should().BeTrue();
+        o.Port.Should().Be(4532, "0 is not a port; the saved one is kept");
+        o.AllowLan.Should().BeTrue();
+    });
+
+    [Theory]
+    [InlineData("5000", 4532, 5000)]
+    [InlineData(" 4533 ", 4532, 4533)]
+    [InlineData("abc", 4600, 4600)]
+    [InlineData("70000", 4600, 4600)]
+    [InlineData("0", 4600, 4600)]
+    [InlineData("", 0, 4532)]
+    public void CatSharePortNumber_Text_PortOrFallback(string text, int fallback, int expected)
+    {
+        SettingsViewModel.CatSharePortNumber(text, fallback).Should().Be(expected);
+    }
+
     // A simulated host in a temporary folder (TestHost: an in-memory credential store, so nothing here touches the
     // operator's saved passwords).
     private static async Task WithSettings(Action<AppHost, SettingsViewModel, Func<int>> test)

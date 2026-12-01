@@ -275,7 +275,8 @@ public class MqttPublisherNetworkTests
         p.Start();
         await broker.WaitForAsync(m => m.Topic == Topics.Availability && m.Payload == MqttPayloads.Online);
 
+        // The broker can hand the message on before the publisher has recorded that its publish returned.
+        await Until(() => p.LastPublishUtc is not null, "the publisher records its first publish");
         proxy.Accepted.Should().Be(1);
-        p.LastPublishUtc.Should().NotBeNull();
     }
 }

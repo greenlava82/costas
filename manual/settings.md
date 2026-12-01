@@ -421,6 +421,9 @@ The page is called **PSK Reporter and RBN** in Settings.
   [Reverse Beacon Network](https://reversebeacon.net/) feeds with your callsign and keeps only spots of you, in FT8,
   FT4 and RTTY (RBN covers RTTY much better than PSK Reporter). They join PSK Reporter's reports in Reach, the globe,
   the countries line and Chance. A skimmer heard by both networks counts once. Nothing you decode is sent to RBN.
+- **WSPRnet › Report the WSPR signals I hear to WSPRnet**: off. In [WSPR](wspr.md), sends what you decode to wsprnet.org
+  under the callsign and grid of the profile shown on the Station page. Set for each station profile; never in
+  simulation.
 
 ## Other programs
 
@@ -436,6 +439,31 @@ The page is called **PSK Reporter and RBN** in Settings.
   `Documents\Costas\2026-11\ALL.TXT`, for programs and scripts that read it. **Folder** changes where the month
   folders go; **Open folder** shows it. Not written in simulation.
 - **Save received audio**: none, only slots with decodes, or all, as WAV files, kept for 30 days by default.
+- **Share the radio › Let other programs read the radio**: off, port `4532`. See [Share the radio](#share-the-radio).
+
+### Share the radio {#share-the-radio}
+
+Only one program can hold the radio's COM port. While Costas has it, a logger, rotator, amplifier or band-switching
+program can still follow the radio through Costas:
+
+1. Tick **Let other programs read the radio** and press **Save**. The line under it says what is happening, for example
+   *Sharing on port 4532 (this computer only). 1 program connected.*
+2. In the other program choose **Hamlib NET rigctl** (Hamlib model 2) as the radio, with address `127.0.0.1` and port
+   `4532`. Programs that offer "rigctld" or "Hamlib network" as the radio work the same way.
+
+The other program can read the frequency, mode, split, whether Costas is transmitting, the meters and the radio's
+description. **It cannot transmit, key PTT, or change the frequency, mode or any setting**: Costas answers every such
+command with an error (`RPRT -9`) and it never reaches the radio. Only Costas transmits. Refused commands are listed
+in the [CAT log](troubleshooting.md#cat-log) under **shared**, with each program connecting and leaving.
+
+- **Port**: `4532`, rigctld's usual port. Change it if another program already uses 4532; the status line says so.
+- **Also from other computers on my network**: off. When on, a program on another computer can connect to this
+  computer's address. Anyone on your network can then read the radio, so leave it off unless you need it.
+- Up to 8 programs can connect at once.
+- It works while Costas controls the radio through Hamlib (any radio in **Hamlib** mode in Station setup). With flrig,
+  DXLab Commander or a VOX-only radio there is nothing to share, and the status line says so.
+- A program that needs to set the frequency (to follow spots, for example) will get an error each time; set it to read
+  only, or let Costas tune.
 
 ### DXLab Suite {#dxlab}
 

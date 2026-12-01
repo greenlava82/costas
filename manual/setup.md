@@ -149,6 +149,8 @@ again to carry on and set the radio up later.
     running, close it before you test. When Costas searches every port it names any port another program is holding.
     The exception is a program you chose as the radio (flrig, DXLab Commander, or a rigctld server for NET rigctl): keep
     that one running.
+    A logger or rotator program that only needs to follow the radio can read it through Costas instead: see
+    [Share the radio](settings.md#share-the-radio).
 
 **No CAT cable?** Tick **My radio has no CAT control: use audio and VOX only**. Costas then cannot read or set the
 frequency, and keys the radio by VOX. Set the radio to the right frequency yourself.

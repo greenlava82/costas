@@ -136,7 +136,14 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         _tx.Started += OnTxStarted;
         _tx.Ended += (_, _) =>
         {
-            lock (_gate) _txMetersLive = null;
+            bool oneShotDone;
+            lock (_gate)
+            {
+                _txMetersLive = null;
+                oneShotDone = _beaconOn && BeaconOneShot && _beaconTxPlanned;
+            }
+            // The beacon is one-shot: its transmission is over, so it stops (and puts the radio's power back) with nothing on the air.
+            if (oneShotDone) StopBeacon(null);
             Publish();
         };
         _tx.Fault += OnTxFault;
@@ -181,7 +188,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// <summary>Completes when the decode in flight (if any) has been applied.</summary>
     public Task DecodeIdle
     {
-        get { lock (_gate) return Task.WhenAll(_decodeTask, _earlyTask); }
+        get { lock (_gate) return Task.WhenAll(_decodeTask, _earlyTask, _beaconTask); }
     }
 
     /// <summary>Decoder runs started so far (full, quick and early), so tests can wait for each to reach the decoder.</summary>
@@ -219,8 +226,16 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// <summary>Slot clock events, on the slot thread. Never waits on I/O.</summary>
     public void OnSlotEvent(SlotEvent e)
     {
+        // WSPR has its own path: its slots are 2 minutes, decoded by wsprd, with no contact engine.
+        if (ModeInfo.IsWspr(Config.Mode))
+        {
+            OnWsprSlotEvent(e);
+            return;
+        }
+        // The clock changes mode at a slot boundary: the last WSPR slot after a switch to another mode is not for it.
+        if (e.Mode == Mode.Wspr && !ModeInfo.IsKeyboard(Config.Mode)) return;
         // In a keyboard mode nothing is cut into slots: text arrives through ApplyText as it is read.
-        if (!ModeInfo.IsSlotted(Config.Mode))
+        if (ModeInfo.IsKeyboard(Config.Mode))
         {
             _tx.OnSlotEvent(e);
             return;
@@ -822,6 +837,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         lock (_gate)
         {
             _engine.OnTransmitted(tx.Plan, startedUtc);
+            NoteTxStarted(tx.Mode);
             _quiet.Transmitted(tx.Plan.SlotStartUtc);
             _raw.Add(new RawDecodeLine(new Decode(tx.Plan.SlotStartUtc, 0, 0, tx.OffsetHz, tx.Plan.Message, false), MessageParser.Parse(tx.Plan.Message),
                 null, false, Transmitted: true, Mode: tx.Mode));
@@ -837,6 +853,8 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
 
     private void OnTxFault(string message)
     {
+        // A radio or audio fault has already released PTT; the beacon does not start again by itself.
+        StopBeacon($"Beacon stopped: {message}");
         lock (_gate)
         {
             _fault = message;
@@ -925,7 +943,11 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// <summary>Operator input (key or click), for the Tx watchdog.</summary>
     public void Activity()
     {
-        lock (_gate) _engine.OperatorActivity(_clock.UtcNow);
+        lock (_gate)
+        {
+            _engine.OperatorActivity(_clock.UtcNow);
+            NotePresenceLocked();
+        }
     }
 
     /// <summary>
@@ -943,7 +965,8 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// </summary>
     public async Task<bool> CallStationAsync(string call)
     {
-        if (!ModeInfo.IsSlotted(Config.Mode)) return CallStation(call);
+        if (RefuseWspr()) return false;
+        if (ModeInfo.IsKeyboard(Config.Mode)) return CallStation(call);
         bool switching;
         lock (_gate)
         {
@@ -968,7 +991,8 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     // afterHalt: my transmission in this slot was just cut off for this call, so the slot may be used again.
     private bool CallStation(string call, bool afterHalt)
     {
-        if (!ModeInfo.IsSlotted(Config.Mode)) return CallKeyboardStation(call);
+        if (RefuseWspr()) return false;
+        if (ModeInfo.IsKeyboard(Config.Mode)) return CallKeyboardStation(call);
         lock (_gate)
         {
             var now = _clock.UtcNow;
@@ -1057,7 +1081,8 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// <summary>Starts or stops calling CQ.</summary>
     public void ToggleCq()
     {
-        if (!ModeInfo.IsSlotted(Config.Mode))
+        if (RefuseWspr()) return;
+        if (ModeInfo.IsKeyboard(Config.Mode))
         {
             ToggleKeyboardCq();
             return;
@@ -1083,7 +1108,8 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// <summary>Stops calling CQ; does nothing when CQ is not on, so a tap that arrives late never starts it.</summary>
     public void StopCq()
     {
-        if (!ModeInfo.IsSlotted(Config.Mode))
+        if (ModeInfo.IsWspr(Config.Mode)) return;
+        if (ModeInfo.IsKeyboard(Config.Mode))
         {
             StopKeyboardCq();
             return;
@@ -1111,6 +1137,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// <summary>Answers a waiting caller when the current contact ends.</summary>
     public void AnswerAfterThisContact(string call)
     {
+        if (RefuseWspr()) return;
         lock (_gate) _engine.AnswerAfterThisContact(call, _clock.UtcNow);
         Publish();
     }
@@ -1136,7 +1163,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         lock (_gate)
         {
             if (ModeInfo.IsSlotted(_config.Mode)) _engine.LogNow(_clock.UtcNow);
-            else _kbd.LogNow(_clock.UtcNow);
+            else if (ModeInfo.IsKeyboard(_config.Mode)) _kbd.LogNow(_clock.UtcNow);
         }
         Publish();
     }
@@ -1185,6 +1212,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// <summary>Halt Tx with a reason for the bottom bar (for a stop the operator did not ask for).</summary>
     public async Task HaltAsync(string? reason)
     {
+        StopBeacon("Beacon stopped: Halt Tx.");
         lock (_gate)
         {
             _engine.Halt(_clock.UtcNow);
@@ -1230,9 +1258,10 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         lock (_gate)
         {
             if (_engine.CallingCq || _engine.InContact || _kbd.InContact || _keys.Active || _tx.Transmitting
-                || _rigTuningUntil > _clock.UtcNow)
+                || _rigTuningUntil > _clock.UtcNow || _beaconOn)
                 return "Tune is only available while nothing else is being sent.";
             offset = _txOffset;
+            _lastTxWasBeacon = false; // a Tune tone (full drive, no attenuation) is no measure of the beacon's power
             // PSK and RTTY have no slots, so the clock check does not apply to them (docs/09-keyboard-modes.md section 9).
             guard = new TxGuardInput(_config.Band, _dialHz, KeyboardMode ? null : ClockEstimate.Offset(_sntpOffset, _medianDt), _config.ClockBlockSeconds,
                 _services[ServiceNames.Radio].Health == ServiceHealth.Down ? _services[ServiceNames.Radio].Message : null, true);
@@ -1284,12 +1313,14 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     /// </summary>
     public void SetBand(string band, Mode mode, long? dialHz = null)
     {
+        bool hopping;
         lock (_gate)
         {
             var oldMode = _config.Mode;
+            hopping = _hopping;
             _config = _config with { Band = band, Mode = mode };
             _dialHz = dialHz ?? _frequencies.Find(band, mode)?.DialHz ?? _dialHz;
-            _rxMovedUtc = _clock.UtcNow;
+            _rxMovedUtc = _hopping ? _hopMovedUtc : _clock.UtcNow; // a hop between slots keeps the slot just recorded
             _quiet.Reset(_rxMovedUtc);
             _tracker = new StationTracker(_config.MyCall, _config.MyGrid, _countries, mode);
             _callWhenFree.Clear();
@@ -1323,11 +1354,14 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
             _partials = [];
             _reading = null;
             _txMeters = null; // SWR belongs to the antenna on the old band
+            _beaconMeasured = null; // and the output power to the old band too
             _rigTuningUntil = null;
             _txMetersLive = null;
         }
         // Nothing on the air follows the radio to another band or mode: an FT8 message, a Tune tone or a PSK or RTTY
         // over is stopped, and anything prepared for the old band is dropped.
+        // A band or mode change by hand ends the beacon (the screen asks first); hopping (W6) does not come through here.
+        if (!hopping) StopBeacon("Beacon stopped: the band or mode changed.");
         _keys.Clear();
         _tx.CancelPending();
         if (_keys.Active || _tx.Transmitting) _ = _tx.HaltAsync();
@@ -1351,18 +1385,23 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     public void SetDial(long hz)
     {
         string? outside = null;
+        var moved = false;
         lock (_gate)
         {
             // The dial moved while something is on the air: check it still fits inside the band.
             if (hz != _dialHz) outside = _tx.OnAirOutsideBand(_config.Band, hz);
-            if (Math.Abs(hz - _dialHz) > RetuneHz)
+            // A hop between slots tunes the radio itself: the dial arriving at the new band is not a move to stop for.
+            if (Math.Abs(hz - _dialHz) > RetuneHz && !_hopping)
             {
+                moved = true;
                 _rxMovedUtc = _clock.UtcNow;
                 _quiet.Reset(_rxMovedUtc);
             }
             _dialHz = hz;
         }
         if (outside is not null) _ = HaltAsync($"Transmission stopped: the dial moved. {outside}");
+        // The beacon was checked at the old dial: a dial moved by more than a retune is the operator's to start again.
+        if (moved) StopBeacon("Beacon stopped: the dial moved.");
         Publish();
     }
 
@@ -1510,6 +1549,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         {
             _txMeters = result;
             _txMetersLive = null;
+            NoteTxMeasured(result);
         }
         Publish();
     }
@@ -1665,8 +1705,10 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
     {
         lock (_gate)
         {
-            if (ModeInfo.IsSlotted(_config.Mode)) return false;
-            _fault = $"In {ModeInfo.Name(_config.Mode)}, send with the macro keys (F1 to F5) or type and press Enter.";
+            if (ModeInfo.IsWspr(_config.Mode)) _fault = WsprRefusal;
+            else if (ModeInfo.IsSlotted(_config.Mode)) return false;
+            else
+                _fault = $"In {ModeInfo.Name(_config.Mode)}, send with the macro keys (F1 to F5) or type and press Enter.";
         }
         Publish();
         return true;
@@ -1715,7 +1757,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         lock (_gate)
         {
             var now = _clock.UtcNow;
-            var keyboard = !ModeInfo.IsSlotted(_config.Mode);
+            var keyboard = ModeInfo.IsKeyboard(_config.Mode);
             var stations = _tracker.Stations.ToList();
             var contestScore = ScoreNow();
             var rank = Ranker.Rank(RankInputAt(stations, now, contestScore));
@@ -1785,6 +1827,7 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
                 UnnamedSignals = keyboard ? _unnamedSignals : [],
                 Reading = keyboard ? ShownReading() : null,
                 LiveLine = keyboard ? LiveLine(now) : null,
+                Wspr = WsprViewAt(now),
             };
             _snapshot = snap;
         }

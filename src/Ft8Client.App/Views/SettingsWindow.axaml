@@ -897,6 +897,13 @@
               </StackPanel>
             </Grid>
             <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="WSPRnet" />
+              <StackPanel Grid.Column="1">
+                <CheckBox Content="Report the WSPR signals I hear to WSPRnet" IsChecked="{Binding SelectedProfile.WsprUpload}" />
+                <TextBlock Classes="help" Text="Sent to wsprnet.org under the callsign and grid of the profile shown on the Station page, a few at a time after each 2-minute slot. Off until you turn it on, and never in simulation. The beacon's own settings are on the WSPR screen." TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
               <TextBlock Classes="label" Text="Reverse Beacon Network" />
               <StackPanel Grid.Column="1">
                 <CheckBox Content="Also show skimmers that spot my signal" IsChecked="{Binding RbnEnabled}" />
@@ -1052,6 +1059,20 @@
                   <TextBlock Text="days" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Classes="help" Text="Saves each 15-second slot as a WAV file: none, only slots with decodes, or all. Useful for checking reception later." />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="field" ColumnDefinitions="210,*">
+              <TextBlock Classes="label" Text="Share the radio" />
+              <StackPanel Grid.Column="1" Spacing="6">
+                <CheckBox Content="Let other programs read the radio (frequency, mode, PTT, meters)" IsChecked="{Binding CatShareEnabled}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding CatShareEnabled}">
+                  <TextBlock Text="Port" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding CatSharePort}" Width="80" AutomationProperties.Name="Shared radio port" />
+                  <CheckBox Content="Also from other computers on my network" IsChecked="{Binding CatShareLan}" />
+                </StackPanel>
+                <TextBlock Classes="help" TextWrapping="Wrap" Text="{Binding CatShareStatus}" />
+                <TextBlock Classes="help" TextWrapping="Wrap"
+                           Text="While Costas has the radio, a logger, rotator or band-switching program can follow it here. In that program choose Hamlib NET rigctl (model 2), address 127.0.0.1 and this port. It is read only: the other program cannot transmit, key PTT, or change the frequency, mode or any setting. Only Costas transmits. Works when Costas controls the radio through Hamlib." />
               </StackPanel>
             </Grid>
           </StackPanel>
