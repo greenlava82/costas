@@ -113,7 +113,9 @@
             </StackPanel>
           </Expander>
         </StackPanel>
-        <StackPanel Spacing="6" IsEnabled="{Binding CanEditSettings}">
+        <!-- Band hopping belongs to the continuous beacon. The beacon is one-shot (one transmission per Start), so the session
+             ignores the hop list and the section stays hidden until a continuous beacon is turned on. -->
+        <StackPanel Spacing="6" IsEnabled="{Binding CanEditSettings}" IsVisible="False">
           <TextBlock Text="Band hopping" FontWeight="SemiBold" />
           <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Bands to hop between while the beacon runs, such as 20m, 40m, 30m. Leave empty to stay on this band. The first slot after each hop only receives." />
           <TextBox Text="{Binding HopBandsText}" PlaceholderText="20m, 40m, 30m" />

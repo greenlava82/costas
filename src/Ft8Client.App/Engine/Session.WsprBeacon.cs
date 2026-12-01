@@ -200,7 +200,7 @@ public sealed partial class Session
     // dropped silently (CLAUDE.md rule 4).
     private string? HopCheck(WsprOptions o)
     {
-        if (o.HopBands.Count == 0) return null;
+        if (o.HopBands.Count == 0 || BeaconOneShot) return null;
         if (o.HopDwellSlots is < 1 or > 100) return $"Beacon not started: stay on a band for 1 to 100 slots, not {o.HopDwellSlots}.";
         var missing = o.HopBands.Select(b => b.Trim().Replace(" ", string.Empty, StringComparison.Ordinal).ToLowerInvariant())
             .Where(b => b.Length > 0 && _frequencies.Find(b, Mode.Wspr) is null).Distinct().ToList();
@@ -342,13 +342,14 @@ public sealed partial class Session
     // Under _gate: the operator's hop bands that have a WSPR frequency, in order.
     private IReadOnlyList<string> HopBandsLocked(WsprOptions o) => WsprHopSchedule.Clean(o.HopBands, b => _frequencies.Find(b, Mode.Wspr) is not null);
 
-    // Under _gate: the beacon hops (two or more usable bands).
-    private bool HoppingLocked(WsprOptions o) => HopBand is not null && HopBandsLocked(o).Count >= 2;
+    // Under _gate: the beacon hops (two or more usable bands). A one-shot beacon never hops: it sends once on the band the
+    // operator chose, and a hop list saved for the continuous engine must not move the radio or hold the one transmission back.
+    private bool HoppingLocked(WsprOptions o) => HopBand is not null && !BeaconOneShot && HopBandsLocked(o).Count >= 2;
 
     // Under _gate: the band the slot belongs on when it is not this one, else null.
     private string? HopTargetLocked(DateTime slotStartUtc, WsprOptions o)
     {
-        if (HopBand is null) return null;
+        if (HopBand is null || BeaconOneShot) return null;
         var want = WsprHopSchedule.BandFor(slotStartUtc, HopBandsLocked(o), o.HopCoordinated, o.HopDwellSlots);
         return want is not null && !string.Equals(want, _config.Band, StringComparison.OrdinalIgnoreCase) ? want : null;
     }

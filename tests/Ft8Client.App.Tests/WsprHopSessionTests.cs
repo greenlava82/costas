@@ -186,6 +186,24 @@ public class WsprHopSessionTests
     }
 
     [Fact]
+    public async Task OneShot_HopListSaved_SendsOnceOnItsOwnBandWithoutHopping()
+    {
+        // A list the continuous engine would hop on every slot (coordinated) and one with a bad band: neither applies.
+        var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["40m", "30m", "nowhere"], HopCoordinated = true, HopDwellSlots = 1 };
+        var r = HoppingRig(o);
+        r.Session.BeaconOneShot = true;
+
+        var refusal = await r.Session.StartBeaconAsync();
+        await r.RunUntilAsync(Slot(3).AddSeconds(116), stepMs: 250, activityEvery: TimeSpan.FromMinutes(3));
+
+        refusal.Should().BeNull("the hop list is not used by a one-shot beacon, so its bad band does not refuse the start");
+        r.Hops.Should().BeEmpty("a one-shot beacon never moves the radio");
+        r.KeyDowns.Should().ContainSingle().Which.Should().BeOnOrAfter(Slot(0)).And.BeBefore(Slot(1), "in the first slot, on 20m");
+        r.Session.BeaconOn.Should().BeFalse("it stops after its one transmission");
+        r.Session.Snapshot.Band.Should().Be("20m");
+    }
+
+    [Fact]
     public async Task Beacon_OneHopBand_StaysAndTransmitsEverySlot()
     {
         var o = new WsprOptions { ManualPower = true, TxPercent = 100, HopBands = ["20m"] };
