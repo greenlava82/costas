@@ -227,6 +227,13 @@ public class RemoteRadioTests
     }
 
     [Fact]
+    public void Build_PowerSetAtMeterFloor_ReadsAsTheFloorAsOnTheDesk()
+    {
+        var s = _target.Snapshot with { Transmitting = true, TxMetersLive = new TxMeterReading(0.2, 1.2, 6) };
+        RemoteRadioBuilder.Build(s, _clock.UtcNow, [], false, 100, radioWatts: 5).Meters!.Watts.Should().Be("≤5 W");
+    }
+
+    [Fact]
     public void RadioFor_NothingMeasured_NoMeters()
     {
         Make(null).RadioFor(_target.Snapshot).Meters.Should().BeNull();

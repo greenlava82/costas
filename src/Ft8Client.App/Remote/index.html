@@ -34,7 +34,17 @@ button.next{background:var(--accent);color:#fff}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12px;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
 .freq{font-size:21px;color:var(--tx);font-weight:600;margin-top:4px}
-.onair{background:var(--red);color:#fff;font-weight:700;padding:8px 16px;font-family:Consolas,monospace;font-size:14px}
+.onair{background:var(--red);color:#fff;font-weight:700;padding:8px 16px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;row-gap:4px}
+.onair .msg{font-family:Consolas,monospace;flex:1 1 12em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The radio's meters on the right of the ON AIR bar, as on the desk, and in the phone's red contact tile: power out,
+   ALC and SWR, amber when high. Both sit on red, so white and amber. */
+.om{display:flex;align-items:center;gap:14px;margin-left:auto}
+.hero .om{margin:8px 0 0;flex-wrap:wrap;color:#fff;font-weight:700}
+.om > span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.om em{font-style:normal;font-weight:400;font-size:12px;color:rgba(255,255,255,.9)}
+.om b{font-size:15px;font-variant-numeric:tabular-nums}.om .hi{color:#FFD27A}
+.om .trk{width:48px;height:8px;border-radius:2px;background:rgba(255,255,255,.33);overflow:hidden}
+.om .trk i{display:block;height:100%;background:#fff}.om .trk i.hi{background:#FFD27A}
 main{padding:12px 14px 120px;display:flex;flex-direction:column;gap:12px;flex:1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .lbl{font-size:12px;color:var(--mut)}
@@ -284,7 +294,7 @@ body.dashon #onair{display:none!important}
     <button id="haltTop" class="halt top-halt" aria-label="Halt transmit">HALT TX</button>
     <div id="slot" class="slot"><span id="slotLabel">Receiving</span><div class="track"><div id="slotFill" class="fill"></div></div><span id="slotLeft"></span></div>
   </div>
-  <div id="onair" class="onair hidden"></div>
+  <div id="onair" class="onair hidden" aria-live="assertive"><span id="onairMsg" class="msg"></span><span id="onairMeters" class="om"></span></div>
   <nav id="tabs" class="tabs">
     <button data-tab="operate">Operate</button><button data-tab="stations" data-phone>Stations</button><button data-tab="decodes">Decodes</button><button data-tab="signal" data-phone>Signal</button><button data-tab="log" data-phone>Log</button><button data-tab="radio">Radio</button>
   </nav>
@@ -520,7 +530,8 @@ function render() {
 
   const onair = $("onair");
   onair.classList.toggle("hidden", !s.transmitting);
-  onair.textContent = s.transmitting ? "ON AIR  " + (s.onAir || "") : "";
+  $("onairMsg").textContent = s.transmitting ? "ON AIR" + (s.onAir ? " · " + s.onAir : "") : "";
+  renderOnAirMeters(s.transmitting && s.radioTab ? s.radioTab.meters : null);
 
   const f = $("fault");
   f.classList.toggle("hidden", !s.fault && s.radioOk);
@@ -1090,6 +1101,35 @@ function meterRow(name, value, fill, kind) {
   return r;
 }
 
+// The right of the ON AIR bar: the desk's PO, ALC (bar and OK or High) and SWR, live while transmitting.
+function renderOnAirMeters(m) {
+  const box = $("onairMeters");
+  if (!changed("onairMeters", m)) return;
+  fillMeters(box, m);
+}
+
+// The meters, white on red: into the ON AIR bar, or the phone's contact tile while on the air.
+function fillMeters(box, m) {
+  box.title = m ? m.tip || "" : "";
+  box.replaceChildren();
+  if (!m) return box;
+  const item = (label, ...rest) => { const x = el("span"); x.append(el("em", null, label), ...rest); box.append(x); };
+  if (m.watts) item("PO", el("b", null, m.watts));
+  if (m.alc) {
+    const trk = el("span", "trk"); const i = el("i", m.alcHigh ? "hi" : null);
+    i.style.width = (100 * Math.max(0, Math.min(1, m.alcBar))).toFixed(0) + "%"; trk.append(i);
+    item("ALC", trk, el("b", m.alcHigh ? "hi" : null, m.alc));
+  }
+  if (m.swr) item("SWR", el("b", m.swrLevel ? "hi" : null, m.swr));
+  return box;
+}
+
+// The contact tile's meters while on the air, or nothing.
+function txMeters(s) {
+  const m = s.transmitting && s.radioTab ? s.radioTab.meters : null;
+  return m ? [fillMeters(el("div", "om"), m)] : [];
+}
+
 function metersTile(m) {
   const t = el("div", "t span2" + (m && m.live ? " live" : ""));
   t.append(tileHead(m ? (m.live ? "Meters · live" : "Meters · last transmission") : "Meters"));
@@ -1162,7 +1202,8 @@ function dashContact(s) {
   const idle = !c || !c.active && c.steps.length === 0;
   const kbd = s.macros.length > 0;
   const btns = contactButtons(s);
-  if (!changed("dContact", { c, cq: s.callingCq, tx: s.transmitting, on: s.onAir, talk: s.conversation, btns, ok: s.radioOk })) return;
+  const meters = s.transmitting && s.radioTab ? s.radioTab.meters : null;
+  if (!changed("dContact", { c, cq: s.callingCq, tx: s.transmitting, on: s.onAir, talk: s.conversation, btns, ok: s.radioOk, meters })) return;
   const box = $("tContact"); box.replaceChildren();
   box.className = "t span2 hero" + (s.transmitting ? " tx" : !idle && c.active ? " live" : "");
   const cur = idle ? -1 : c.steps.findIndex(x => x.look === "sending" || x.look === "waiting");
@@ -1172,6 +1213,7 @@ function dashContact(s) {
   box.querySelector(".th").lastChild.id = "dashLeft";
   if (idle) {
     if (s.transmitting && s.onAir) box.append(el("div", "txline mono", "→ " + s.onAir));
+    box.append(...txMeters(s));
     box.append(el("div", "sub", s.callingCq ? "Waiting for a station to answer." : kbd ? "Call a station below, or press F1 to call CQ." : "Call a station below, or call CQ."));
     if (kbd) box.append(conversation(s.conversation));
   } else {
@@ -1186,6 +1228,7 @@ function dashContact(s) {
     if (c.hound) box.append(houndBand(c));
     const now = s.transmitting && s.onAir ? "→ " + s.onAir : cur >= 0 && !c.steps[cur].mine ? "← waiting for " + c.steps[cur].message : "";
     if (now) box.append(el("div", "txline mono", now));
+    box.append(...txMeters(s));
     box.append(el("div", "reps", "Sent " + c.sent + " · Received " + c.received));
     if (kbd) box.append(conversation(s.conversation));
     else {

@@ -33,10 +33,13 @@ public static class RemoteRadioBuilder
     /// <param name="controls">The settings as last read from the radio.</param>
     /// <param name="canChange">False while transmitting.</param>
     /// <param name="maxWatts">The radio's most power, for the power bar, when known.</param>
-    public static RemoteRadio Build(SessionSnapshot s, DateTime nowUtc, IReadOnlyList<RigControlValue> controls, bool canChange, int? maxWatts)
+    /// <param name="radioWatts">The radio's power setting, when known: as on the desk, a setting at the meter's floor reads as the floor.</param>
+    public static RemoteRadio Build(SessionSnapshot s, DateTime nowUtc, IReadOnlyList<RigControlValue> controls, bool canChange, int? maxWatts,
+        double? radioWatts = null)
     {
         var tuning = TuneState.Tuning(s, nowUtc);
-        var strip = TxMeterText.Strip(s.TxMetersLive, s.TxMeters, maxWatts);
+        // The same strip as the desk's ON AIR bar, so the phone's reads the same.
+        var strip = TxMeterText.Strip(s.TxMetersLive, s.TxMeters, maxWatts, s.Wspr?.Beacon.EstimateWatts, radioWatts);
         var meters = strip is null ? null : new RemoteMeters(strip.Live, strip.Caption, strip.Watts, strip.WattsBar, strip.Alc, strip.AlcBar,
             strip.AlcKind != TextKind.Normal, strip.Swr, strip.SwrBar,
             strip.SwrKind switch { TextKind.Critical => "critical", TextKind.Caution => "caution", _ => string.Empty }, strip.Tip);
