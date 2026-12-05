@@ -181,6 +181,8 @@ body.wsprmode [data-pane=dash]{display:none!important}
 .dash .mono,.dash .txline{font-family:Consolas,monospace}
 .hero .callrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .hero .where{text-align:right;font-size:12px;color:var(--mut);min-width:0}
+.hero .callrow.withmap{align-items:center}.hero .callrow.withmap .where{flex:1}
+.hero .mapthumb svg{width:84px;height:46px}.hero .mapthumb .s{font-size:10.5px}
 .hero .txline{margin-top:6px;font-size:15px;overflow-wrap:anywhere}
 .hero .reps{font-size:12px;color:var(--mut);margin-top:3px}
 .hero .seg{display:flex;gap:3px;margin-top:9px}.hero .seg i{flex:1;height:5px;border-radius:3px;background:var(--line)}
@@ -712,7 +714,7 @@ function renderContact(s) {
   left.append(call);
   if (c.subline) left.append(el("div", "sub", c.subline));
   head.append(left);
-  if (c.map) head.append(mapThumb(c));
+  if (c.map) head.append(mapThumb(c, "card"));
   box.append(head);
   if (c.hound) box.append(houndBand(c));
   const rep = el("div", "reports");
@@ -1021,7 +1023,7 @@ function renderDetails(s) {
 // The contact map: where the two ends are, drawn here from the desk's land outline (fetched once from the app;
 // no map service, so it works with no internet). The thumbnail sits in the contact tile; tapping it opens the sheet.
 const RAD = Math.PI / 180, EARTH_KM = 6371, MAP_VIEW = "costas-remote-mapview";
-let world = null, worldRetryAt = 0, mapOpen = false, mapView = "around", clipIds = 0, thumb = { key: "", node: null };
+let world = null, worldRetryAt = 0, mapOpen = false, mapView = "around", clipIds = 0, thumbs = {};
 try { mapView = localStorage.getItem(MAP_VIEW) === "world" ? "world" : "around"; } catch { }
 
 function loadWorld() {
@@ -1219,9 +1221,9 @@ function aroundMap(m, S, calls) {
 }
 
 // The tile's thumbnail; kept while the map is unchanged so a tap on it is not lost to a rebuild.
-function mapThumb(c) {
+function mapThumb(c, slot) {
   const m = c.map, key = JSON.stringify([m.me, m.them, m.sun, m.distance, m.shortPath, !!world]);
-  if (thumb.key !== key) {
+  if (!thumbs[slot] || thumbs[slot].key !== key) {
     const b = el("button", "mapthumb");
     b.type = "button";
     b.setAttribute("aria-label", "Open the map of this contact");
@@ -1229,9 +1231,9 @@ function mapThumb(c) {
     const svg = flatMap(m, 112, 60, false, null);
     svg.setAttribute("aria-hidden", "true");
     b.append(svg, el("div", "s", m.distance ? m.distance + " · " + m.shortPath : m.them ? "Map" : "No grid yet"));
-    thumb = { key, node: b };
+    thumbs[slot] = { key, node: b };
   }
-  return thumb.node;
+  return thumbs[slot].node;
 }
 
 function closeMap() { mapOpen = false; render(); }
@@ -1476,7 +1478,8 @@ function dashContact(s) {
   const kbd = s.macros.length > 0;
   const btns = contactButtons(s);
   const meters = s.transmitting && s.radioTab ? s.radioTab.meters : null;
-  if (!changed("dContact", { c, cq: s.callingCq, tx: s.transmitting, on: s.onAir, talk: s.conversation, btns, ok: s.radioOk, meters })) return;
+  if (c && c.map) loadWorld();
+  if (!changed("dContact", { c, cq: s.callingCq, tx: s.transmitting, on: s.onAir, talk: s.conversation, btns, ok: s.radioOk, meters, world: !!world })) return;
   const box = $("tContact"); box.replaceChildren();
   box.className = "t span2 hero" + (s.transmitting ? " tx" : !idle && c.active ? " live" : "");
   const cur = idle ? -1 : c.steps.findIndex(x => x.look === "sending" || x.look === "waiting");
@@ -1497,6 +1500,7 @@ function dashContact(s) {
     if (c.need) where.append(el("span", "tag", c.need));
     if (c.subline) where.append(el("div", null, c.subline));
     top.append(call, where);
+    if (c.map) { top.classList.add("withmap"); top.append(mapThumb(c, "dash")); }
     box.append(top);
     if (c.hound) box.append(houndBand(c));
     const now = s.transmitting && s.onAir ? "→ " + s.onAir : cur >= 0 && !c.steps[cur].mine ? "← waiting for " + c.steps[cur].message : "";
