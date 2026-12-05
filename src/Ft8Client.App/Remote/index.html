@@ -92,6 +92,7 @@ main{padding:12px 14px 120px;display:flex;flex-direction:column;gap:12px;flex:1}
 .pair form{display:flex;flex-direction:column;gap:10px}
 .pair form input{font-size:18px;letter-spacing:0;text-align:left}
 .account{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 2px 0}
+.awake{margin:16px 2px 0}.awake .seg button{padding:6px 8px;font-size:12px}.awake #awakeNote{margin-top:4px}
 .err{color:var(--red);font-size:14px;min-height:1.2em}
 .hidden{display:none!important}
 .slot{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px}
@@ -324,6 +325,7 @@ body.dashon #onair{display:none!important}
     <div data-pane="log"><div id="tonight" class="card list"></div></div>
     <div data-pane="radio"><div id="radio" class="dash rad"></div></div>
     </div></div>
+    <div class="awake mini"><div class="account" style="margin-top:0"><span>Keep screen on</span><div id="awakeSeg" class="seg"><button data-awake="contact">While operating</button><button data-awake="always">Always</button><button data-awake="off">Never</button></div></div><div id="awakeNote"></div></div>
     <div id="account" class="account mini hidden"><span>Signed in as <b id="who"></b></span><button id="signOut">Sign out</button></div>
   </main>
   <div id="detailsShade" class="shade hidden"><div id="details" class="sheet"></div></div>
@@ -491,6 +493,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !token) return;
   if (!ws || ws.readyState > 1 || stale()) connect();
 });
+// The browser drops a wake lock whenever the page is hidden; ask again on return.
+document.addEventListener("visibilitychange", () => awakeUpdate());
 
 // The pill says just "Link" while all is well; the full text is its tooltip.
 function setLink(color, text) {
@@ -559,6 +563,7 @@ function render() {
   renderNotices(s);
   renderProfile(s);
   if (!wide) renderDash(s);
+  awakeUpdate();
 
   const busy = s.transmitting || s.callingCq || (s.contact && s.contact.active);
   const h = $("halt");
@@ -1433,6 +1438,102 @@ function radioView(force) {
 }
 document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 showTab(tab);
+
+// ---- Keep the screen on. A locked phone stops the heartbeat, and the station stops transmitting 15 s later. ----
+// Browsers give a screen wake lock only to https pages (Costas behind an https proxy). On plain http (home Wi-Fi,
+// Tailscale) the fallback is a tiny, silent video fed from a canvas: a playing camera-style stream keeps most phones
+// awake, much as a video call does. Neither transmits or changes anything at the station.
+const AWAKE = "costas-remote-awake";
+let awakeMode = "contact";
+try { awakeMode = localStorage.getItem(AWAKE) || "contact"; } catch { }
+if (!["contact", "always", "off"].includes(awakeMode)) awakeMode = "contact";
+let awakeLock = null, awakeAsking = false, awakeVideo = null, awakeCanvas = null, awakeHow = "", awakeShown = null;
+function awakeNeeded() {
+  if (!token || awakeMode === "off") return false;
+  if (awakeMode === "always") return true;
+  const s = state;
+  return !!s && !!(s.transmitting || s.callingCq || (s.contact && s.contact.active) || (s.wspr && s.wspr.on));
+}
+function awakeVideoEl() {
+  if (awakeVideo) return awakeVideo;
+  const c = document.createElement("canvas");
+  if (!c.captureStream) return null;
+  c.width = c.height = 2;
+  const v = document.createElement("video");
+  v.muted = true; v.playsInline = true;
+  v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+  // On screen (some browsers ignore a video that is not), one pixel in the corner, behind everything.
+  v.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;z-index:-1;pointer-events:none";
+  try { v.srcObject = c.captureStream(1); } catch { return null; }
+  document.body.append(v);
+  awakeCanvas = c; awakeVideo = v;
+  awakeDraw(); // play() waits for a first frame
+  return v;
+}
+function awakeTick() {
+  // A stream whose picture never changes can stall; change one pixel a little each second.
+  if (awakeVideo && !awakeVideo.paused) awakeDraw();
+}
+function awakeDraw() {
+  const g = awakeCanvas.getContext("2d");
+  g.fillStyle = (Date.now() / 1000 | 0) % 2 ? "#000" : "#010101";
+  g.fillRect(0, 0, 2, 2);
+}
+setInterval(awakeTick, 1000);
+function awakeRelease() {
+  if (awakeLock) { const l = awakeLock; awakeLock = null; l.release().catch(() => { }); }
+  if (awakeVideo && !awakeVideo.paused) awakeVideo.pause();
+  if (awakeHow !== "none" && awakeHow !== "blocked") awakeHow = "";
+}
+function awakeUpdate() {
+  const want = awakeNeeded() && document.visibilityState === "visible";
+  if (!want) awakeRelease();
+  else if (awakeLock || awakeAsking) { }
+  else if ("wakeLock" in navigator && window.isSecureContext) {
+    awakeAsking = true;
+    navigator.wakeLock.request("screen").then(l => {
+      awakeAsking = false;
+      if (!awakeNeeded() || document.visibilityState !== "visible") { l.release().catch(() => { }); return; }
+      awakeLock = l; awakeHow = "lock";
+      if (awakeVideo && !awakeVideo.paused) awakeVideo.pause();
+      l.addEventListener("release", () => { if (awakeLock === l) { awakeLock = null; awakeHow = ""; awakeUpdate(); } });
+      awakeShow();
+    }, () => { awakeAsking = false; awakeFallback(); });
+  } else if (awakeHow !== "blocked") awakeFallback();
+  awakeShow();
+}
+function awakeFallback() {
+  const v = awakeVideoEl();
+  if (!v) { awakeHow = "none"; awakeShow(); return; }
+  if (!v.paused) { awakeHow = "video"; return; }
+  awakeDraw();
+  // A browser that allows the video unpauses it at once; one that needs a tap first refuses with NotAllowedError.
+  // Pausing it again before it starts also rejects the promise (AbortError), which is not a refusal.
+  v.play().catch(e => { if (e && e.name === "NotAllowedError") { awakeHow = "blocked"; awakeShow(); } });
+  awakeHow = v.paused ? "" : "video";
+}
+// A browser that refuses to start the video without a tap gets one from the next tap anywhere on the page.
+document.addEventListener("pointerdown", () => { if (awakeHow === "blocked") { awakeHow = ""; awakeUpdate(); } }, true);
+function awakeShow() {
+  const on = awakeHow === "lock" || awakeHow === "video";
+  const text = awakeMode === "off" ? "The phone locks as usual. Locking it stops transmit 15 seconds later."
+    : awakeHow === "none" ? "This browser cannot keep the screen on. Set the phone's auto-lock to Never while you operate."
+    : awakeHow === "blocked" && awakeNeeded() ? "Tap anywhere on the page to keep the screen on."
+    : on ? "The screen stays on now." + (awakeHow === "video" ? " If the phone still locks, set its auto-lock to Never." : "")
+    : awakeMode === "always" ? "The screen stays on while this page is open."
+    : "The screen stays on while you call CQ, are in a contact or transmit.";
+  const key = awakeMode + "|" + text;
+  if (awakeShown === key) return;
+  awakeShown = key;
+  $("awakeNote").textContent = text;
+  document.querySelectorAll("#awakeSeg button").forEach(b => b.classList.toggle("on", b.dataset.awake === awakeMode));
+}
+document.querySelectorAll("#awakeSeg button").forEach(b => b.onclick = () => {
+  awakeMode = b.dataset.awake;
+  try { localStorage.setItem(AWAKE, awakeMode); } catch { }
+  awakeUpdate();
+});
+awakeUpdate();
 // Turning a tablet or resizing a window rebuilds the lists in the other layout.
 wideQuery.addEventListener("change", e => {
   wide = e.matches;

@@ -26,7 +26,7 @@ These keep the current layout and fix what makes it awkward. Ordered by how ofte
 | U6 | Status line gets a tooltip and room at narrow widths | Fault messages are cut to ~110 px and unreadable | S |
 | U7 | Remember window position and maximized state; keep it on a visible screen | Costas can reopen off-screen or at -32000 after closing minimized | S |
 | U8 | One copy at a time, and a visible error if start-up fails | A second copy fights over the COM port; a locked database just means Costas doesn't open | S |
-| U9 | Phone remote keeps the phone screen awake during a contact | iPhone auto-lock drops the connection and halts Tx mid-QSO | S |
+| U9 | ~~Phone remote keeps the phone screen awake during a contact~~ Done 2026-12-04: **Keep screen on** (While operating, Always, Never); a wake lock over https, a silent canvas video over http. Not yet tried on an iPhone | iPhone auto-lock drops the connection and halts Tx mid-QSO | S |
 | U10 | Units and band names right everywhere ("300 miles" in km mode, raw band keys) | Small, but visible on every tooltip | S |
 | U11 | Colours update when Windows switches light/dark | Some brushes stay on the old theme until restart | S |
 | U12 | Faster Log search and no empty-callsign edits | Search re-queries up to 5,000 rows per keystroke | S |
