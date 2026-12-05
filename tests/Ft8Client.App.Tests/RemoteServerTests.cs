@@ -109,6 +109,19 @@ public sealed class RemoteServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Get_WorldOutline_ServedAsTheDesksOutline()
+    {
+        var r = await _http.GetAsync("/world-outline.txt", TestContext.Current.CancellationToken);
+
+        r.StatusCode.Should().Be(HttpStatusCode.OK);
+        r.Content.Headers.ContentType!.MediaType.Should().Be("text/plain");
+        var text = await r.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var outline = Ft8Client.Core.Geo.WorldOutline.Parse(text);
+        outline.Land.Should().NotBeEmpty("the contact map draws land from this file");
+        outline.Borders.Should().NotBeEmpty();
+    }
+
+    [Fact]
     public async Task Pair_NoCode_EachPhoneGetsItsOwnToken()
     {
         var a = await PairAsync();

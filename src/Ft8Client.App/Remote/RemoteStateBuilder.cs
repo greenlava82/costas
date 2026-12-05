@@ -12,6 +12,7 @@ using Ft8Client.App.ViewModels;
 using Ft8Client.Core;
 using Ft8Client.Core.Bands;
 using Ft8Client.Core.Contacts;
+using Ft8Client.Core.Geo;
 using Ft8Client.Core.Logbook;
 using Ft8Client.Core.Messages;
 using Ft8Client.Core.Ranking;
@@ -87,7 +88,8 @@ public static class RemoteStateBuilder
             QuietGo = s.Transmitting ? null : s.Quiet?.GoToText,
             Hunt = ctx.Hunt(),
             Control = control,
-            Contact = s.Contact is null ? null : Contact(ContactPanelViewModel.For(s.Contact, s, nowUtc, units, ctx.QrzName(s.Contact.DxCall))),
+            Contact = s.Contact is null ? null : Contact(ContactPanelViewModel.For(s.Contact, s, nowUtc, units, ctx.QrzName(s.Contact.DxCall)))
+                with { Map = ContactMap(s.Contact, s, nowUtc, ctx) },
             Macros = slotted ? [] : [.. s.Macros.Select(m => new RemoteMacro(m.Key, $"F{m.Key} {m.Label}", m.Text, m.Key == s.NextMacro))],
             Conversation = [.. s.Conversation.TakeLast(MaxConversation)
                 .Select(l => new RemoteLine(l.Utc.ToString("HH:mm:ss", CultureInfo.InvariantCulture), l.Who, l.Text, l.Mine))],
@@ -266,6 +268,39 @@ public static class RemoteStateBuilder
         HoundLine = c.HoundLine,
         HoundNote = c.HoundNote,
     };
+
+    /// <summary>
+    /// The contact map's two ends: my grid, and theirs from the exchange, the heard station or QRZ, in that order.
+    /// Null when neither is known. No position is guessed from the call sign.
+    /// </summary>
+    internal static RemoteContactMap? ContactMap(ContactView c, SessionSnapshot s, DateTime nowUtc, RemoteContext ctx)
+    {
+        var station = s.Stations.FirstOrDefault(x => Callsign.EqualsCall(x.Call, c.DxCall));
+        var q = ctx.QrzLookup(c.DxCall);
+        var theirGrid = new[] { c.DxGrid, station?.Grid, q?.Grid }.FirstOrDefault(Grid.IsGrid4Or6) ?? string.Empty;
+        var myGrid = Grid.IsGrid4Or6(s.MyGrid) ? s.MyGrid : string.Empty;
+        var me = Grid.ToLatLon(myGrid);
+        var them = Grid.ToLatLon(theirGrid);
+        if (me is null && them is null) return null;
+
+        string distance = string.Empty, shortPath = string.Empty, longPath = string.Empty;
+        if (me is { } a && them is { } b)
+        {
+            distance = StationText.Distance(GreatCircle.DistanceKm(a, b), ctx.Units);
+            var bearing = GreatCircle.BearingDegrees(a, b);
+            shortPath = bearing.ToString(CultureInfo.InvariantCulture) + "°";
+            longPath = ((bearing + 180) % 360).ToString(CultureInfo.InvariantCulture) + "°";
+        }
+        var offset = q is null ? null : StationClock.Offset(q.GmtOffset, q.ObservesDst, station?.EntityKey, station?.Continent, nowUtc);
+        var sun = SolarPosition.Subsolar(nowUtc);
+        return new RemoteContactMap(Point(me), Point(them), myGrid.ToUpperInvariant(), theirGrid.ToUpperInvariant(), distance, shortPath, longPath,
+                                    StationClock.Describe(offset, nowUtc) ?? string.Empty,
+                                    // Whole degrees (four minutes of time), so the phone redraws the map only when the shading moves.
+                                    [Math.Round(sun.Lat), Math.Round(sun.Lon)]);
+
+        static double[]? Point(LatLon? p) => p is { } v ? [Round(v.Lat), Round(v.Lon)] : null;
+        static double Round(double x) => Math.Round(x, 2);
+    }
 
     private static string Look(StepLook look) => look switch
     {

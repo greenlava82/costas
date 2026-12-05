@@ -19,9 +19,9 @@
 <style>
 :root{--bg:#141414;--card:#202020;--line:#333;--tx:#eee;--mut:#9a9a9a;--btn:#3a3a3a;--red:#e8584e;--halt:#b3261e;--grn:#4caf6a;--amb:#e0a83a;
   --tag-bg:#2f4a36;--tag-tx:#9fe0b0;--warn-bg:#3b2a12;--warn-line:#6b4a1a;--warn-tx:#f3c77a;--accent:#58a6ff;--note-bg:#3a3612;--note-line:#8a7a22;--note-tx:#f7ea8f;
-  --fox-bg:#2c2240;--fox-line:#5b4585;--fox-tx:#c9aef5;--fox-chip:#7e57c2}
+  --fox-bg:#2c2240;--fox-line:#5b4585;--fox-tx:#c9aef5;--fox-chip:#7e57c2;--night:.6}
 @media (prefers-color-scheme: light){:root{--bg:#f3f3f3;--card:#fff;--line:#ddd;--tx:#1a1a1a;--mut:#666;--btn:#e4e4e4;--tag-bg:#dcf1e1;--tag-tx:#1f6b34;
-  --warn-bg:#fff4e0;--warn-line:#e8c27a;--warn-tx:#7a4d00;--accent:#0a66c2;--note-bg:#fff8c2;--note-line:#e3cf5a;--note-tx:#4d3f00;--fox-bg:#f3ecfc;--fox-line:#c9b3e8;--fox-tx:#6b3fa0;--fox-chip:#6b3fa0}}
+  --warn-bg:#fff4e0;--warn-line:#e8c27a;--warn-tx:#7a4d00;--accent:#0a66c2;--note-bg:#fff8c2;--note-line:#e3cf5a;--note-tx:#4d3f00;--fox-bg:#f3ecfc;--fox-line:#c9b3e8;--fox-tx:#6b3fa0;--fox-chip:#6b3fa0;--night:.14}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;display:flex;flex-direction:column}
@@ -130,6 +130,19 @@ main{padding:12px 14px 120px;display:flex;flex-direction:column;gap:12px;flex:1}
 .shade{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:5;display:flex;align-items:flex-end}
 .sheet{background:var(--card);width:100%;max-height:85vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kv span:nth-child(odd){color:var(--mut)}
+.chead{display:flex;gap:10px;align-items:flex-start}.chead .l{flex:1;min-width:0}
+.mapthumb{flex:none;padding:0;background:none;font-weight:400;display:flex;flex-direction:column;align-items:center;gap:2px}
+.mapthumb svg{display:block;width:112px;height:60px;border-radius:8px;border:1px solid var(--line)}
+.mapthumb .s{font-size:11px;color:var(--mut);white-space:nowrap}
+@media (max-width:379px){.mapthumb svg{width:92px;height:50px}}
+.cmap{background:var(--bg)}.cmap .land{fill:var(--mut);fill-opacity:.2}.cmap .coast{fill:none;stroke:var(--mut);stroke-opacity:.45;stroke-width:.5}
+.cmap .night{fill:#000;fill-opacity:var(--night)}.cmap .edge{fill:none;stroke:var(--line);stroke-width:1}
+.cmap .path{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}.cmap .lp{fill:none;stroke:var(--accent);stroke-width:1.2;stroke-dasharray:4 4;stroke-opacity:.7}
+.cmap .me{fill:var(--accent);stroke:var(--card);stroke-width:1.5}.cmap .them{fill:var(--amb);stroke:var(--card);stroke-width:1.5}
+.cmap text{font:600 11px "Segoe UI",system-ui,sans-serif;fill:var(--tx);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.cmap text.n{fill:var(--mut);font-weight:400}
+#mapSheet svg.big{display:block;width:100%;height:auto;max-height:62vh;border-radius:10px}
+#mapSheet .foot{font-size:14px}#mapSheet .foot div+div{margin-top:2px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .grid button.on,.seg button.on{background:var(--accent);color:#fff}
 .seg{display:flex;gap:6px}.seg button{flex:1}
@@ -338,6 +351,7 @@ body.dashon #onair{display:none!important}
   </main>
   <div id="detailsShade" class="shade hidden"><div id="details" class="sheet"></div></div>
   <div id="tuneShade" class="shade hidden"><div id="tune" class="sheet"></div></div>
+  <div id="mapShade" class="shade hidden"><div id="mapSheet" class="sheet"></div></div>
   <div id="note" class="note"></div>
   <div id="logged" class="logged hidden" role="status" aria-live="polite"></div>
   <div class="haltbar"><button id="halt" class="halt">HALT TX<span>Stops transmitting now. Receive keeps running.</span></button></div>
@@ -565,6 +579,7 @@ function render() {
   renderTonight(s);
   renderDetails(s);
   renderTune(s);
+  renderMap(s);
   renderRadio(s);
   renderLogged(s);
   renderNotices(s);
@@ -673,7 +688,8 @@ function renderContact(s) {
   if (changed("contactBtns", btns)) {
     $("contactBtns").replaceChildren(...btns.map(([text, cls, type, off, key]) => button(text, cls, () => cmd(type, key ? { key } : {}), off)));
   }
-  if (!changed("contactBody", { c, cq: s.callingCq, heard: s.cqListening, wide, talk: s.conversation })) return;
+  if (c && c.map) loadWorld();
+  if (!changed("contactBody", { c, cq: s.callingCq, heard: s.cqListening, wide, talk: s.conversation, world: !!world })) return;
   const box = $("contactBody"); box.replaceChildren();
   if (idle && kbd) {
     box.append(el("div", "lbl", s.callingCq ? "Calling CQ" : s.cqListening ? "CQ sent" : "Not in a contact"));
@@ -688,12 +704,16 @@ function renderContact(s) {
     box.append(el("div", "sub", s.callingCq ? "Waiting for a station to answer." : "Call a station in Next in line, or call CQ."));
     return;
   }
-  box.append(el("div", "lbl", c.caption));
+  const head = el("div", "chead"), left = el("div", "l");
+  left.append(el("div", "lbl", c.caption));
   const call = el("div", "call", c.call);
   if (c.hound) call.append(el("span", "hchip", "HOUND MODE"));
   if (c.need) call.append(el("span", "tag", c.need));
-  box.append(call);
-  if (c.subline) box.append(el("div", "sub", c.subline));
+  left.append(call);
+  if (c.subline) left.append(el("div", "sub", c.subline));
+  head.append(left);
+  if (c.map) head.append(mapThumb(c));
+  box.append(head);
   if (c.hound) box.append(houndBand(c));
   const rep = el("div", "reports");
   const sent = el("span", null, "Sent "); sent.append(el("b", null, c.sent));
@@ -996,6 +1016,259 @@ function renderDetails(s) {
     if (d.button) box.append(button(d.button, "red", () => { cmd(d.command, { call: d.call }); closeDetails(); }, !s.radioOk));
   }
   $("details")._heard.textContent = heard ? "Heard now: " + heard : "Not heard on this band right now.";
+}
+
+// The contact map: where the two ends are, drawn here from the desk's land outline (fetched once from the app;
+// no map service, so it works with no internet). The thumbnail sits in the contact tile; tapping it opens the sheet.
+const RAD = Math.PI / 180, EARTH_KM = 6371, MAP_VIEW = "costas-remote-mapview";
+let world = null, worldRetryAt = 0, mapOpen = false, mapView = "around", clipIds = 0, thumb = { key: "", node: null };
+try { mapView = localStorage.getItem(MAP_VIEW) === "world" ? "world" : "around"; } catch { }
+
+function loadWorld() {
+  if (world || Date.now() < worldRetryAt) return;
+  worldRetryAt = Date.now() + 30000;
+  fetch("world-outline.txt").then(r => r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status))).then(text => {
+    const land = [], lines = [];
+    text.split("\n").forEach(raw => {
+      const line = raw.trim();
+      if (!line || line[0] === "#") return;
+      const parts = line.split(/\s+/);
+      const pts = parts.slice(1).map(p => p.split(",").map(Number));
+      const lons = pts.map(p => p[1]);
+      const shape = { pts, lo: Math.min(...lons), hi: Math.max(...lons) };
+      if (parts[0] === "L") land.push(shape);
+      lines.push(shape);
+    });
+    world = { land, lines };
+    if (state) render();
+  }).catch(() => { });
+}
+
+const SVGNS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+const r1 = x => Math.round(x * 10) / 10;
+function pathD(pieces, close) {
+  return pieces.filter(p => p.length > 1).map(p => "M" + p.map(([x, y]) => r1(x) + " " + r1(y)).join("L") + (close ? "Z" : "")).join("");
+}
+function toVec(lat, lon) { lat *= RAD; lon *= RAD; return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)]; }
+function fromVec(v) { return [Math.atan2(v[2], Math.hypot(v[0], v[1])) / RAD, Math.atan2(v[1], v[0]) / RAD]; }
+
+// Points along the great circle from a to b, both [lat, lon].
+function greatCircle(a, b, n) {
+  const p = toVec(a[0], a[1]), q = toVec(b[0], b[1]);
+  const w = Math.acos(Math.min(1, Math.max(-1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])));
+  if (w < 1e-6) return [a.slice(), b.slice()];
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, s1 = Math.sin((1 - t) * w) / Math.sin(w), s2 = Math.sin(t * w) / Math.sin(w);
+    out.push(fromVec([s1 * p[0] + s2 * q[0], s1 * p[1] + s2 * q[1], s1 * p[2] + s2 * q[2]]));
+  }
+  return out;
+}
+// Longitudes made continuous, so a path across the date line does not jump across the map.
+function unwrap(pts) {
+  let prev = null;
+  return pts.map(([lat, lon]) => {
+    if (prev !== null) { while (lon - prev > 180) lon -= 360; while (lon - prev < -180) lon += 360; }
+    prev = lon;
+    return [lat, lon];
+  });
+}
+// Azimuthal equidistant about c: [east, north] in radians of arc, so a straight line from the centre is a great circle.
+function azProject(c, p) {
+  const la1 = c[0] * RAD, la2 = p[0] * RAD, dlo = (p[1] - c[1]) * RAD;
+  const d = Math.acos(Math.min(1, Math.max(-1, Math.sin(la1) * Math.sin(la2) + Math.cos(la1) * Math.cos(la2) * Math.cos(dlo))));
+  const az = Math.atan2(Math.sin(dlo) * Math.cos(la2), Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dlo));
+  return [d * Math.sin(az), d * Math.cos(az)];
+}
+function azInverse(c, x, y) {
+  const d = Math.hypot(x, y), az = Math.atan2(x, y), la1 = c[0] * RAD;
+  const la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(az));
+  const lo2 = c[1] * RAD + Math.atan2(Math.sin(az) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+  return [la2 / RAD, lo2 / RAD];
+}
+function isNight(sun, p) { const a = toVec(sun[0], sun[1]), b = toVec(p[0], p[1]); return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < 0; }
+// Extra points every 2 degrees, so long straight runs curve as they should once projected.
+function densify(pts) {
+  const out = [];
+  pts.forEach((b, i) => {
+    if (i > 0) {
+      const a = pts[i - 1], n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / 2);
+      for (let k = 1; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+    }
+    out.push(b);
+  });
+  return out;
+}
+function dot(cls, x, y, r) { return svgEl("circle", { class: cls, cx: r1(x), cy: r1(y), r }); }
+// A call sign beside its dot, kept inside the map.
+function label(text, x, y, w, above) {
+  const right = x > w * 0.7;
+  return svgEl("text", { x: r1(x + (right ? -8 : 8)), y: r1(above ? y - 6 : y + 14), "text-anchor": right ? "end" : "start" }, text);
+}
+
+// A flat map. full: the whole world centred on the path; otherwise a window around the path (the thumbnail).
+function flatMap(m, W, H, full, calls) {
+  const pts = m.me && m.them ? unwrap(greatCircle(m.me, m.them, 64)) : [(m.me || m.them).slice()];
+  let lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  const shift = -360 * Math.round((lo + hi) / 2 / 360);
+  pts.forEach(p => { p[1] += shift; }); lo += shift; hi += shift;
+  let spanLon = full ? 360 : Math.min(360, Math.max(100, (hi - lo) * 1.5 + 30)), spanLat = spanLon * H / W;
+  if (spanLat > 180) { spanLat = 180; spanLon = Math.min(360, 180 * W / H); }
+  const lats = pts.map(p => p[0]);
+  const cLat = full ? 0 : Math.max(-90 + spanLat / 2, Math.min(90 - spanLat / 2, (Math.min(...lats) + Math.max(...lats)) / 2));
+  const west = (lo + hi) / 2 - spanLon / 2, east = west + spanLon, north = cLat + spanLat / 2;
+  const X = lon => (lon - west) / spanLon * W, Y = lat => (north - lat) / spanLat * H;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "cmap", role: "img" });
+  if (world) {
+    let land = "", coast = "";
+    // The outline spans -180..180; copies a world to each side fill a window that crosses the date line.
+    for (const k of [-360, 0, 360]) {
+      if (east < k - 180 || west > k + 180) continue;
+      world.land.forEach(s => { if (s.hi + k >= west && s.lo + k <= east) land += pathD([s.pts.map(p => [X(p[1] + k), Y(p[0])])], true); });
+      if (calls) world.lines.forEach(s => { if (s.hi + k >= west && s.lo + k <= east) coast += pathD([s.pts.map(p => [X(p[1] + k), Y(p[0])])], false); });
+    }
+    svg.append(svgEl("path", { class: "land", d: land }));
+    if (coast) svg.append(svgEl("path", { class: "coast", d: coast }));
+  }
+  // Night holds the pole away from the sun; the line between is where the sun is on the horizon.
+  const sunLat = m.sun[0] === 0 ? 0.01 : m.sun[0], pole = sunLat > 0 ? -90 : 90, night = [[X(west - 2), Y(pole)]];
+  for (let lon = west - 2; lon <= east + 2; lon += 2) night.push([X(lon), Y(Math.atan(-Math.cos((lon - m.sun[1]) * RAD) / Math.tan(sunLat * RAD)) / RAD)]);
+  night.push([X(east + 2), Y(pole)]);
+  svg.append(svgEl("path", { class: "night", d: pathD([night], true) }));
+  const big = calls ? 1 : 0.7;
+  if (m.me && m.them) svg.append(svgEl("path", { class: "path", d: pathD([pts.map(p => [X(p[1]), Y(p[0])])], false), "stroke-width": 2 * big }));
+  const at = p => [X(p[1]), Y(p[0])];
+  const ends = [];
+  if (m.me) ends.push(["me", at(pts[0]), calls && calls[0]]);
+  if (m.them) ends.push(["them", at(pts[pts.length - 1]), calls && calls[1]]);
+  ends.forEach(([cls, [x, y], call]) => {
+    svg.append(dot(cls, x, y, calls ? 4.5 : 3.2));
+    if (call) svg.append(label(call, x, y, W, cls === "them"));
+  });
+  return svg;
+}
+
+// Around me: azimuthal equidistant centred on my grid, so their dot sits at the bearing to point a beam.
+// The disc reaches a little past them, or the whole world when their grid is not known.
+function aroundMap(m, S, calls) {
+  const c = m.me, R = S / 2 - 16, cx = S / 2, cy = S / 2;
+  const tp = m.them ? azProject(c, m.them) : null, dThem = tp ? Math.hypot(tp[0], tp[1]) : 0;
+  const maxD = tp ? Math.min(Math.PI, Math.max(2500 / EARTH_KM, dThem * 1.3)) : Math.PI, k = R / maxD;
+  const P = ([x, y]) => [cx + x * k, cy - y * k];
+  // Near the far side of the world a short step on the ground swings across the plot; such steps are not joined.
+  const jump = 6000 / EARTH_KM * k;
+  const far = ([x, y], [u, v]) => Math.hypot(x - u, y - v) > jump;
+  const id = "cmclip" + (++clipIds);
+  const svg = svgEl("svg", { viewBox: `0 0 ${S} ${S}`, class: "cmap", role: "img" });
+  const defs = svgEl("defs"), clip = svgEl("clipPath", { id });
+  clip.append(svgEl("circle", { cx, cy, r: R })); defs.append(clip); svg.append(defs);
+  const g = svgEl("g", { "clip-path": `url(#${id})` });
+  g.append(svgEl("circle", { cx, cy, r: R, fill: "var(--card)" }));
+  if (world) {
+    const pieces = [], rings = [];
+    world.lines.forEach(s => {
+      let cur = [];
+      densify(s.pts).forEach(ll => {
+        const p = P(azProject(c, ll));
+        if (cur.length && far(p, cur[cur.length - 1])) { pieces.push(cur); cur = []; }
+        cur.push(p);
+      });
+      pieces.push(cur);
+    });
+    world.land.forEach(s => {
+      const ring = densify(s.pts).map(ll => P(azProject(c, ll)));
+      if (!ring.some((p, i) => i > 0 && far(p, ring[i - 1]))) rings.push(ring);
+    });
+    g.append(svgEl("path", { class: "land", d: pathD(rings, true) }), svgEl("path", { class: "coast", d: pathD(pieces, false) }));
+  }
+  // Night: cells of the disc whose ground is on the night side, joined into runs along each row.
+  const cells = 160, step = 2 * R / cells;
+  let night = "";
+  for (let row = 0; row < cells; row++) {
+    const y = cy - R + row * step;
+    let start = null;
+    for (let col = 0; col <= cells; col++) {
+      const x = cx - R + col * step;
+      const dx = (x + step / 2 - cx) / k, dy = (cy - y - step / 2) / k;
+      const dark = col < cells && Math.hypot(dx, dy) <= maxD * 1.02 && isNight(m.sun, azInverse(c, dx, dy));
+      if (dark && start === null) start = x;
+      if (!dark && start !== null) { night += `M${r1(start)} ${r1(y)}H${r1(x)}V${r1(y + step + 0.3)}H${r1(start)}Z`; start = null; }
+    }
+  }
+  g.append(svgEl("path", { class: "night", d: night }));
+  if (tp) {
+    const [tx, ty] = P(tp), [ex, ey] = P([-tp[0] / dThem * maxD, -tp[1] / dThem * maxD]);
+    g.append(svgEl("path", { class: "lp", d: `M${cx} ${cy}L${r1(ex)} ${r1(ey)}` }), svgEl("path", { class: "path", d: `M${cx} ${cy}L${r1(tx)} ${r1(ty)}` }));
+    g.append(dot("them", tx, ty, 4.5));
+  }
+  svg.append(g, svgEl("circle", { class: "edge", cx, cy, r: R }));
+  [["N", 0], ["E", 90], ["S", 180], ["W", 270]].forEach(([t, deg]) => {
+    const a = deg * RAD, x = cx + Math.sin(a) * (R + 9), y = cy - Math.cos(a) * (R + 9) + 4;
+    svg.append(svgEl("text", { class: "n", x: r1(x), y: r1(y), "text-anchor": "middle" }, t));
+  });
+  svg.append(dot("me", cx, cy, 4.5));
+  if (calls[0]) svg.append(label(calls[0], cx, cy, S, false));
+  if (tp && calls[1]) { const [tx, ty] = P(tp); svg.append(label(calls[1], tx, ty, S, true)); }
+  return svg;
+}
+
+// The tile's thumbnail; kept while the map is unchanged so a tap on it is not lost to a rebuild.
+function mapThumb(c) {
+  const m = c.map, key = JSON.stringify([m.me, m.them, m.sun, m.distance, m.shortPath, !!world]);
+  if (thumb.key !== key) {
+    const b = el("button", "mapthumb");
+    b.type = "button";
+    b.setAttribute("aria-label", "Open the map of this contact");
+    b.onclick = () => { mapOpen = true; cache.mapSheet = null; render(); };
+    const svg = flatMap(m, 112, 60, false, null);
+    svg.setAttribute("aria-hidden", "true");
+    b.append(svg, el("div", "s", m.distance ? m.distance + " · " + m.shortPath : m.them ? "Map" : "No grid yet"));
+    thumb = { key, node: b };
+  }
+  return thumb.node;
+}
+
+function closeMap() { mapOpen = false; render(); }
+$("mapShade").onclick = e => { if (e.target === $("mapShade")) closeMap(); };
+
+function renderMap(s) {
+  const c = s.contact, m = c && c.map;
+  if (!m) mapOpen = false;
+  $("mapShade").classList.toggle("hidden", !mapOpen);
+  if (!mapOpen || !changed("mapSheet", { m, call: c.call, me: s.myCall, view: mapView, world: !!world })) return;
+  const box = $("mapSheet"); box.replaceChildren();
+  const top = el("div", "row"); top.append(el("b", null, "Path to " + c.call), button("Close", "", closeMap));
+  box.append(top);
+  // Around me needs my grid; without it the world map is the only view.
+  const around = mapView === "around" && !!m.me;
+  if (m.me) {
+    const seg = el("div", "seg");
+    [["around", "Around me"], ["world", "World"]].forEach(([v, text]) => seg.append(button(text, mapView === v ? "on" : "", () => {
+      mapView = v;
+      try { localStorage.setItem(MAP_VIEW, v); } catch { }
+      render();
+    })));
+    box.append(seg);
+  }
+  const calls = [s.myCall, c.call];
+  const svg = around ? aroundMap(m, 300, calls) : flatMap(m, 360, 180, true, calls);
+  svg.classList.add("big");
+  svg.setAttribute("aria-label", (around ? "Map centred on you" : "World map") + (m.them ? " with the path to " + c.call : ""));
+  box.append(svg);
+  const foot = el("div", "foot");
+  foot.append(el("div", null, (m.myGrid || "Your grid") + " → " + (m.theirGrid || "grid not known") + (m.distance ? " · " + m.distance : "")));
+  if (m.shortPath) foot.append(el("div", null, "Short path " + m.shortPath + (around ? " (solid)" : "") + " · long path " + m.longPath + (around ? " (dashed)" : "")));
+  if (m.theirTime) foot.append(el("div", null, "Their time " + m.theirTime));
+  if (!m.them) foot.append(el("div", "s", "No grid from " + c.call + " yet. Their end appears when one comes in the exchange or from QRZ."));
+  if (!m.me) foot.append(el("div", "s", "Set your grid in Settings to see the path from you."));
+  foot.append(el("div", "s", "Shading shows where it is night now."));
+  box.append(foot);
 }
 
 // Band, mode and Tx offset, as the band menu and offset box on the desk.
