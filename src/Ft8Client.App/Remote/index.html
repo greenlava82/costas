@@ -191,7 +191,8 @@ button.x{flex:none;min-width:36px;padding:6px 8px;background:transparent;border:
 .lr.lh{font-size:10.5px;color:var(--mut);border-top:0;padding:4px 0 2px}
 .lr .lc{min-width:0;cursor:pointer}.lr .lc b{display:block;font-size:16px}.lr .lc .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lr .db{font-family:Consolas,monospace}
-.lr .lc .age{color:var(--tx)}.lr .lc .age:empty{display:none}.lr .lc .age:not(:empty) + .sep::before{content:" · "}
+.lr .lc .cn{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.lr .lc .cn .tag{margin:0}
+.lr .age{font-size:12px;color:var(--mut);white-space:nowrap}
 .lr button{padding:7px 0;font-size:13px}
 .pile{display:inline-block;min-width:20px;text-align:center;font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:5px;background:var(--warn-bg);color:var(--warn-tx);border:1px solid var(--warn-line)}
 button.sort{background:none;padding:0;font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--accent)}
@@ -1299,26 +1300,25 @@ function dashLine(s) {
   if (lineSort === "db") rows.sort((a, b) => (parseInt(b.db, 10) || -99) - (parseInt(a.db, 10) || -99));
   if (lineSort === "call") rows.sort((a, b) => a.call < b.call ? -1 : a.call > b.call ? 1 : 0);
   const head = el("div", "lr lh");
-  ["Call", "dB", "Why", "Pile", ""].forEach(t => head.append(el("span", null, t)));
+  ["Call", "dB", "Heard", "Pile", ""].forEach(t => head.append(el("span", null, t)));
   box.append(head);
   rows.forEach(r => {
     const row = el("div", "lr");
     const cl = el("div", "lc");
-    // When it was last heard leads the line, so the narrow column cannot cut it off.
-    const sub = el("span", "s"), age = el("span", "age", r.lastHeard ? shortAgo(r.lastHeard) : "");
-    age.title = "Last heard";
-    const rest = [r.where, r.chance ? r.chance + " chance" : ""].filter(Boolean).join(" · ");
-    sub.append(age, rest ? el("span", "sep", rest) : "");
-    box._ages.push({ call: r.call, span: age });
-    cl.append(el("b", null, r.call), sub);
+    // Why (the need tag) and the Fox tag sit beside the call, as in the other lists; the column holds the age.
+    const name = el("div", "cn");
+    name.append(el("b", null, r.call));
+    if (r.fox) { const f = foxTag(r); f.textContent = "Fox"; name.append(f); }
+    if (shortNeed(r.need)) name.append(el("span", "tag", shortNeed(r.need)));
+    cl.append(name, el("span", "s", [r.where, r.chance ? r.chance + " chance" : ""].filter(Boolean).join(" · ")));
     cl.onclick = () => openDetails(r.call);
-    const why = el("span");
-    if (r.fox) { const f = foxTag(r); f.textContent = "Fox"; why.append(f, " "); }
-    if (shortNeed(r.need)) why.append(el("span", "tag", shortNeed(r.need)));
+    const age = el("span", "age", r.lastHeard ? shortAgo(r.lastHeard) : "");
+    age.title = "Last heard";
+    box._ages.push({ call: r.call, span: age });
     const pile = el("span");
     const n = parseInt(r.calling, 10);
     if (n > 0) { const p = el("span", "pile", String(n)); p.title = r.calling; pile.append(p); } else pile.append(el("span", "s", "–"));
-    row.append(cl, el("span", "db", r.db), why, pile,
+    row.append(cl, el("span", "db", r.db), age, pile,
       r.button ? button(r.button, "next", () => cmd("call", { call: r.call }), !state.radioOk) : el("span"));
     box.append(row);
   });
