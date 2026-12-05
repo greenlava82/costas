@@ -191,6 +191,7 @@ button.x{flex:none;min-width:36px;padding:6px 8px;background:transparent;border:
 .lr.lh{font-size:10.5px;color:var(--mut);border-top:0;padding:4px 0 2px}
 .lr .lc{min-width:0;cursor:pointer}.lr .lc b{display:block;font-size:16px}.lr .lc .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lr .db{font-family:Consolas,monospace}
+.lr .lc .age{color:var(--tx)}.lr .lc .age:empty{display:none}.lr .lc .age:not(:empty) + .sep::before{content:" · "}
 .lr button{padding:7px 0;font-size:13px}
 .pile{display:inline-block;min-width:20px;text-align:center;font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:5px;background:var(--warn-bg);color:var(--warn-tx);border:1px solid var(--warn-line)}
 button.sort{background:none;padding:0;font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--accent)}
@@ -1270,9 +1271,22 @@ function dashBand(s) {
 const SORTS = [["best", "Best first"], ["db", "Strongest"], ["call", "Call"]];
 let lineSort = "best";
 try { lineSort = localStorage.getItem("costas-remote-sort") || "best"; } catch { }
+// "45 seconds ago" as "45 s ago" for the narrow table; other wording is kept.
+function shortAgo(t) { return (t || "").replace(/ seconds?\b/, " s").replace(/ minutes?\b/, " min").replace(/ hours?\b/, " h"); }
+
 function dashLine(s) {
-  if (!changed("dLine", { l: s.line, ok: s.radioOk, lineSort })) return;
-  const box = $("tLine"); box.replaceChildren();
+  const box = $("tLine");
+  // The last-heard ages tick in place; the rows are rebuilt only when something else changes, so a tap is not lost.
+  const shape = s.line.map(r => Object.assign({}, r, { lastHeard: undefined }));
+  if (!changed("dLine", { l: shape, ok: s.radioOk, lineSort })) {
+    (box._ages || []).forEach(x => {
+      const r = s.line.find(l => l.call === x.call);
+      x.span.textContent = r && r.lastHeard ? shortAgo(r.lastHeard) : "";
+    });
+    return;
+  }
+  box.replaceChildren();
+  box._ages = [];
   const i = Math.max(0, SORTS.findIndex(x => x[0] === lineSort));
   const sortBtn = button(SORTS[i][1] + " ▾", "sort", () => {
     lineSort = SORTS[(i + 1) % SORTS.length][0];
@@ -1290,7 +1304,13 @@ function dashLine(s) {
   rows.forEach(r => {
     const row = el("div", "lr");
     const cl = el("div", "lc");
-    cl.append(el("b", null, r.call), el("span", "s", [r.where, r.chance ? r.chance + " chance" : ""].filter(Boolean).join(" · ")));
+    // When it was last heard leads the line, so the narrow column cannot cut it off.
+    const sub = el("span", "s"), age = el("span", "age", r.lastHeard ? shortAgo(r.lastHeard) : "");
+    age.title = "Last heard";
+    const rest = [r.where, r.chance ? r.chance + " chance" : ""].filter(Boolean).join(" · ");
+    sub.append(age, rest ? el("span", "sep", rest) : "");
+    box._ages.push({ call: r.call, span: age });
+    cl.append(el("b", null, r.call), sub);
     cl.onclick = () => openDetails(r.call);
     const why = el("span");
     if (r.fox) { const f = foxTag(r); f.textContent = "Fox"; why.append(f, " "); }
