@@ -1,9 +1,11 @@
-Costas for Linux (preview)
-==========================
+Costas for Linux
+================
 
-This is a preview. Costas receives and transmits FT8, FT4, PSK31, PSK63 and RTTY on Linux, but it has not yet been
-used with a real radio on Linux: on your first contacts, run the transmit test in Setup and watch the radio's ALC and
-power.
+Costas receives and transmits FT8, FT4, PSK31, PSK63 and RTTY on Linux, as on Windows. On your first contacts, run
+the transmit test in Setup and watch the radio's ALC and power.
+
+This tarball does not update itself: when the update bar says a new version is out, Update opens the release page;
+download the new tarball and unpack it. The AppImage from the same release page updates itself in place.
 
 The jt9 decoder from WSJT-X 3.0.1 comes with Costas (third_party/wsjtx). It needs glibc 2.38 or newer (Debian 13,
 Ubuntu 24.04 or later); on an older Linux, also install wsjtx and Costas uses its jt9. Install the rest of what Costas
