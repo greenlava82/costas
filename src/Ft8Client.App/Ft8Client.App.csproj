@@ -34,6 +34,8 @@
     <!-- Browser tab icon: the app icon itself, the master artwork and the .ico drawn from it. -->
     <EmbeddedResource Include="Assets\costas.svg" LogicalName="Ft8Client.App.Remote.favicon.svg" />
     <EmbeddedResource Include="Assets\costas.ico" LogicalName="Ft8Client.App.Remote.favicon.ico" />
+    <!-- The contact map's land outline: the same file the desk's maps draw from. -->
+    <EmbeddedResource Include="..\Ft8Client.Data\Resources\world-outline.txt" LogicalName="Ft8Client.App.Remote.world-outline.txt" />
   </ItemGroup>
   <ItemGroup>
     <!-- Kestrel serves the remote page; HttpListener would need an admin URL reservation to listen beyond localhost. -->

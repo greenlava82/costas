@@ -182,6 +182,8 @@ public sealed class RemoteServer : IAsyncDisposable
         ("icon-512.png", "image/png"),
         ("favicon.svg", "image/svg+xml"),
         ("favicon.ico", "image/x-icon"),
+        // The contact map's land and borders, fetched once when a contact first has a grid.
+        ("world-outline.txt", "text/plain; charset=utf-8"),
     ];
 
     private static IResult ServeFile(string path, string type)
