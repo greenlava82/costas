@@ -324,7 +324,22 @@ While the phone has control:
   tap. A contact the other station is already answering is finished first, then nothing more is sent until you tap
   **Call** or **Call CQ**.
 
-Keep the page open on the screen while you operate.
+Keep the page open on the screen while you operate. So that the phone does not lock in the middle of a contact,
+**Keep screen on** at the bottom of the page keeps the screen awake:
+
+- **While operating** (the default): while you call CQ, are in a contact, transmit or run the WSPR beacon. Between
+  contacts the phone locks as usual.
+- **Always**: as long as the page is open on the screen.
+- **Never**: the phone locks as usual.
+
+The phone remembers the choice. Switching to another app or tab still lets the phone lock, and the 15-second stop
+still applies.
+
+Over an https address (Costas [behind a reverse proxy](#behind-a-reverse-proxy)) the page asks the browser to keep the
+screen on. Over plain `http://`, which is how the page opens on home Wi-Fi and through Tailscale, browsers do not
+offer that, so the page plays a tiny silent video instead, which keeps most phones awake. If your phone still locks,
+set its auto-lock to **Never** while you operate (iPhone: **Settings › Display & Brightness › Auto-Lock**). The line
+under the switch says which applies, and asks for a tap if the browser wants one first.
 
 ![Transmit stopped after the link was lost](images/phone-link-lost.png){ width="320" }
 
