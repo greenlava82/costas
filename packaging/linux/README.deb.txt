@@ -1,8 +1,8 @@
-Costas for Linux (preview)
-==========================
+Costas for Linux
+================
 
-This is a preview. Costas receives and transmits FT8, FT4, PSK31, PSK63 and RTTY on Linux, but it has had little time
-with real radios on Linux: on your first contacts, run the transmit test in Setup and watch the radio's ALC and power.
+Costas receives and transmits FT8, FT4, PSK31, PSK63 and RTTY on Linux, as on Windows. On your first contacts, run
+the transmit test in Setup and watch the radio's ALC and power.
 
 Installed from the .deb, Costas lives in /opt/costas. Start it from your desktop's menu (Costas, under Ham Radio or
 Internet) or by typing costas in a terminal. Costas brings its own jt9 decoder; apt installed rigctld (libhamlib-utils),

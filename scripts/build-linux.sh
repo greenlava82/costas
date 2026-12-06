@@ -2,7 +2,7 @@
 # Costas - a station-centric FT8/FT4 client.
 # Copyright (C) 2026 Costas contributors. GPLv3; see LICENSE.
 #
-# Builds the Linux preview: publishes the app self-contained for linux-x64 and packs it as a tarball and as a Debian
+# Builds the Linux version: publishes the app self-contained for linux-x64 and packs it as a tarball and as a Debian
 # package. jt9 comes with it, taken from the official WSJT-X AppImage (see stage_jt9 below), so decoding works without
 # WSJT-X installed. rigctld and PortAudio come from the distribution (libhamlib-utils, libportaudio2); the app finds
 # them on the PATH, and the .deb names them as dependencies so apt installs them too. It also still names wsjtx: the

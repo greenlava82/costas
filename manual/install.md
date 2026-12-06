@@ -75,9 +75,11 @@ upgraded too, and its data is moved to the Costas data folder on first start.
 
 Uninstalling removes the program but keeps your data folder, so a reinstall picks up where you left off.
 
-## Linux (preview) {#linux-preview}
+## Linux {#linux}
 
-Each release also has three Linux builds of the same program:
+<a id="linux-preview"></a>
+Costas runs on Linux as well as Windows: the same program, with every mode, transmit, radio control and updates.
+It has been used on the air with real radios on Linux. Each release has three Linux builds:
 
 | Build | For | Updates |
 | --- | --- | --- |
@@ -89,9 +91,8 @@ All three include the `jt9` decoder from WSJT-X 3.0.1, as the Windows installer 
 installed. It needs a Linux from 2023 or later (glibc 2.38: Debian 13, Ubuntu 24.04, Mint 22, Fedora 39 or newer); on
 an older one Costas uses the `jt9` from your distribution's `wsjtx` package instead.
 
-They do everything the Windows version does, transmit included, but Linux is still a **preview**: it has had little time
-with real radios. On your first contacts, run the transmit test in Setup and watch the radio's ALC and power, as you
-would on Windows.
+Pick the AppImage unless you prefer your distribution's package manager: it is the only Linux build that updates
+itself. As on Windows, run the transmit test in Setup on your first contacts and watch the radio's ALC and power.
 
 ### AppImage (updates itself)
 
@@ -148,10 +149,11 @@ other programs make: with a FlexRadio and RimuSDR, use RimuDAX's **rimu.dax.rx1*
 Costas checks for updates on Linux as on Windows, and the update bar tells you when a new version is out.
 
 - **AppImage**: press **Update**. Costas downloads only what changed, closes, replaces its AppImage file and starts
-  again, as on Windows.
-- **.deb**: download the new `.deb` and open it, or `sudo apt install ./costas_*_amd64.deb`. It replaces the old
-  version.
-- **Tarball**: download the new tarball and unpack it. It unpacks into a new folder named for its version: run
+  again, as on Windows. Development builds work the same way: set **Update channel** to **Development builds** in
+  **Settings › Updates** ([Development builds](#development-builds)) and the AppImage follows them, updating in place.
+- **.deb**: **Update** opens the release page. Download the new `.deb` and open it, or
+  `sudo apt install ./costas_*_amd64.deb`. It replaces the old version.
+- **Tarball**: **Update** opens the release page. Download the new tarball and unpack it. It unpacks into a new folder named for its version: run
   `./Costas` from there and delete the old folder. If you added Costas to your desktop's menu, point `Exec=` in its
   `costas.desktop` at the new folder.
 

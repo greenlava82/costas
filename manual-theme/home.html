@@ -6,14 +6,14 @@
     <div class="hero__copy">
       <p class="tag">FT8 &nbsp;FT4 &nbsp;PSK31 &nbsp;PSK63 &nbsp;RTTY</p>
       <h1>Stations, not messages.</h1>
-      <p class="hero__lede">Costas is a free digital-modes program for Windows. It decodes FT8 and FT4 with the same
+      <p class="hero__lede">Costas is a free digital-modes program for Windows and Linux. It decodes FT8 and FT4 with the same
         decoder as WSJT-X, then shows you one line per station: who you still need, who is free to call, and who can
         hear you.</p>
       <div class="hero__actions">
         <a class="btn btn--ember" href="{{ windows }}">Download for Windows</a>
         <a class="btn btn--quiet" href="{{ 'introduction/' | url }}">Read the manual</a>
       </div>
-      <p class="hero__fine"><span data-version>Latest release</span> · Windows 10 or 11, 64-bit · Free, open source (GPLv3)</p>
+      <p class="hero__fine"><span data-version>Latest release</span> · Windows 10 or 11 and Linux, 64-bit · Free, open source (GPLv3)</p>
     </div>
     <figure class="hero__shot">
       <img src="{{ 'images/contact-in-progress.png' | url }}" width="1440" height="900"
@@ -145,15 +145,15 @@
         <span class="dl__go">Download installer</span>
       </a>
       <a class="dl dl--plain" data-linux-appimage data-fallback="{{ releases }}" href="{{ releases ~ '/download/CostasApp.AppImage' }}">
-        <span class="dl__os">Linux preview</span>
+        <span class="dl__os">Linux</span>
         <span class="dl__detail">AppImage, x64 · updates itself · <span data-version-short>latest</span></span>
         <span class="dl__go">Download AppImage</span>
       </a>
       <p class="download__after">Linux also comes as a <a data-linux-deb href="{{ releases }}">.deb</a> for Debian, Ubuntu
         and Mint, or a <a data-linux href="{{ releases }}">.tar.gz</a>; those you update by hand. See
-        <a href="{{ 'install/#linux-preview' | url }}">Install</a> for what to set up first.</p>
+        <a href="{{ 'install/#linux' | url }}">Install</a> for what to set up first.</p>
       <p class="download__after">Costas is young. FT8 and FT4 are in daily use at the author's station on one radio
-        (a Yaesu FT-710); other radios, PSK, RTTY and the Linux build have had far less time on the air, so watch
+        (a Yaesu FT-710); other radios, PSK and RTTY have had far less time on the air, so watch
         your first contacts.</p>
       <p class="download__after">Then follow the <a href="{{ 'setup/' | url }}">six-step setup</a>: station, radio,
         audio, a transmit test, clock and QRZ. Use low power or a dummy load for your first transmissions.</p>

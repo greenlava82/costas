@@ -71,13 +71,22 @@ The [manual](https://costasdigi.com/introduction/) covers every screen and setti
 
 Needs 64-bit Windows 10 (1809) or later. The `jt9` decoder and Hamlib are bundled, so you do not need WSJT-X.
 
-### Linux (preview)
+### Linux
 
-Each release also has a self-updating **AppImage** (`CostasApp.AppImage`), a **.deb** for Debian, Ubuntu and Mint
-(`sudo apt install ./costas_*_amd64.deb`) and a **tarball**. All include `jt9`; the AppImage and tarball need Hamlib's
-`rigctld` and PortAudio from your distribution. Linux transmits in every mode but has had little time on real radios,
-so watch your ALC and power on your first contacts. Details:
-[Install on Linux](https://costasdigi.com/install/#linux-preview).
+Costas runs on 64-bit Linux with every mode, transmit and radio control, as on Windows. Each release has three
+builds:
+
+- **AppImage** (`CostasApp.AppImage`): any distribution. It updates itself in place like the Windows version, and
+  can follow releases or development builds.
+- **.deb** for Debian, Ubuntu and Mint: `sudo apt install ./costas_*_amd64.deb`. It installs to `/opt/costas` with a
+  menu entry and pulls in Hamlib, PortAudio and `wsjtx`. Update it by installing the next `.deb`.
+- **Tarball** (`Costas-<version>-linux-x64.tar.gz`): unpack and run `./Costas`. Update it by hand.
+
+All three bring the `jt9` decoder from WSJT-X 3.0.1, which needs glibc 2.38 (Debian 13, Ubuntu 24.04 or newer); on
+an older system Costas uses the distribution's `jt9` from `wsjtx`. The AppImage and tarball need Hamlib's `rigctld`
+and PortAudio from your distribution. Audio devices from PulseAudio and PipeWire, such as an SDR program's DAX
+channels, are listed by name, and a FlexRadio on your network is found and set up in one click. Details:
+[Install on Linux](https://costasdigi.com/install/#linux).
 
 ### Updates
 
@@ -86,8 +95,8 @@ settings. Testers can follow [development builds](https://costasdigi.com/install
 
 ## Status
 
-Costas is young software. FT8 and FT4 are in daily use on the author's Yaesu FT-710; other radios, PSK and RTTY,
-and Linux have had less time on the air. Use low power at first and
+Costas is young software. FT8 and FT4 are in daily use on the author's Yaesu FT-710; other radios, PSK and RTTY
+have had less time on the air. Use low power at first and
 [report what you find](https://github.com/somedudenamedtony/costas/issues), or use **☰ › Report a problem…** in the
 app.
 

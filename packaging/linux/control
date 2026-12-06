@@ -13,5 +13,3 @@ Description: station-centric digital modes client for amateur radio
  the jt9 decoder from WSJT-X and controls the radio through Hamlib's rigctld,
  then shows one line per station: who you still need, who is free to call and
  who can hear you.
- .
- This is a preview of the Linux version.

@@ -75,7 +75,8 @@ asks the radio which slice you transmit on, chooses Hamlib's **SmartSDR Slice** 
 sets **Transmit (PTT)** to **CAT command**, picks the DAX audio devices (SmartSDR DAX's *DAX Audio RX* and *DAX Audio TX*
 on Windows, RimuDAX's *rimu.dax.rx1* and *rimu.dax.tx* on Linux) and runs **Test connection**. Nothing is transmitted.
 Start SmartSDR (or RimuSDR) and its DAX first so the slice and audio devices exist. If no radio shows up (a firewall
-can block the radio's announcements, or the radio is on another network), set it up by hand as below.
+can block the radio's announcements, which arrive on UDP port 4992, or the radio is on another network), set it up
+by hand as below. On Linux with a firewall such as ufw, `sudo ufw allow 4992/udp` lets them through.
 
 By hand: if you made COM ports in **SmartSDR CAT**, choose
 **Kenwood › TS-2000** and the SmartSDR CAT port as **Port**. SmartSDR CAT's COM ports answer as a TS-2000, and their
