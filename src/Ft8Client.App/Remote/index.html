@@ -218,6 +218,8 @@ button.x{flex:none;min-width:36px;padding:6px 8px;background:transparent;border:
 .lr.lh{font-size:10.5px;color:var(--mut);border-top:0;padding:4px 0 2px}
 .lr .lc{min-width:0;cursor:pointer}.lr .lc b{display:block;font-size:16px}.lr .lc .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lr .db{font-family:Consolas,monospace}
+.lr .lc .cn{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.lr .lc .cn .tag{margin:0}
+.lr .age{font-size:12px;color:var(--mut);white-space:nowrap}
 .lr button{padding:7px 0;font-size:13px}
 .pile{display:inline-block;min-width:20px;text-align:center;font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:5px;background:var(--warn-bg);color:var(--warn-tx);border:1px solid var(--warn-line)}
 button.sort{background:none;padding:0;font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--accent)}
@@ -1596,9 +1598,22 @@ function dashBand(s) {
 const SORTS = [["best", "Best first"], ["db", "Strongest"], ["call", "Call"]];
 let lineSort = "best";
 try { lineSort = localStorage.getItem("costas-remote-sort") || "best"; } catch { }
+// "45 seconds ago" as "45 s ago" for the narrow table; other wording is kept.
+function shortAgo(t) { return (t || "").replace(/ seconds?\b/, " s").replace(/ minutes?\b/, " min").replace(/ hours?\b/, " h"); }
+
 function dashLine(s) {
-  if (!changed("dLine", { l: s.line, ok: s.radioOk, lineSort })) return;
-  const box = $("tLine"); box.replaceChildren();
+  const box = $("tLine");
+  // The last-heard ages tick in place; the rows are rebuilt only when something else changes, so a tap is not lost.
+  const shape = s.line.map(r => Object.assign({}, r, { lastHeard: undefined }));
+  if (!changed("dLine", { l: shape, ok: s.radioOk, lineSort })) {
+    (box._ages || []).forEach(x => {
+      const r = s.line.find(l => l.call === x.call);
+      x.span.textContent = r && r.lastHeard ? shortAgo(r.lastHeard) : "";
+    });
+    return;
+  }
+  box.replaceChildren();
+  box._ages = [];
   const i = Math.max(0, SORTS.findIndex(x => x[0] === lineSort));
   const sortBtn = button(SORTS[i][1] + " ▾", "sort", () => {
     lineSort = SORTS[(i + 1) % SORTS.length][0];
@@ -1611,20 +1626,25 @@ function dashLine(s) {
   if (lineSort === "db") rows.sort((a, b) => (parseInt(b.db, 10) || -99) - (parseInt(a.db, 10) || -99));
   if (lineSort === "call") rows.sort((a, b) => a.call < b.call ? -1 : a.call > b.call ? 1 : 0);
   const head = el("div", "lr lh");
-  ["Call", "dB", "Why", "Pile", ""].forEach(t => head.append(el("span", null, t)));
+  ["Call", "dB", "Heard", "Pile", ""].forEach(t => head.append(el("span", null, t)));
   box.append(head);
   rows.forEach(r => {
     const row = el("div", "lr");
     const cl = el("div", "lc");
-    cl.append(el("b", null, r.call), el("span", "s", [r.where, r.chance ? r.chance + " chance" : ""].filter(Boolean).join(" · ")));
+    // Why (the need tag) and the Fox tag sit beside the call, as in the other lists; the column holds the age.
+    const name = el("div", "cn");
+    name.append(el("b", null, r.call));
+    if (r.fox) { const f = foxTag(r); f.textContent = "Fox"; name.append(f); }
+    if (shortNeed(r.need)) name.append(el("span", "tag", shortNeed(r.need)));
+    cl.append(name, el("span", "s", [r.where, r.chance ? r.chance + " chance" : ""].filter(Boolean).join(" · ")));
     cl.onclick = () => openDetails(r.call);
-    const why = el("span");
-    if (r.fox) { const f = foxTag(r); f.textContent = "Fox"; why.append(f, " "); }
-    if (shortNeed(r.need)) why.append(el("span", "tag", shortNeed(r.need)));
+    const age = el("span", "age", r.lastHeard ? shortAgo(r.lastHeard) : "");
+    age.title = "Last heard";
+    box._ages.push({ call: r.call, span: age });
     const pile = el("span");
     const n = parseInt(r.calling, 10);
     if (n > 0) { const p = el("span", "pile", String(n)); p.title = r.calling; pile.append(p); } else pile.append(el("span", "s", "–"));
-    row.append(cl, el("span", "db", r.db), why, pile,
+    row.append(cl, el("span", "db", r.db), age, pile,
       r.button ? button(r.button, "next", () => cmd("call", { call: r.call }), !state.radioOk) : el("span"));
     box.append(row);
   });
