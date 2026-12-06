@@ -405,7 +405,8 @@ public sealed class RemoteControl
 
     /// <summary>The Radio tab: Tune, the meters and the radio's settings.</summary>
     public RemoteRadio RadioFor(SessionSnapshot s) =>
-        RemoteRadioBuilder.Build(s, _clock.UtcNow, _controls?.Controls ?? [], _controls?.CanChange ?? !s.Transmitting, _power?.Power?.MaxWatts);
+        RemoteRadioBuilder.Build(s, _clock.UtcNow, _controls?.Controls ?? [], _controls?.CanChange ?? !s.Transmitting, _power?.Power?.MaxWatts,
+            _power?.Power?.Watts);
 
     /// <summary>The radio's power as the phone shows it, or null when the radio does not report it.</summary>
     public RemotePower? PowerFor() => _power?.Power is { } p ? new RemotePower(p.Watts, p.MaxWatts, _power.CanChange) : null;
