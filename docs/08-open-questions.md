@@ -303,3 +303,30 @@ N3FJP: n3fjp.com/help/api.html (API 2.2): TCP, default port 1100, enabled under 
 Interface › TCP API Enabled; `<CMD><ADDADIFRECORD><VALUE>…<EOR></VALUE></CMD>` adds a record straight to the log;
 CR LF ends a transmission and a lone CR LF closes the connection; no reply is documented for this command. Not yet
 tried against real HRD Logbook, N1MM or N3FJP installs.
+
+### Yaesu FTX-1 and Hamlib 4.7 (issue #252, read 2026-12-07)
+
+Sources: Yaesu "FTX-1 Series CAT Operation Reference Manual" 2508-C (yaesu.com), Yaesu "FT-710 CAT Operation Manual"
+2306-C, Hamlib 4.6.5, 4.7.0, 4.7.1 and 4.7.2 source (`rigs/yaesu/ftx1/`, `rigs/yaesu/newcat.c`, `NEWS`).
+
+- The FTX-1 is Hamlib model 1051 (Beta), first in Hamlib 4.7.0. Its `ID;` answer is `ID0840;` for every head
+  (Yaesu manual: "P1 0840 (Fixed)"). Data mode DATA-U is `MD0C`; CAT PTT is `TX1`/`TX0` (`TX2` is "radio TX on");
+  meters `RM4` ALC, `RM5` PO, `RM6` SWR, answered as `RMn` + 3 digits + `000`. Power is `PC1xxx` on the field head
+  (Yaesu: 5 to 10 W; Hamlib also sends tenths such as `PC10.5`) and `PC2xxx` with the Optima/SPA-1 (5 to 100 W).
+- Hamlib 4.7.2's `ftx1_set_power`/`ftx1_get_power` scale RFPOWER to the detected head (6 W battery, 10 W 12 V, 100 W
+  SPA-1), but power2mW is newcat's 100 W default and the PO meter table (`FTX1_RFPOWER_METER_CAL`) is one 100 W table
+  marked approximate. So on the field head watts read 10 times high and watts set 10 times low. Costas therefore
+  treats watts as unknown on an FTX-1 without the amplifier, unless the operator gives the top power
+  (`RigctldRig.WattsTableFitsAsync`). The amplifier is detected with `p OPT_HF_MAX_PWR`: RPRT 0 with it, -11 without.
+- On open, Hamlib's FTX-1 driver sets `PC1008` and puts the old power back, to tell a battery head from a 12 V one.
+  It does not key the radio.
+- `G TUNE` sends `AC110;` and only with the amplifier (RPRT -11 otherwise). Yaesu's manual gives tuning start as
+  P3 = 3 (`AC003;` for the internal tuner), so Tune may not start the Optima's tuner. Not checked on a radio.
+- Hamlib 4.7.1 and later (commit 40a8c829, "Fix FT-710 newcat_get_rx_bandwidth()") read the roofing filter (`RF0;`)
+  on the FT-710 whenever its width (`SH00nn;`) is 00, "Default" in Yaesu's table. The FT-710 has no `RF` command
+  (not in its CAT manual), answers `?;`, and newcat retries a `?;` four times with 600 ms waits: every mode read or set
+  took 2.5 s instead of 0.04 s against an emulator. 4.6.5 never sends `RF0;` to the FT-710. So the Windows build keeps
+  Hamlib 4.6.5 for every radio and ships 4.7.2 in `third_party/hamlib47` for the FTX-1 alone
+  (`HamlibModels.NeedsNewerHamlib`).
+- Not yet tried on a real FTX-1: the field head's real PO and SWR meter scales, the Optima tuner, and whether
+  DATA-U takes its audio from USB with the radio's default menu settings.
