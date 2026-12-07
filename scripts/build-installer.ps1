@@ -23,7 +23,8 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
 # Third-party binaries.
 $tp = Join-Path $root 'third_party'
-if (-not (Test-Path (Join-Path $tp 'wsjtx/bin/jt9.exe')) -or -not (Test-Path (Join-Path $tp 'hamlib/bin/rigctld.exe'))) {
+if (-not (Test-Path (Join-Path $tp 'wsjtx/bin/jt9.exe')) -or -not (Test-Path (Join-Path $tp 'hamlib/bin/rigctld.exe')) -or
+    -not (Test-Path (Join-Path $tp 'hamlib47/bin/rigctld.exe'))) {
     & (Join-Path $tp 'fetch.ps1')
 }
 
@@ -53,7 +54,9 @@ $jt9Files = 'jt9.exe', 'wsjtx_app_version.exe', 'wsprd.exe', 'libdouble-conversi
 New-Item -ItemType Directory -Force -Path (Join-Path $stp 'wsjtx/bin') | Out-Null
 foreach ($f in $jt9Files) { Copy-Item (Join-Path $tp "wsjtx/bin/$f") (Join-Path $stp "wsjtx/bin/$f") }
 Copy-Item -Recurse (Join-Path $tp 'hamlib/bin') (Join-Path $stp 'hamlib/bin')
-foreach ($name in 'wsjtx', 'hamlib') {
+# The newer Hamlib, used only for the radios the main one does not know (the Yaesu FTX-1); see third_party/fetch.ps1.
+Copy-Item -Recurse (Join-Path $tp 'hamlib47/bin') (Join-Path $stp 'hamlib47/bin')
+foreach ($name in 'wsjtx', 'hamlib', 'hamlib47') {
     $dest = Join-Path $stp "licences/$name"
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     Get-ChildItem (Join-Path $tp $name) -Recurse -File -Include 'COPYING*', 'LICENSE*', 'LICENCE*' |
@@ -63,7 +66,8 @@ foreach ($name in 'wsjtx', 'hamlib') {
 Costas bundles these programs, unmodified, as separate executables:
 
 jt9 (decoder) from WSJT-X - GNU GPL version 3. Source: https://sourceforge.net/projects/wsjt/files/
-rigctld (radio control) from Hamlib - GNU LGPL 2.1 / GPL 2. Source: https://github.com/Hamlib/Hamlib/releases
+rigctld (radio control) from Hamlib 4.6.5 (hamlib) and 4.7.2 (hamlib47, for the Yaesu FTX-1) - GNU LGPL 2.1 / GPL 2.
+  Source: https://github.com/Hamlib/Hamlib/releases
 cty.dat country data (inside the app) from https://www.country-files.com/
 
 Their licence files, where the distributions include them, are in the licences folder.
@@ -88,6 +92,11 @@ if ($sign) {
 # Smoke tests against the staged copies: Hamlib answers, and jt9 decodes a busy sample through the app's decoder host.
 $freq = & (Join-Path $stp 'hamlib/bin/rigctl.exe') -m 1 f
 if ($LASTEXITCODE -ne 0 -or -not ($freq -match '^\d+$')) { throw "Staged rigctl did not answer: $freq" }
+# The newer Hamlib answers too and lists the FTX-1 (model 1051) that it is shipped for.
+$freq = & (Join-Path $stp 'hamlib47/bin/rigctl.exe') -m 1 f
+if ($LASTEXITCODE -ne 0 -or -not ($freq -match '^\d+$')) { throw "Staged rigctl (hamlib47) did not answer: $freq" }
+$ftx1 = & (Join-Path $stp 'hamlib47/bin/rigctl.exe') -l | Where-Object { $_ -match '^\s*1051\s+Yaesu\s+FTX-1\s' }
+if (-not $ftx1) { throw 'Staged rigctl (hamlib47) does not list the Yaesu FTX-1 (model 1051)' }
 $jt9 = Join-Path $stp 'wsjtx/bin/jt9.exe'
 $decodes = dotnet run --project tools/Ft8Client.DecodeCli -c Release -- --jt9 $jt9 samples/ft8/181201_180245.wav
 if ($LASTEXITCODE -ne 0) { throw "DecodeCli failed with the staged jt9: $decodes" }

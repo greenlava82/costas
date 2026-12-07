@@ -115,9 +115,14 @@ public sealed partial class SetupViewModel
             if (maker is not null) Manufacturer = maker;
             Model = null; // never leave another model of that make picked in its place
             Check(true, Loc.F("Found {0}.", found.Label));
-            Check(false, found.HamlibModel is null
-                ? Loc.T("Costas does not know which Hamlib model that is. Choose the model above, then press Test connection.")
-                : Loc.T("This copy of Hamlib does not list that model. Choose the closest model above, then press Test connection."));
+            Check(false, found.HamlibModel switch
+            {
+                null => Loc.T("Costas does not know which Hamlib model that is. Choose the model above, then press Test connection."),
+                // No other Yaesu model drives the FTX-1 (its own CAT commands for power, meters and memories), so no
+                // "closest model" is offered.
+                RadioIds.FtxOneModel => Loc.T("The FTX-1 needs Hamlib 4.7 or newer, and this copy of Hamlib is older. Install a newer Hamlib and choose its folder under Settings › Advanced › Hamlib folder."),
+                _ => Loc.T("This copy of Hamlib does not list that model. Choose the closest model above, then press Test connection."),
+            });
             return;
         }
         Manufacturer = model.Manufacturer;

@@ -8,6 +8,7 @@
 
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Ft8Client.Rig.Find;
 
 namespace Ft8Client.Rig;
 
@@ -59,10 +60,32 @@ public static partial class HamlibModels
         return Parse(output);
     }
 
+    /// <summary>
+    /// The bundled folder of the newer Hamlib (third_party/hamlib47), shipped beside the main one for the radios only it
+    /// knows. Hamlib 4.7.1 and later slow every FT-710 mode read to 2.5 s when the radio's filter width is at Default
+    /// (they ask for a roofing filter the FT-710 does not have and retry the refusal), so every other radio stays on the
+    /// main Hamlib.
+    /// </summary>
+    public const string NewerFolder = "hamlib47";
+
+    /// <summary>True for a model that runs on the newer bundled Hamlib: the Yaesu FTX-1, first listed in Hamlib 4.7.</summary>
+    public static bool NeedsNewerHamlib(int model) => model == RadioIds.FtxOneModel;
+
     /// <summary>Finds rigctld or rigctl: configured folder (or its bin folder), bundled third_party/hamlib/bin, then PATH.</summary>
-    public static string? Find(string exe, string? configuredDir)
+    public static string? Find(string exe, string? configuredDir) => Find(exe, configuredDir, null, AppContext.BaseDirectory);
+
+    /// <summary>
+    /// Finds rigctld or rigctl for <paramref name="model"/>: a Hamlib folder the operator chose is used for every model;
+    /// otherwise a model only the newer Hamlib knows (<see cref="NeedsNewerHamlib"/>) uses the bundled
+    /// third_party/hamlib47/bin when it is there, and everything else is found as <see cref="Find(string, string?)"/>.
+    /// </summary>
+    public static string? Find(string exe, string? configuredDir, int? model) => Find(exe, configuredDir, model, AppContext.BaseDirectory);
+
+    internal static string? Find(string exe, string? configuredDir, int? model, string baseDirectory)
     {
         var name = OperatingSystem.IsWindows() ? exe + ".exe" : exe;
+        if (string.IsNullOrWhiteSpace(configuredDir) && model is { } m && NeedsNewerHamlib(m) && Bundled(name, NewerFolder, baseDirectory) is { } newer)
+            return newer;
         var candidates = new List<string>();
         if (!string.IsNullOrWhiteSpace(configuredDir))
         {
@@ -70,10 +93,32 @@ public static partial class HamlibModels
             candidates.Add(Path.Combine(configuredDir, name));
             candidates.Add(Path.Combine(configuredDir, "bin", name));
         }
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        for (var i = 0; i < 8 && dir is not null; i++, dir = dir.Parent) candidates.Add(Path.Combine(dir.FullName, "third_party", "hamlib", "bin", name));
+        candidates.AddRange(BundledCandidates(name, "hamlib", baseDirectory));
         foreach (var p in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
             candidates.Add(Path.Combine(p, name));
         return candidates.FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>
+    /// rigctl of the newer bundled Hamlib, when Costas has one and the operator has not chosen a Hamlib folder; its
+    /// radio list adds the models only it knows (see <see cref="WithNewerModels"/>).
+    /// </summary>
+    public static string? FindNewerRigctl(string? configuredDir) =>
+        string.IsNullOrWhiteSpace(configuredDir) ? Bundled(OperatingSystem.IsWindows() ? "rigctl.exe" : "rigctl", NewerFolder, AppContext.BaseDirectory) : null;
+
+    /// <summary>
+    /// The main Hamlib's radio list with the models from the newer Hamlib's list that only it should drive
+    /// (<see cref="NeedsNewerHamlib"/>) and the main list does not have.
+    /// </summary>
+    public static IReadOnlyList<HamlibModel> WithNewerModels(IReadOnlyList<HamlibModel> main, IEnumerable<HamlibModel> newer) =>
+        [.. main, .. newer.Where(n => NeedsNewerHamlib(n.Number) && main.All(m => m.Number != n.Number))];
+
+    private static string? Bundled(string name, string folder, string baseDirectory) => BundledCandidates(name, folder, baseDirectory).FirstOrDefault(File.Exists);
+
+    // third_party/<folder>/bin beside the app or in a folder above it (a development build runs from bin/Debug/...).
+    private static IEnumerable<string> BundledCandidates(string name, string folder, string baseDirectory)
+    {
+        var dir = new DirectoryInfo(baseDirectory);
+        for (var i = 0; i < 8 && dir is not null; i++, dir = dir.Parent) yield return Path.Combine(dir.FullName, "third_party", folder, "bin", name);
     }
 }

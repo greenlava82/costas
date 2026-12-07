@@ -14,6 +14,31 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Install jt9, ft8code, Hamlib, PortAudio, PulseAudio and Mosquitto
         run: sudo apt-get update && sudo apt-get install -y wsjtx libhamlib-utils libportaudio2 pulseaudio pulseaudio-utils libasound2-plugins squashfs-tools zstd mosquitto
+      - name: Cache Hamlib 4.7.2 (the FTX-1 tests)
+        id: hamlib47
+        uses: actions/cache@v4
+        with:
+          path: ~/hamlib-4.7.2
+          key: hamlib-4.7.2-ubuntu-24.04-v1
+      - name: Build Hamlib 4.7.2 for the FTX-1 tests
+        # Ubuntu ships Hamlib 4.5.5, which has no FTX-1. The Windows build bundles 4.7.2 for the FTX-1 alone
+        # (third_party/fetch.ps1), so the FTX-1 emulator tests run against the same release, built from its source
+        # tarball (SHA-1 ac5b5392... matches the one SourceForge publishes). Everything else keeps Ubuntu's rigctld.
+        if: steps.hamlib47.outputs.cache-hit != 'true'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSLfo hamlib-4.7.2.tar.gz https://github.com/Hamlib/Hamlib/releases/download/4.7.2/hamlib-4.7.2.tar.gz
+          echo "ae1fcf2dbc80ea0786ea8f047b09399c3f7737d1930442f61a031708ed33e88f  hamlib-4.7.2.tar.gz" | sha256sum -c -
+          tar xzf hamlib-4.7.2.tar.gz
+          cd hamlib-4.7.2
+          ./configure --prefix="$HOME/hamlib-4.7.2" --without-cxx-binding --disable-static --disable-winradio > /dev/null
+          make -j"$(nproc)" > /dev/null
+          make install > /dev/null
+      - name: Require the FTX-1 tests
+        run: |
+          "$HOME/hamlib-4.7.2/bin/rigctld" --version
+          echo "COSTAS_TEST_HAMLIB47_DIR=$HOME/hamlib-4.7.2/bin" >> "$GITHUB_ENV"
+          echo "COSTAS_REQUIRE_HAMLIB47=1" >> "$GITHUB_ENV"
       - name: Require the Mosquitto tests
         # The MQTT tests against a real Mosquitto broker (each starts its own on a free port) fail here rather than skip
         # if the broker is missing, so the release build always checks Costas against what Home Assistant users run.
