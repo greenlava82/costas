@@ -4,9 +4,9 @@ name: Manual
 on:
   push:
     branches: [main]
-    paths: ['manual/**', 'mkdocs.yml', '.github/workflows/manual.yml']
+    paths: ['manual/**', 'manual-theme/**', 'mkdocs.yml', '.github/workflows/manual.yml']
   pull_request:
-    paths: ['manual/**', 'mkdocs.yml', '.github/workflows/manual.yml']
+    paths: ['manual/**', 'manual-theme/**', 'mkdocs.yml', '.github/workflows/manual.yml']
   workflow_dispatch:
 permissions:
   contents: read

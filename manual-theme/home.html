@@ -13,7 +13,7 @@
         <a class="btn btn--ember" href="{{ windows }}">Download for Windows</a>
         <a class="btn btn--quiet" href="{{ 'introduction/' | url }}">Read the manual</a>
       </div>
-      <p class="hero__fine"><span data-version>Latest release</span> · Windows 10 or 11 and Linux, 64-bit · Free, open source (GPLv3)</p>
+      <p class="hero__fine"><span data-version>Latest release</span> · Windows 10 or 11 and Linux, 64-bit · Free, <a href="{{ config.repo_url }}">open source</a> (GPLv3)</p>
     </div>
     <figure class="hero__shot">
       <img src="{{ 'images/contact-in-progress.png' | url }}" width="1440" height="900"
@@ -135,6 +135,8 @@
       <h2>Download</h2>
       <p>Everything is in the installer, including the <code>jt9</code> decoder and Hamlib. You do not need WSJT-X.
         Costas installs for your user only and updates itself.</p>
+      <p class="download__src">Costas is free and open source under the GNU GPL v3. Every line is on
+        <a href="{{ config.repo_url }}">GitHub</a>, and each release is built there from that source.</p>
       <p class="download__note">Windows may say it protected your PC: choose <b>More info</b>, then <b>Run anyway</b>.
         <a href="{{ 'install/' | url }}">Why, and how to check the download</a>.</p>
     </div>
