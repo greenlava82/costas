@@ -12,6 +12,8 @@ to [WSPRnet](https://www.wsprnet.org/). There are no contacts and nothing is log
 Pick **WSPR** in the **Mode** menu. Costas tunes the radio to the band's WSPR frequency (14.0956 MHz on 20 m) in the
 same data mode it uses for FT8, and the WSPR screen takes the place of Operate.
 
+![The WSPR screen](images/wspr.png)
+
 ## Receiving
 
 Costas decodes every 2-minute slot that starts on an even minute, with `wsprd` from WSJT-X (installed with Costas).
