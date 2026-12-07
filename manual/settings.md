@@ -70,7 +70,8 @@ Radio, audio devices and the transmit test are not here: they are in **☰ › S
 - **Radio's top power (watts)**: empty (automatic) by default, which uses the range Hamlib reports for your radio. If
   the power box at the top shows the wrong range, for example 1 to 200 W on a 100 W FTDX10 so that asking for 100 W
   gives 50 W, type the radio's real top power here (100). Costas then reads and sets the power as a share of it. Each
-  profile keeps its own.
+  profile keeps its own. A Yaesu FTX-1 field head without the Optima amplifier needs it (10, or 6 on its battery)
+  before Costas shows or sets its power; see [Yaesu FTX-1](setup.md#yaesu-ftx-1).
 - **FlexRadio amp and tuner**: for a 4O3A **PowerGenius XL** amplifier or **TunerGenius XL** tuner paired with a
   FlexRadio. Type the radio's IP address and press Save; see [FlexRadio amplifier and tuner](#flexradio-amp-and-tuner)
   below. Empty by default. Each profile keeps its own.

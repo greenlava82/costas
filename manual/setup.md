@@ -40,7 +40,7 @@ serial port, at 38400, 19200, 115200, 9600 and 4800 baud, which radio is there, 
 port and speed, and tests the connection. It shows what it found, for example
 *Found Icom IC-7300 on COM3 at 115200 baud, CI-V address 94h*.
 
-- **Kenwood, Yaesu and Elecraft** radios are asked with the CAT command `ID;`. Recent Yaesu (FT-710, FT-991A, FTDX10,
+- **Kenwood, Yaesu and Elecraft** radios are asked with the CAT command `ID;`. Recent Yaesu (FT-710, FTX-1, FT-991A, FTDX10,
   FTDX101 and others), Kenwood (TS-480, TS-590S and SG, TS-890S, TS-990S, TS-2000) and Elecraft (K3, K3S, KX2, KX3, K4)
   radios answer it.
 - **Icom** radios are asked for their CI-V transceiver ID. If you changed the radio's CI-V address from the factory
@@ -52,6 +52,29 @@ port and speed, and tests the connection. It shows what it found, for example
 - Older radios (FT-817, FT-857, FT-897, older Icoms without the ID command) and radios set to hardware handshaking
   do not answer this question. Choose the model by hand and press **Test connection**, which also finds the port and
   speed.
+
+### Yaesu FTX-1
+
+Choose **Yaesu › FTX-1**, or let **Find my radio** find it (every FTX-1 answers the same, whichever head it has).
+Use the radio's **Enhanced** COM port (CAT-1) with the speed set in its **CAT-1 RATE** menu (38400 by default), and
+set **RADIO SETTING › MODE DATA › MOD SOURCE** to **USB** so transmit audio comes from the computer. Costas keys the
+radio over CAT and uses DATA-U.
+
+- **Windows:** Costas brings two copies of Hamlib. The FTX-1 needs Hamlib 4.7 or newer, so Costas runs it on the
+  Hamlib 4.7.2 it includes; every other radio stays on Hamlib 4.6.5, because Hamlib 4.7.1 and later slow the FT-710
+  down. If you set a **Hamlib folder** in **Settings › Advanced**, that copy is used for every radio, the FTX-1 too.
+- **Linux:** Costas uses the Hamlib your distribution installs, and many still package an older one without the
+  FTX-1. Setup then says the FTX-1 needs Hamlib 4.7 or newer. Install a newer Hamlib and choose its folder in
+  **Settings › Advanced › Hamlib folder**.
+- **Power:** on the field head alone (up to 6 W on its battery, 10 W on 12 V), Hamlib reads and sets the power as a
+  share of the head's own maximum but turns it into watts as if the radio gave 100 W. Rather than show 100 W for 10 W
+  or set 0.5 W when you ask for 5 W, Costas leaves the power box and the power meter off. Type the head's top power
+  (10, or 6 on the battery) in **Settings › Station › Radio's top power** to use the power box. With the Optima/SPA-1
+  amplifier (5 to 100 W) power works as on other radios.
+- **Tune** starts the tuner only with the Optima/SPA-1; the field head has none.
+- Hamlib lists the FTX-1 as Beta. Costas has been checked against Yaesu's FTX-1 CAT manual (frequency, DATA-U mode,
+  CAT PTT, ALC, SWR and power meters), not yet on a real FTX-1. If something does not work, please report it with
+  **☰ › Report a problem**.
 
 If Hamlib Launcher or another program already runs rigctld, choose **Hamlib › NET rigctl**.
 Enter its listening address in **Server (host:port)**, for example `127.0.0.1:4532` for a server

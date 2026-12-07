@@ -299,6 +299,7 @@ public sealed class RigctldRig : IRig
             // Power output in watts from the radio's PO meter (Hamlib 4.6 and later; older releases answer RPRT -1 at
             // once, without asking the radio).
             var watts = await m.GetLevelAsync("RFPOWER_METER_WATTS", ct).ConfigureAwait(false);
+            if (watts is not null && !await WattsTableFitsAsync(m, ct).ConfigureAwait(false)) watts = null;
             return new TxMeterReading(alc, swr, watts);
         }
         catch (Exception ex) when (ex is RigException or ObjectDisposedException)
@@ -351,6 +352,7 @@ public sealed class RigctldRig : IRig
             var level = await m.GetLevelAsync("RFPOWER", ct).ConfigureAwait(false);
             if (level is not > 0) return null;
             if (OverrideWatts is { } top) return (int)Math.Round(Math.Min(level.Value, 1) * top);
+            if (!await WattsTableFitsAsync(m, ct).ConfigureAwait(false)) return null;
             var hz = await m.GetFrequencyAsync(ct).ConfigureAwait(false);
             var mode = (await m.SendAsync("m", ct).ConfigureAwait(false))["Mode"];
             if (string.IsNullOrEmpty(mode)) return null;
@@ -374,6 +376,36 @@ public sealed class RigctldRig : IRig
     /// </summary>
     public static bool PowerScaleTrusted(int model, Version? hamlib) => model != Ft710Model || hamlib >= new Version(4, 6);
 
+    /// <summary>
+    /// The FTX-1 setting Hamlib 4.7 reads only when the Optima/SPA-1 amplifier is fitted (its HF maximum power, menu
+    /// EX030705); without the amplifier Hamlib answers that it is not available (RPRT -11).
+    /// </summary>
+    internal const string FtxOneAmplifierProbe = "p OPT_HF_MAX_PWR";
+
+    // Null until the FTX-1's amplifier has been asked about; read once per Costas run, as the amplifier is only fitted
+    // or removed with the radio off.
+    private bool? _ftxOneAmplifier;
+
+    /// <summary>
+    /// False when Hamlib's watts tables (power2mW and the PO meter) are known not to fit the radio, so watts read or set
+    /// through them would be wrong. Hamlib 4.7's FTX-1 driver has 100 W tables for every head, but the field head alone
+    /// gives 6 or 10 W (and RFPOWER is a share of that), so 5 W asked would set 0.5 W and 10 W out would read as 100 W.
+    /// They fit only with the Optima/SPA-1 amplifier (5 to 100 W). An answer that is neither yes nor no counts as no
+    /// for this read and is asked again next time.
+    /// </summary>
+    private async Task<bool> WattsTableFitsAsync(RigctldClient m, CancellationToken ct)
+    {
+        if (_options.Model != Find.RadioIds.FtxOneModel) return true;
+        if (_ftxOneAmplifier is { } known) return known;
+        var r = await m.SendAsync(FtxOneAmplifierProbe, ct).ConfigureAwait(false);
+        if (r.Ok) _ftxOneAmplifier = true;
+        else if (r.Code == HamlibNotAvailable) _ftxOneAmplifier = false;
+        return r.Ok;
+    }
+
+    // Hamlib's RIG_ENAVAIL: the driver or radio does not have that feature.
+    private const int HamlibNotAvailable = -11;
+
     /// <inheritdoc />
     public async Task<RigPower?> ReadPowerAsync(CancellationToken ct)
     {
@@ -386,6 +418,7 @@ public sealed class RigctldRig : IRig
             if (level is not (>= 0 and <= 1)) return null;
             var floor = (_caps ??= await ReadCapabilitiesAsync(m, ct).ConfigureAwait(false))?.RfPowerMin;
             if (OverrideWatts is { } top) return new RigPower((int)Math.Round(level.Value * top), top, MinWatts(floor, top));
+            if (!await WattsTableFitsAsync(m, ct).ConfigureAwait(false)) return null;
             var (hz, mode) = await TuningAsync(m, ct).ConfigureAwait(false);
             if (mode is null) return null;
             var max = TxPower.Watts(await m.PowerToMilliwattsAsync(1.0, hz, mode, ct).ConfigureAwait(false));
@@ -423,6 +456,7 @@ public sealed class RigctldRig : IRig
             }
             else
             {
+                if (!await WattsTableFitsAsync(m, ct).ConfigureAwait(false)) return null;
                 var (hz, mode) = await TuningAsync(m, ct).ConfigureAwait(false);
                 if (mode is null) return null;
                 var maxMw = await m.PowerToMilliwattsAsync(1.0, hz, mode, ct).ConfigureAwait(false);

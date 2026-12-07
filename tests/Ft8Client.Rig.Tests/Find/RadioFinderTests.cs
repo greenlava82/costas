@@ -32,6 +32,7 @@ public sealed class RadioFinderTests
 
     [Theory]
     [InlineData("ID0800;", "FT-710", 1049)]
+    [InlineData("ID0840;", "FTX-1", 1051)]
     [InlineData("ID0670;", "FT-991A", 1035)]
     [InlineData("ID0761;", "FTDX10", 1042)]
     [InlineData("ID0681;", "FTDX101D", 1040)]

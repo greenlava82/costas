@@ -99,6 +99,34 @@ public sealed class SetupFindRadioTests
         vm.RadioChecks.Select(c => c.Text).Should().Contain(t => t.Contains("Choose the closest model"));
     });
 
+    // Issue #252: the FTX-1 answers ID0840 and is Hamlib model 1051, listed from Hamlib 4.7 (bundled on Windows).
+    [Fact]
+    public Task FindRadio_FtxOne_ChoosesItsModel() => WithSetup(["COM4"], Radio("COM4", 38400, s => Text(s, "ID;", "ID0840;")), async vm =>
+    {
+        await vm.FindRadioCommand.ExecuteAsync(null);
+
+        vm.Manufacturer.Should().Be("Yaesu");
+        vm.Model!.Number.Should().Be(1051);
+        vm.Port.Should().Be("COM4");
+        vm.Baud.Should().Be("38400");
+        vm.RadioChecks.Should().ContainSingle().Which.Text.Should().Be("Found Yaesu FTX-1 on COM4 at 38400 baud.");
+    }, [.. Models, new(1051, "Yaesu", "FTX-1", "Beta")]);
+
+    // An older Hamlib (a Linux distribution's 4.5 or 4.6) has no FTX-1: no other model drives it, so Setup names the
+    // Hamlib it needs instead of offering the closest model.
+    [Fact]
+    public Task FindRadio_FtxOneWithOldHamlib_SaysItNeedsHamlib47() => WithSetup(["COM4"], Radio("COM4", 38400, s => Text(s, "ID;", "ID0840;")), async vm =>
+    {
+        await vm.FindRadioCommand.ExecuteAsync(null);
+
+        vm.Manufacturer.Should().Be("Yaesu");
+        vm.Model.Should().BeNull("no other model is picked in its place");
+        vm.Port.Should().Be("COM4");
+        var texts = vm.RadioChecks.Select(c => c.Text).ToList();
+        texts.Should().Contain("Found Yaesu FTX-1 on COM4 at 38400 baud.");
+        texts.Should().Contain(t => t.Contains("Hamlib 4.7 or newer", StringComparison.Ordinal)).And.NotContain(t => t.Contains("closest model", StringComparison.Ordinal));
+    });
+
     [Fact]
     public Task FindRadio_NothingAnswers_SaysSoAndChangesNothing() => WithSetup(["COM1"], (_, _) => new Link(_ => []), async vm =>
     {
@@ -125,7 +153,8 @@ public sealed class SetupFindRadioTests
         vm.RadioChecks.Should().ContainSingle().Which.Text.Should().StartWith("No serial ports were found.");
     });
 
-    private static async Task WithSetup(IReadOnlyList<string> ports, Func<string, int, ISerialLink> open, Func<SetupViewModel, Task> test)
+    private static async Task WithSetup(IReadOnlyList<string> ports, Func<string, int, ISerialLink> open, Func<SetupViewModel, Task> test,
+        IReadOnlyList<HamlibModel>? models = null)
     {
         var dir = Path.Combine(Path.GetTempPath(), "costas-findradio-" + Guid.NewGuid());
         Directory.CreateDirectory(dir);
@@ -135,7 +164,7 @@ public sealed class SetupFindRadioTests
             await using var host = await AppHost.StartAsync(TestHost.Args(dir));
             database = host.Database;
             var vm = new SetupViewModel(host);
-            vm.UseModelsForTests(Models);
+            vm.UseModelsForTests(models ?? Models);
             vm.ListSerialPorts = () => ports;
             vm.OpenSerial = open;
             vm.FindWait = TimeSpan.FromMilliseconds(10);

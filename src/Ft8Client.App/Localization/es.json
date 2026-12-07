@@ -1813,6 +1813,7 @@
  "The free text \"{0}\" cannot be sent: {1}": "El texto libre «{0}» no se puede enviar: {1}",
  "The free text \"{0}\" would be read as a standard message. Leave out callsigns and grids.": "El texto libre «{0}» se leería como un mensaje estándar. Quite indicativos y locators.",
  "The free text can be at most {0} characters; \"{1}\" has {2}.": "El texto libre puede tener como máximo {0} caracteres; «{1}» tiene {2}.",
+ "The FTX-1 needs Hamlib 4.7 or newer, and this copy of Hamlib is older. Install a newer Hamlib and choose its folder under Settings › Advanced › Hamlib folder.": "El FTX-1 necesita Hamlib 4.7 o posterior, y esta copia de Hamlib es más antigua. Instala una Hamlib más reciente y elige su carpeta en Ajustes › Avanzado › Carpeta de Hamlib.",
  "The input device could not be opened: {0}": "No se pudo abrir el dispositivo de entrada: {0}",
  "The language of Costas's own screens. Messages on the air, logbooks and files stay as they are.": "El idioma de las pantallas de Costas. Los mensajes en el aire, los libros de registro y los archivos no cambian.",
  "The level shown darkest. Raise it to hide more of the noise.": "El nivel que se muestra más oscuro. Súbelo para ocultar más ruido.",

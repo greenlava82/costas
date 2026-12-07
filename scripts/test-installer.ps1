@@ -22,6 +22,7 @@ Assert-File (Join-Path $dir 'Costas.exe')
 Assert-File (Join-Path $dir 'third_party\wsjtx\bin\jt9.exe')
 Assert-File (Join-Path $dir 'third_party\wsjtx\bin\wsprd.exe')
 Assert-File (Join-Path $dir 'third_party\hamlib\bin\rigctld.exe')
+Assert-File (Join-Path $dir 'third_party\hamlib47\bin\rigctld.exe')
 Assert-File (Join-Path $startMenu 'Costas.lnk')
 
 Write-Host 'Upgrade over leftovers from a pre-rename build'
@@ -141,6 +142,7 @@ $vpApp = Join-Path $vpDir 'current\Costas.exe'
 Assert-File $vpApp
 Assert-File (Join-Path $vpDir 'current\third_party\wsjtx\bin\jt9.exe')
 Assert-File (Join-Path $vpDir 'current\third_party\hamlib\bin\rigctld.exe')
+Assert-File (Join-Path $vpDir 'current\third_party\hamlib47\bin\rigctld.exe')
 # A silent Velopack install does not start the app; the update's cmd starts it, as here. The new Costas removes the
 # classic install and puts the Start menu shortcut back.
 Start-Process $vpApp | Out-Null

@@ -732,7 +732,7 @@ public sealed partial class SetupViewModel : ObservableObject
         }
         // DXLab Commander is reached directly, without rigctld.
         var commander = HamlibModel.IsDxLabCommander(Model.Number);
-        var exe = commander ? null : HamlibModels.Find("rigctld", _host.Settings.Current.Paths.HamlibDir);
+        var exe = commander ? null : HamlibModels.Find("rigctld", _host.Settings.Current.Paths.HamlibDir, Model.Number);
         if (exe is null && !commander)
         {
             Check(false, HamlibMissing);
@@ -1254,7 +1254,21 @@ public sealed partial class SetupViewModel : ObservableObject
         IReadOnlyList<HamlibModel> loaded;
         try
         {
-            loaded = HamlibModels.ForPicker(await HamlibModels.LoadAsync(rigctl, CancellationToken.None), _host.Settings.Current.Developer.Enabled);
+            var models = await HamlibModels.LoadAsync(rigctl, CancellationToken.None);
+            // Radios only the newer bundled Hamlib drives (the FTX-1) join the list; a newer Hamlib that fails to list
+            // costs only those radios.
+            if (HamlibModels.FindNewerRigctl(_host.Settings.Current.Paths.HamlibDir) is { } newer)
+            {
+                try
+                {
+                    models = HamlibModels.WithNewerModels(models, await HamlibModels.LoadAsync(newer, CancellationToken.None));
+                }
+                catch (Exception ex) when (ex is RigException or System.ComponentModel.Win32Exception or IOException)
+                {
+                    Serilog.Log.Warning(ex, "The newer Hamlib's radio list could not be read from {Rigctl}", newer);
+                }
+            }
+            loaded = HamlibModels.ForPicker(models, _host.Settings.Current.Developer.Enabled);
         }
         catch (Exception ex) when (ex is RigException or System.ComponentModel.Win32Exception or IOException)
         {

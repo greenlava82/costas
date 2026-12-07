@@ -1483,7 +1483,7 @@ public sealed class AppHost : IAsyncDisposable
         }
         else
         {
-            var exe = HamlibModels.Find("rigctld", Settings.Current.Paths.HamlibDir);
+            var exe = HamlibModels.Find("rigctld", Settings.Current.Paths.HamlibDir, r.Model);
             if (exe is null || r.Model is null || (string.IsNullOrEmpty(r.Port) && !HamlibModels.IsTestModel(r.Model)))
             {
                 // Without a port rigctld would fall back to a default serial port and talk to whatever is there.

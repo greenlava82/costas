@@ -9,10 +9,10 @@
 namespace Ft8Client.Rig.Find;
 
 /// <summary>
-/// What radios say when asked who they are, and the Hamlib model each answer means. From Hamlib 4.6.5:
-/// rigs/yaesu/newcat.h (Yaesu "ID;" answers), rigs/kenwood/kenwood.c (Kenwood "ID;" answers), rigs/kenwood/elecraft.c
-/// (Elecraft "OM;"), rigs/icom/icom.c and the Icom model files (CI-V transceiver IDs and default addresses), and
-/// include/hamlib/riglist.h (model numbers). See docs/08-open-questions.md.
+/// What radios say when asked who they are, and the Hamlib model each answer means. From Hamlib 4.6.5 and 4.7.2:
+/// rigs/yaesu/newcat.h (Yaesu "ID;" answers; the FTX-1's 0840 from 4.7), rigs/kenwood/kenwood.c (Kenwood "ID;"
+/// answers), rigs/kenwood/elecraft.c (Elecraft "OM;"), rigs/icom/icom.c and the Icom model files (CI-V transceiver
+/// IDs and default addresses), and include/hamlib/riglist.h (model numbers). See docs/08-open-questions.md.
 /// </summary>
 public static class RadioIds
 {
@@ -25,6 +25,8 @@ public static class RadioIds
         [583] = ("FTDX1200", 1034), [761] = ("FTDX10", 1042), [101] = ("FTDX9000D", 1030), [102] = ("FTDX9000 Contest", 1030),
         [103] = ("FTDX9000MP", 1030), [362] = ("FTDX5000", 1032), [460] = ("FTDX3000", 1037), [462] = ("FTDX3000DM", 1037),
         [681] = ("FTDX101D", 1040), [682] = ("FTDX101MP", 1044), [800] = ("FT-710", 1049),
+        // Hamlib 4.7 and later only; every FTX-1 answers 0840, whichever head or amplifier it has.
+        [840] = ("FTX-1", FtxOneModel),
     };
 
     private static readonly Dictionary<int, (string Name, int Model)> KenwoodIds = new()
@@ -42,6 +44,9 @@ public static class RadioIds
         [0x6A] = ("IC-7800", 3056), [0x6E] = ("IC-756PROIII", 3057), [0x66] = ("IC-746PRO", 3046), [0x5E] = ("IC-718", 3013),
         [0x58] = ("IC-706MKIIG", 3011), [0xAC] = ("IC-905", 3090), [0xB2] = ("IC-7760", 3092),
     };
+
+    /// <summary>Hamlib model number of the Yaesu FTX-1, first listed in Hamlib 4.7.</summary>
+    public const int FtxOneModel = 1051;
 
     /// <summary>The CI-V addresses asked on each try: broadcast, then the factory addresses above.</summary>
     public static IReadOnlyList<int> IcomAddresses { get; } = [0x00, .. IcomIds.Keys];

@@ -9,6 +9,7 @@
 using Ft8Client.Core.Processes;
 using Ft8Client.Core.Time;
 using Ft8Client.Rig;
+using Ft8Client.Rig.Find;
 using Ft8Client.Tests.Shared;
 
 namespace Ft8Client.Rig.Tests;
@@ -845,6 +846,121 @@ public class RigTests
             File.Delete(log);
         }
     }
+
+    // A rigctld that knows the Yaesu FTX-1 (Hamlib 4.7 or newer): COSTAS_TEST_HAMLIB47_DIR when set (Linux CI builds
+    // Hamlib 4.7.2 there, as Ubuntu ships 4.5.5), else the one on the PATH. Null when neither is new enough.
+    private static string? Hamlib47Rigctld()
+    {
+        var exe = HamlibModels.Find("rigctld", Environment.GetEnvironmentVariable("COSTAS_TEST_HAMLIB47_DIR"));
+        return exe is not null && HamlibVersion.Of(exe) >= new Version(4, 7) ? exe : null;
+    }
+
+    private static async Task WithFtxOneEmulator(string head, Func<string, string, string, Task> test)
+    {
+        var exe = Hamlib47Rigctld();
+        var python = HamlibModels.Find("python3", null);
+        // Linux CI builds Hamlib 4.7.2 and sets COSTAS_REQUIRE_HAMLIB47, so there these tests fail rather than skip.
+        if (OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("COSTAS_REQUIRE_HAMLIB47") == "1")
+            (exe, python).Should().Match<(string?, string?)>(t => t.Item1 != null && t.Item2 != null, "CI provides Hamlib 4.7 and python3");
+        Assert.SkipWhen(exe is null || python is null || !OperatingSystem.IsLinux(), "Needs Linux with python3 and Hamlib 4.7 or newer.");
+        var ct = TestContext.Current.CancellationToken;
+        var log = Path.Combine(Path.GetTempPath(), $"ftx1-{Guid.NewGuid():N}.log");
+        using var emu = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(python!,
+            [Path.Combine(AppContext.BaseDirectory, "Emulators", "ftx1.py"), log, head]) { RedirectStandardOutput = true })!;
+        try
+        {
+            var pty = (await emu.StandardOutput.ReadLineAsync(ct))!.Trim();
+            await test(exe!, pty, log);
+        }
+        finally
+        {
+            emu.Kill();
+            File.Delete(log);
+        }
+    }
+
+    // What Costas sends after rigctld has opened the radio: Hamlib's FTX-1 driver itself sets PC1008 then puts the old
+    // power back while it opens the radio, to tell a battery field head (6 W) from a 12 V one (10 W).
+    private static string[] SentSince(string log, int from) => File.ReadAllLines(log)[from..];
+
+    // Issue #252: Hamlib's FTX-1 backend (model 1051) against an emulator of Yaesu's CAT manual: the dial, DATA-U, CAT
+    // PTT and the meters work as for the FT-710.
+    [Fact]
+    public Task Rigctld_FtxOneEmulator_SendsDataUsbAndCatPtt() => WithFtxOneEmulator("field", async (exe, pty, log) =>
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using (var rig = await RigctldRig.StartAsync(new RigctldOptions(exe, RadioIds.FtxOneModel, pty, 38400), NullProcessGuard.Instance, SystemClock.Instance, ct))
+        {
+            var faults = new List<RigFault>();
+            rig.Faulted += (_, f) => faults.Add(f);
+            var opened = File.ReadAllLines(log).Length;
+            await rig.SetFrequencyAsync(7_074_000, ct);
+            await rig.SetModeAsync(RigMode.PktUsb, ct);
+            await rig.SetPttAsync(true, ct);
+            (await rig.GetStateAsync(ct)).Should().Match<RigState>(s => s.FrequencyHz == 7_074_000 && s.Mode == "PKTUSB" && s.Ptt);
+            (await rig.ReadPttAsync(ct)).Should().BeTrue();
+            var meters = await rig.ReadTxMetersAsync(ct);
+            meters.Alc.Should().BeInRange(0.01, 1.0, "the emulator's ALC meter reads 30 of 255");
+            meters.Swr.Should().BeGreaterThanOrEqualTo(1.0);
+            await rig.SetPttAsync(false, ct);
+            (await rig.GetStateAsync(ct)).Ptt.Should().BeFalse();
+            faults.Should().BeEmpty();
+
+            var sent = SentSince(log, opened);
+            sent.Should().Contain("FA007074000;", "VFO A set to the dial frequency");
+            sent.Should().Contain("MD0C;", "C is DATA-U in the FTX-1's MD command");
+            sent.Should().ContainInOrder("TX1;", "RM4;", "RM6;", "TX0;");
+            sent.Should().NotContain("TX2;");
+        }
+        File.ReadAllLines(log).Should().Contain("ID;", "Hamlib checks the radio's ID on open");
+    });
+
+    // Hamlib 4.7.2's FTX-1 power2mW and PO meter tables are 100 W ones, but RFPOWER is a share of the field head's own
+    // 6 or 10 W: 5 W asked would set 0.5 W and 10 W out would read 100 W. Without the Optima amplifier, power in watts
+    // is therefore neither shown nor set, and nothing is sent, unless the operator gives the radio's top power.
+    [Fact]
+    public Task SetPowerWatts_FtxOneFieldHead_OffUnlessTopPowerGiven() => WithFtxOneEmulator("field", async (exe, pty, log) =>
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var rig = await RigctldRig.StartAsync(new RigctldOptions(exe, RadioIds.FtxOneModel, pty, 38400), NullProcessGuard.Instance, SystemClock.Instance, ct);
+        await rig.SetModeAsync(RigMode.PktUsb, ct);
+        var opened = File.ReadAllLines(log).Length;
+
+        (await rig.ReadPowerAsync(ct)).Should().BeNull();
+        (await rig.ReadPowerWattsAsync(ct)).Should().BeNull();
+        (await rig.SetPowerWattsAsync(5, ct)).Should().BeNull();
+        await rig.SetPttAsync(true, ct);
+        (await rig.ReadTxMetersAsync(ct)).Watts.Should().BeNull("the PO table is a 100 W one");
+        await rig.SetPttAsync(false, ct);
+        var sent = SentSince(log, opened);
+        sent.Should().NotContain(l => l.StartsWith("PC", StringComparison.Ordinal) && l.Length > 3, "a wrongly scaled power is never sent");
+
+        rig.MaxPowerOverride = () => 10;
+        (await rig.ReadPowerAsync(ct)).Should().Be(new RigPower(5, 10, 1), "the field head starts at PC1005");
+        (await rig.SetPowerWattsAsync(8, ct)).Should().Be(new RigPower(8, 10, 1));
+        (await rig.ReadPowerWattsAsync(ct)).Should().Be(8);
+        SentSince(log, opened).Should().Contain("PC1008;");
+    });
+
+    // With the Optima/SPA-1 amplifier (5 to 100 W) Hamlib's 100 W tables fit, so power works as on the FT-710.
+    [Fact]
+    public Task SetPowerWatts_FtxOneOptima_SendsPcAndReadsBack() => WithFtxOneEmulator("optima", async (exe, pty, log) =>
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var rig = await RigctldRig.StartAsync(new RigctldOptions(exe, RadioIds.FtxOneModel, pty, 38400), NullProcessGuard.Instance, SystemClock.Instance, ct);
+        await rig.SetModeAsync(RigMode.PktUsb, ct);
+        var opened = File.ReadAllLines(log).Length;
+
+        (await rig.ReadPowerAsync(ct)).Should().Be(new RigPower(50, 100, 5), "the emulator starts at PC2050");
+        (await rig.SetPowerWattsAsync(25, ct)).Should().Be(new RigPower(25, 100, 5));
+        (await rig.ReadPowerWattsAsync(ct)).Should().Be(25);
+        await rig.SetPttAsync(true, ct);
+        (await rig.ReadTxMetersAsync(ct)).Watts.Should().BeGreaterThan(0, "the emulator's PO meter reads 100 of 255 while transmitting");
+        await rig.SetPttAsync(false, ct);
+        var sent = SentSince(log, opened);
+        sent.Should().Contain("PC2025;");
+        sent.Should().ContainInOrder("PC2025;", "TX1;", "TX0;");
+    });
 
     [Fact]
     public void ForPicker_RigctlList_SortedAndTestRadiosOnlyInDeveloperMode()
