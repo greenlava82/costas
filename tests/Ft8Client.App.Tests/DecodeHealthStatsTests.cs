@@ -35,7 +35,27 @@ public class DecodeHealthStatsTests
         report["failed_pct"].Should().Be(10);
         report["avg_decodes"].Should().Be(12);
         report["median_decode_ms"].Should().Be(1200);
-        stats.Add("FT8", 1, TimeSpan.FromSeconds(1), true).Should().BeNull(); // counting starts again
+    }
+
+    [Fact]
+    public void Add_ModeAlreadyReported_NeverReportsAgainThisRun()
+    {
+        var stats = new DecodeHealthStats();
+        for (var i = 0; i < DecodeHealthStats.SlotsPerReport; i++) stats.Add("FT8", 1, TimeSpan.Zero, true);
+        for (var i = 0; i < DecodeHealthStats.SlotsPerReport * 3; i++)
+            stats.Add("FT8", 1, TimeSpan.Zero, i % 2 == 0).Should().BeNull();
+    }
+
+    [Fact]
+    public void Add_OneModeReported_OtherModeStillReportsOnce()
+    {
+        var stats = new DecodeHealthStats();
+        for (var i = 0; i < DecodeHealthStats.SlotsPerReport; i++) stats.Add("FT8", 1, TimeSpan.Zero, true);
+        Dictionary<string, object>? ft4 = null;
+        for (var i = 0; i < DecodeHealthStats.SlotsPerReport; i++) ft4 = stats.Add("FT4", 1, TimeSpan.Zero, true);
+        ft4.Should().NotBeNull();
+        ft4!["mode"].Should().Be("FT4");
+        stats.Add("FT4", 1, TimeSpan.Zero, true).Should().BeNull();
     }
 
     [Fact]

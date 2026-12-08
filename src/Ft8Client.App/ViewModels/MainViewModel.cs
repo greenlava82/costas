@@ -28,6 +28,7 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Settings;
 using Ft8Client.Modems.Rtty;
 using Ft8Client.App.Localization;
+using Ft8Client.Integrations.Usage;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -890,7 +891,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     {
         BarShowsCqAndSlot = ShowCqAndSlotInBar(value);
         RefreshQuiet();
-        if (value >= 0 && value < TabNames.Length) _host.Usage.Track("view_opened", "view", TabNames[value]);
+        if (value >= 0 && value < TabNames.Length) _host.Usage.Count("view_opened", Prop("view", TabNames[value]), UsageReporter.Key("view", TabNames[value]));
         RefreshView(value);
         RefreshWsprVisibility(_host.Session.Config.Mode);
     }
@@ -941,7 +942,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     public void Call(string call)
     {
         Activity();
-        _host.Usage.Track("station_called", "mode", SelectedMode);
+        _host.Usage.Count("station_called", Prop("mode", SelectedMode));
         _ = CallAsync(call);
     }
 
@@ -955,7 +956,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     public void CallWhenFree(string call, bool on)
     {
         Activity();
-        if (on) _host.Usage.Track("call_when_free", "mode", SelectedMode);
+        if (on) _host.Usage.Count("call_when_free", Prop("mode", SelectedMode));
         _host.Session.SetCallWhenFree(call, on);
     }
 
@@ -964,7 +965,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     {
         Activity();
         _escArmed = false;
-        if (on) _host.Usage.Track("auto_call_started", "mode", SelectedMode);
+        if (on) _host.Usage.Count("auto_call_started", Prop("mode", SelectedMode));
         _host.Session.SetAutoCall(on);
     }
 
@@ -972,7 +973,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     public void Answer(string call)
     {
         Activity();
-        _host.Usage.Track("caller_answered", "mode", SelectedMode);
+        _host.Usage.Count("caller_answered", Prop("mode", SelectedMode));
         _host.Session.AnswerCaller(call);
     }
 
@@ -987,7 +988,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     public void DismissCaller(string call)
     {
         Activity();
-        _host.Usage.Track("caller_dismissed", "mode", SelectedMode);
+        _host.Usage.Count("caller_dismissed", Prop("mode", SelectedMode));
         _host.Session.DismissCaller(call);
     }
 
@@ -1057,7 +1058,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
             return;
         }
         _host.Settings.Update(s => s.Hunt.Targets.Add(HuntService.ToEntry(target)));
-        _host.Usage.Track("hunt_added");
+        _host.Usage.Count("hunt_added");
         StatusText = Loc.F("Added {0} to your Hunt list. Change it in Settings, Hunt list.", target.Describe(countries));
         StatusKind = TextKind.Normal;
     }
@@ -1072,7 +1073,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
             return;
         }
         _host.Settings.Update(s => s.Blocked.Add(SettingsMapper.ToEntry(entry)));
-        _host.Usage.Track("call_blocked");
+        _host.Usage.Count("call_blocked");
         StatusText = Loc.F("Blocked {0}: Costas hides it and never answers it there. Undo in Settings, Blocked calls.", entry.Describe());
         StatusKind = TextKind.Normal;
     }
@@ -1149,7 +1150,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
             _updatingBand = false;
         }
         _ = _host.SetBandAsync(band, mode);
-        _host.Usage.Track(usage);
+        _host.Usage.Count(usage);
         return true;
     }
 
@@ -1206,7 +1207,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     public void ToggleCq()
     {
         Activity();
-        if (!_host.Session.Snapshot.CallingCq) _host.Usage.Track("cq_started", "mode", SelectedMode);
+        if (!_host.Session.Snapshot.CallingCq) _host.Usage.Count("cq_started", Prop("mode", SelectedMode));
         _host.Session.ToggleCq();
     }
 
@@ -1216,7 +1217,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
         Activity();
         _escArmed = false;
         _host.Session.SendMacro(key);
-        _host.Usage.Track("macro_sent", new Dictionary<string, object> { ["mode"] = SelectedMode, ["key"] = key });
+        _host.Usage.Count("macro_sent", new Dictionary<string, object> { ["mode"] = SelectedMode, ["key"] = key });
     }
 
     /// <inheritdoc />
@@ -1273,7 +1274,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
             await _host.Session.HaltAsync();
             return;
         }
-        _host.Usage.Track("tune");
+        _host.Usage.Count("tune");
         await _host.Session.TuneAsync(TuneSeconds);
     }
 
@@ -1495,8 +1496,11 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     [RelayCommand]
     private void Open(string name) => OpenDialog?.Invoke(name);
 
-    /// <summary>Records a window being opened (Settings, Mini mode…) in the anonymous usage statistics.</summary>
-    public void TrackWindow(string name) => _host.Usage.Track("window_opened", "window", name);
+    // One usage property: still seen by the first-use record and crash-report counts, while the tally counts the event.
+    private static Dictionary<string, object> Prop(string key, string value) => new() { [key] = value };
+
+    /// <summary>Counts a window being opened (Settings, Mini mode…) in the anonymous usage statistics.</summary>
+    public void TrackWindow(string name) => _host.Usage.Count("window_opened", Prop("window", name), UsageReporter.Key("window", name));
 
     /// <summary>Switches view.</summary>
     [RelayCommand]

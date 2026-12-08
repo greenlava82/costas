@@ -88,7 +88,6 @@ public sealed class AppHost : IAsyncDisposable
     private int _usageContacts;
     private UsageHistory? _usageHistory;
     private Dictionary<string, object>? _pendingRadioUsage;
-    private readonly UsageThrottle _usageThrottle = new(TimeSpan.FromHours(1));
     private readonly DecodeHealthStats _decodeHealth = new();
 
     // Usage events whose first use on this computer is reported once ("feature_first_use"), to see how many installs
@@ -670,7 +669,10 @@ public sealed class AppHost : IAsyncDisposable
             Bands = Frequencies.Bands,
             Hunt = () => this.Hunt.Recent().FirstOrDefault() is { } h ? Core.Hunting.HuntText.Alert(h, Countries, SettingsMapper.Units(Settings.Current)) : null,
         }, RadioPower, RadioControls, SwitchProfileForRemoteUser);
-        Remote.Usage += (name, props) => Usage?.Track(name, props);
+        Remote.Usage += (name, props) =>
+        {
+            if (Usage is not null) UsageRouting.Remote(Usage, name, props);
+        };
         Remote.Start();
 
         if (!Simulating)
@@ -757,26 +759,22 @@ public sealed class AppHost : IAsyncDisposable
         TrackStarted();
         if (Updates.LastUpdateResult is { } updated)
             Usage.Track("update_result", new Dictionary<string, object> { ["result"] = updated, ["install"] = Updates.InstallKind, ["channel"] = Updates.ChannelName });
-        if (_pendingRadioUsage is { } radio) Usage.Track("radio_connect", radio);
+        if (_pendingRadioUsage is { } radio) UsageRouting.Radio(Usage, radio);
         _pendingRadioUsage = null;
+        // Things that happen many times a run are counted into the "usage_summary" event, not sent one by one.
         log.Stored += q =>
         {
             Interlocked.Increment(ref _usageContacts);
-            Usage.Track("contact_logged", UsageEvents.BandMode(q.Band, q.Mode));
+            UsageRouting.Logged(Usage, q.Band, q.Mode);
         };
-        // A guard refusing every slot, or a service going up and down, counts once an hour.
-        Transmitter.Refused += reason =>
-        {
-            if (_usageThrottle.Allow("tx:" + reason, Clock.UtcNow))
-                Usage.Track("tx_refused", new Dictionary<string, object> { ["reason"] = reason, ["mode"] = Settings.Current.Operating.Mode });
-        };
-        TxMeters.SwrTripped += _ => Usage.Track("tx_stopped", new Dictionary<string, object> { ["reason"] = "swr", ["mode"] = Settings.Current.Operating.Mode });
+        // A guard refusing every slot, or a service going up and down, is counted; services send their first change of
+        // each kind once a run so a failing service still shows by name.
+        Transmitter.Refused += reason => UsageRouting.TxRefused(Usage, reason);
+        TxMeters.SwrTripped += _ => Usage.Count("tx_stopped", null, "tx_stopped_swr");
         Session.ServiceHealthChanged += (name, health) =>
         {
             if (!TrackedServices.Contains(name) || health == ServiceHealth.Off) return;
-            var h = health.ToString().ToLowerInvariant();
-            if (_usageThrottle.Allow($"svc:{name}:{h}", Clock.UtcNow))
-                Usage.Track("service_status", new Dictionary<string, object> { ["service"] = name, ["health"] = h });
+            UsageRouting.Service(Usage, name, health.ToString().ToLowerInvariant());
         };
         Session.FullDecodeFinished += (mode, count, elapsed) =>
         {
@@ -838,7 +836,7 @@ public sealed class AppHost : IAsyncDisposable
         var p = new Dictionary<string, object> { ["rig"] = mode, ["result"] = result };
         if (model is { } m) p["rig_model"] = m.ToString(CultureInfo.InvariantCulture);
         if (Usage is null) _pendingRadioUsage = p;
-        else Usage.Track("radio_connect", p);
+        else UsageRouting.Radio(Usage, p);
     }
 
     // One "app_running" a day for runs left open across midnight UTC, so they still count as active that day.
@@ -959,7 +957,7 @@ public sealed class AppHost : IAsyncDisposable
             });
             SlotClock.SetMode(mode);
             Session.SetBand(band, mode);
-            Usage?.Track("band_changed", UsageEvents.BandMode(band, ModeInfo.Name(mode)));
+            Usage?.Count("band_changed", UsageEvents.BandMode(band, ModeInfo.Name(mode)));
             await StopTransmitterForRetuneAsync().ConfigureAwait(false);
             if (Frequencies.Find(band, mode) is { } e)
             {
@@ -1633,7 +1631,7 @@ public sealed class AppHost : IAsyncDisposable
         Log.Information("Radio changed band to {Band} ({Dial} Hz); following it", band, dialHz);
         Settings.Update(s => s.Operating.Band = band);
         Session.SetBand(band, mode, dialHz);
-        Usage?.Track("band_changed", UsageEvents.BandMode(band, ModeInfo.Name(mode)));
+        Usage?.Count("band_changed", UsageEvents.BandMode(band, ModeInfo.Name(mode)));
         await StopTransmitterForRetuneAsync().ConfigureAwait(false);
     }
 
