@@ -9,8 +9,9 @@ namespace Ft8Client.App.Services;
 
 /// <summary>
 /// Adds up full FT8/FT4 decodes for the "decode_health" usage event: per mode, how many slots were decoded, how many
-/// failed, the average number of decodes and the median time a decode took. Reported once an hour of slots has been
-/// seen, then counted again. Counts and times only.
+/// failed, the average number of decodes and the median time a decode took. Reported once per mode per run, after the
+/// first hour of slots; after that the mode is no longer counted (one report is enough to see a slow or failing decoder,
+/// and repeating it every hour was most of the events). Counts and times only.
 /// </summary>
 public sealed class DecodeHealthStats
 {
@@ -18,14 +19,17 @@ public sealed class DecodeHealthStats
     public const int SlotsPerReport = 240;
 
     private readonly Dictionary<string, Bucket> _byMode = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Adds one slot. Returns the properties to send when this slot completes a report for its mode, otherwise null.
+    /// Adds one slot. Returns the properties to send when this slot completes the report for its mode, otherwise null
+    /// (also for every slot of a mode already reported).
     /// </summary>
     public Dictionary<string, object>? Add(string mode, int decodes, TimeSpan elapsed, bool succeeded)
     {
         lock (_byMode)
         {
+            if (_reported.Contains(mode)) return null;
             if (!_byMode.TryGetValue(mode, out var b)) _byMode[mode] = b = new Bucket();
             b.Slots++;
             if (succeeded)
@@ -39,6 +43,7 @@ public sealed class DecodeHealthStats
             }
             if (b.Slots < SlotsPerReport) return null;
             _byMode.Remove(mode);
+            _reported.Add(mode);
             return Report(mode, b);
         }
     }

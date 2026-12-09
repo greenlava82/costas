@@ -591,19 +591,23 @@ What is sent:
   phone remote), your Operate layout, how many station profiles you have and how many entries your Hunt list has;
 - how Costas was installed (installer, .deb, AppImage or an unpacked folder) and whether it is a release or a
   development build;
-- which views and windows you open, and when you call CQ, call or answer a station, use Tune, a macro key (its number
-  only), auto-call, contest mode or a Hunt list alert, and log a contact (band and mode only);
+- how many times you open each view and window, call CQ, call or answer a station, change band, use Tune, a macro
+  key, auto-call or a Hunt list alert, and how many contacts you log on each band and in each mode. These are added up
+  and sent together as one set of counts every six hours and when you close Costas, not one by one; starting contest
+  mode and exporting a contest log are still sent when they happen;
 - how Station setup goes: which steps you reach or skip, whether the radio test found the radio (or why not, such as no
   ports or a port in use) and whether the test tone was sent;
-- whether the radio connected when Costas opened it, or the kind of reason it did not;
-- when a transmission is refused, the kind of reason (clock off, outside the band, audio output muted, radio fault),
-  and when the SWR stop ends one;
+- whether the radio connected when Costas opened it, or the kind of reason it did not (each result once a run; if the
+  radio drops out and comes back again, only how many times);
+- how many transmissions were refused for each kind of reason (clock off, outside the band, audio output muted, radio
+  fault), and how many times the SWR stop ended one, in the same set of counts;
 - whether an update installed or failed, and when an online service (QRZ, LoTW, eQSL, Club Log, Wavelog/Cloudlog, PSK
-  Reporter and the spot feeds) stops or starts working;
-- once an hour of decoding, how many slots were decoded, how many decodes they had on average and how long a decode
-  took (rounded to a tenth of a second);
+  Reporter and the spot feeds) stops or starts working (the first time each run; after that only how many times);
+- once a run, after the first hour of decoding in each mode, how many slots were decoded, how many decodes they had on
+  average and how long a decode took (rounded to a tenth of a second);
 - when the phone remote connects, whether it is a phone, tablet or computer and whether it came over your home network
-  or Tailscale, and which of its buttons are used;
+  or Tailscale (once a run; after that only how many times it reconnected), and how many times each of its buttons is
+  used;
 - when you close Costas, roughly how long it was open (such as "1-2h") and how many contacts it logged (up to 100);
 - roughly how long ago Costas was first used with statistics on (such as "8-30 days"), on how many of the last 30
   days it was used, and the first time each feature is used on this computer.
