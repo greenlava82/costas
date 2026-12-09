@@ -20,6 +20,8 @@ make it transmit. It is off until you turn it on, and off while Costas replays r
    running?").
 4. Press **Save**. The **MQTT** light in the top bar shows the connection.
 
+![Settings: MQTT](images/settings-mqtt.png)
+
 With Home Assistant's Mosquitto broker app, use your Home Assistant address and a Home Assistant user.
 
 ## The on-air session
