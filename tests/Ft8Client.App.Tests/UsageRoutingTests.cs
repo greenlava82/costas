@@ -43,7 +43,7 @@ public class UsageRoutingTests
         rig.Usage.Queued.Should().Be(0);
         rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int>
         {
-            ["logged_ft8"] = 40, ["logged_20m"] = 40, ["logged_ft4"] = 1, ["logged_40m"] = 1,
+            ["contact_logged|band=20m|mode=FT8"] = 40, ["contact_logged|band=40m|mode=FT4"] = 1,
         });
         rig.Mirrored.Should().HaveCount(41).And.AllBe("contact_logged");
     }
@@ -52,12 +52,12 @@ public class UsageRoutingTests
     public void TxRefused_EverySlot_CountedByReasonNotSent()
     {
         var rig = new Rig();
-        for (var i = 0; i < 240; i++) UsageRouting.TxRefused(rig.Usage, "band_edge");
-        UsageRouting.TxRefused(rig.Usage, "output_muted");
+        for (var i = 0; i < 240; i++) UsageRouting.TxRefused(rig.Usage, "band_edge", "FT8");
+        UsageRouting.TxRefused(rig.Usage, "output_muted", "FT8");
 
         rig.Usage.Queued.Should().Be(0);
-        rig.Usage.Tally["tx_refused_band_edge"].Should().Be(240);
-        rig.Usage.Tally["tx_refused_output_muted"].Should().Be(1);
+        rig.Usage.Tally["tx_refused|mode=FT8|reason=band_edge"].Should().Be(240);
+        rig.Usage.Tally["tx_refused|mode=FT8|reason=output_muted"].Should().Be(1);
     }
 
     [Fact]
@@ -68,8 +68,8 @@ public class UsageRoutingTests
         for (var i = 0; i < 10; i++) UsageRouting.Radio(rig.Usage, RadioProps("recovered"));
 
         rig.Usage.Queued.Should().Be(2); // "ok" and the first "recovered"
-        rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int> { ["radio_recovered_again"] = 9 });
-        rig.Mirrored.Should().HaveCount(11).And.AllBe("radio_connect");
+        rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int> { ["radio_connect_repeat|result=recovered|rig=hamlib|rig_model=1046"] = 9 });
+        rig.Mirrored.Should().Equal(Enumerable.Repeat("radio_connect", 2).Concat(Enumerable.Repeat("radio_connect_repeat", 9)));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class UsageRoutingTests
         UsageRouting.Radio(rig.Usage, new Dictionary<string, object> { ["rig"] = "vox", ["result"] = "ok" });
 
         rig.Usage.Queued.Should().Be(1);
-        rig.Usage.Tally["radio_ok_again"].Should().Be(1);
+        rig.Usage.Tally["radio_connect_repeat|result=ok|rig=vox"].Should().Be(1);
     }
 
     [Fact]
@@ -108,7 +108,10 @@ public class UsageRoutingTests
         UsageRouting.Service(rig.Usage, "lotw", "down");
 
         rig.Usage.Queued.Should().Be(3);
-        rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int> { ["psk_retrying"] = 4, ["psk_ok"] = 4 });
+        rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int>
+        {
+            ["service_status_repeat|health=retrying|service=psk"] = 4, ["service_status_repeat|health=ok|service=psk"] = 4,
+        });
     }
 
     [Fact]
@@ -121,7 +124,10 @@ public class UsageRoutingTests
         UsageRouting.Remote(rig.Usage, "remote_action", null);
 
         rig.Usage.Queued.Should().Be(0);
-        rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int> { ["remote_answerafter"] = 2, ["remote_halt"] = 1, ["remote_other"] = 1 });
+        rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int>
+        {
+            ["remote_action|action=answerAfter"] = 2, ["remote_action|action=halt"] = 1, ["remote_action"] = 1,
+        });
     }
 
     [Fact]
@@ -134,8 +140,8 @@ public class UsageRoutingTests
         UsageRouting.Remote(rig.Usage, "remote_connected", tablet);
 
         rig.Usage.Queued.Should().Be(2);
-        rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int> { ["remote_reconnected"] = 19 });
-        rig.Mirrored.Should().HaveCount(21).And.AllBe("remote_connected");
+        rig.Usage.Tally.Should().BeEquivalentTo(new Dictionary<string, int> { ["remote_reconnected|device=phone|signed_in=no|via=lan"] = 19 });
+        rig.Mirrored.Should().Equal(new[] { "remote_connected" }.Concat(Enumerable.Repeat("remote_reconnected", 19)).Append("remote_connected"));
     }
 
     [Fact]

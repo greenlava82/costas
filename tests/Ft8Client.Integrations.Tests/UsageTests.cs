@@ -215,21 +215,62 @@ public class UsageTests
 
     private static string EventName(string body) => JsonDocument.Parse(body).RootElement.GetProperty("eventName").GetString()!;
 
+    private static Dictionary<string, object> P(params (string Key, object Value)[] props) => props.ToDictionary(p => p.Key, p => p.Value);
+
     [Fact]
-    public async Task Count_ManyTimes_NothingSentUntilTheSummary()
+    public async Task Count_ManyTimes_OneEventWithTheCountAtTheNextSend()
     {
         var rig = new Rig();
-        for (var i = 0; i < 100; i++) rig.Reporter.Count("station_called");
+        for (var i = 0; i < 100; i++) rig.Reporter.Count("station_called", P(("mode", "FT8")));
 
         (await rig.Reporter.FlushAsync(Ct)).Should().Be(0);
         rig.Server.Requests.Should().BeEmpty();
-        rig.Reporter.Tally["station_called"].Should().Be(100);
+        rig.Reporter.Tally["station_called|mode=FT8"].Should().Be(100);
 
-        rig.Reporter.SendSummary();
+        rig.Reporter.SendCounts();
         (await rig.Reporter.FlushAsync(Ct)).Should().Be(1);
-        EventName(rig.Server.Requests.Single().Body).Should().Be(UsageReporter.SummaryEvent);
-        Props(rig.Server.Requests.Single().Body).GetProperty("station_called").GetInt32().Should().Be(100);
+        var body = rig.Server.Requests.Single().Body;
+        EventName(body).Should().Be("station_called");
+        Props(body).GetProperty("mode").GetString().Should().Be("FT8");
+        Props(body).GetProperty(UsageReporter.CountProperty).GetInt32().Should().Be(100);
         rig.Reporter.Tally.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task SendCounts_DifferentNamesAndProps_OneEventEach()
+    {
+        var rig = new Rig();
+        rig.Reporter.Count("view_opened", P(("view", "Log")));
+        rig.Reporter.Count("view_opened", P(("view", "Log")));
+        rig.Reporter.Count("view_opened", P(("view", "Reach")));
+        rig.Reporter.Count("contact_logged", P(("band", "20m"), ("mode", "FT8")));
+        rig.Reporter.Count("contact_logged", P(("mode", "FT8"), ("band", "20m"))); // same, other order
+        rig.Reporter.Count("tune");
+
+        rig.Reporter.SendCounts();
+        (await rig.Reporter.FlushAsync(Ct)).Should().Be(4);
+
+        var sent = rig.Server.Requests.Select(r => (EventName(r.Body), Props(r.Body))).ToList();
+        sent.Should().ContainSingle(e => e.Item1 == "view_opened" && e.Item2.GetProperty("view").GetString() == "Log"
+            && e.Item2.GetProperty("count").GetInt32() == 2);
+        sent.Should().ContainSingle(e => e.Item1 == "view_opened" && e.Item2.GetProperty("view").GetString() == "Reach"
+            && e.Item2.GetProperty("count").GetInt32() == 1);
+        sent.Should().ContainSingle(e => e.Item1 == "contact_logged" && e.Item2.GetProperty("count").GetInt32() == 2);
+        sent.Should().ContainSingle(e => e.Item1 == "tune" && e.Item2.EnumerateObject().Select(p => p.Name).SequenceEqual(new[] { "count" }));
+    }
+
+    [Fact]
+    public async Task Count_CallersPropsLaterChanged_SentPropsUnchanged()
+    {
+        var rig = new Rig();
+        var props = P(("view", "Log"));
+        rig.Reporter.Count("view_opened", props);
+        props["view"] = "Reach";
+        rig.Reporter.SendCounts();
+
+        await rig.Reporter.FlushAsync(Ct);
+
+        Props(rig.Server.Requests.Single().Body).GetProperty("view").GetString().Should().Be("Log");
     }
 
     [Fact]
@@ -239,30 +280,15 @@ public class UsageTests
         var reporter = new UsageReporter(new AptabaseClient(new HttpClient(new FakeAptabase()), Key), () => true,
             () => DateTime.UtcNow, () => true, (name, props) => seen.Add((name, props?.GetValueOrDefault("mode"))));
 
-        reporter.Count("contact_logged", new Dictionary<string, object> { ["mode"] = "FT8" }, "logged_ft8", "logged_20m");
-        reporter.Count("contact_logged", new Dictionary<string, object> { ["mode"] = "FT4" }, "logged_ft4", "logged_20m");
+        reporter.Count("contact_logged", P(("mode", "FT8")));
+        reporter.Count("contact_logged", P(("mode", "FT8")));
 
-        seen.Should().Equal(("contact_logged", "FT8"), ("contact_logged", "FT4"));
-        reporter.Tally.Should().BeEquivalentTo(new Dictionary<string, int> { ["logged_ft8"] = 1, ["logged_ft4"] = 1, ["logged_20m"] = 2 });
+        seen.Should().Equal(("contact_logged", "FT8"), ("contact_logged", "FT8"));
         reporter.Queued.Should().Be(0);
     }
 
     [Fact]
-    public async Task Count_PropsGiven_OnlyTheCountsAreSent()
-    {
-        var rig = new Rig();
-        rig.Reporter.Count("macro_sent", new Dictionary<string, object> { ["key"] = "F3-secret" });
-        rig.Reporter.SendSummary();
-
-        await rig.Reporter.FlushAsync(Ct);
-
-        rig.Server.Requests.Single().Body.Should().NotContain("F3-secret");
-        var names = Props(rig.Server.Requests.Single().Body).EnumerateObject().Select(p => p.Name);
-        names.Should().BeEquivalentTo("macro_sent", "hours");
-    }
-
-    [Fact]
-    public async Task FlushAsync_SummaryIntervalPassed_QueuesAndSendsTheSummary()
+    public async Task FlushAsync_SummaryIntervalPassed_SendsTheCounts()
     {
         var rig = new Rig();
         rig.Reporter.Count("tune");
@@ -271,21 +297,17 @@ public class UsageTests
 
         rig.Now += TimeSpan.FromMinutes(1);
         (await rig.Reporter.FlushAsync(Ct)).Should().Be(1);
-
-        var props = Props(rig.Server.Requests.Single().Body);
-        props.GetProperty("tune").GetInt32().Should().Be(1);
-        props.GetProperty("hours").GetDouble().Should().Be(6.0);
+        EventName(rig.Server.Requests.Single().Body).Should().Be("tune");
     }
 
     [Fact]
-    public async Task FlushAsync_AfterASummary_NextTallyStartsFromItsFirstCount()
+    public async Task FlushAsync_AfterASend_NextPeriodStartsFromItsFirstCount()
     {
         var rig = new Rig();
         rig.Reporter.Count("tune");
         rig.Now += UsageReporter.SummaryInterval;
         await rig.Reporter.FlushAsync(Ct);
 
-        // Quiet for a day, then one count: no summary until six hours after that count.
         rig.Now += TimeSpan.FromHours(24);
         rig.Reporter.Count("tune");
         (await rig.Reporter.FlushAsync(Ct)).Should().Be(0);
@@ -295,34 +317,31 @@ public class UsageTests
     }
 
     [Fact]
-    public async Task FlushAsync_NothingCountedForLong_SendsNoSummary()
+    public async Task SendCounts_NothingCounted_SendsNothing()
     {
         var rig = new Rig();
         rig.Now += TimeSpan.FromDays(3);
-        rig.Reporter.SendSummary();
+        rig.Reporter.SendCounts();
 
         (await rig.Reporter.FlushAsync(Ct)).Should().Be(0);
         rig.Server.Requests.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task DisposeAsync_CountsWaiting_SendsTheLastSummary()
+    public async Task DisposeAsync_CountsWaiting_SendsThem()
     {
         var rig = new Rig();
         rig.Reporter.Track("app_closed");
-        rig.Reporter.Count("view_opened", null, "view_log");
-        rig.Now += TimeSpan.FromMinutes(30);
+        rig.Reporter.Count("view_opened", P(("view", "Log")));
 
         await rig.Reporter.DisposeAsync();
 
-        rig.Server.Requests.Select(r => EventName(r.Body)).Should().Equal("app_closed", UsageReporter.SummaryEvent);
-        var props = Props(rig.Server.Requests[1].Body);
-        props.GetProperty("view_log").GetInt32().Should().Be(1);
-        props.GetProperty("hours").GetDouble().Should().Be(0.5);
+        rig.Server.Requests.Select(r => EventName(r.Body)).Should().Equal("app_closed", "view_opened");
+        Props(rig.Server.Requests[1].Body).GetProperty("count").GetInt32().Should().Be(1);
     }
 
     [Fact]
-    public async Task DisposeAsync_Offline_SummaryNotSent()
+    public async Task DisposeAsync_Offline_CountsNotSent()
     {
         var rig = new Rig { Online = false };
         rig.Reporter.Count("tune");
@@ -342,31 +361,31 @@ public class UsageTests
     }
 
     [Fact]
-    public async Task FlushAsync_TurnedOffAfterCounting_DropsTheTally()
+    public async Task FlushAsync_TurnedOffAfterCounting_DropsTheCounts()
     {
         var rig = new Rig();
         rig.Reporter.Count("tune");
         rig.Allowed = false;
         await rig.Reporter.FlushAsync(Ct);
         rig.Allowed = true;
-        rig.Reporter.SendSummary();
+        rig.Reporter.SendCounts();
 
         rig.Reporter.Tally.Should().BeEmpty();
         rig.Reporter.Queued.Should().Be(0);
     }
 
     [Fact]
-    public void SendSummary_TurnedOffSinceCounting_QueuesNothing()
+    public void SendCounts_TurnedOffSinceCounting_QueuesNothing()
     {
         var rig = new Rig();
         rig.Reporter.Count("tune");
         rig.Allowed = false;
-        rig.Reporter.SendSummary();
+        rig.Reporter.SendCounts();
         rig.Reporter.Queued.Should().Be(0);
     }
 
     [Fact]
-    public void Count_NoAppKeyInBuild_MirrorsButKeepsNoTally()
+    public void Count_NoAppKeyInBuild_MirrorsButKeepsNoCounts()
     {
         var rig = new Rig(withClient: false);
         rig.Reporter.Count("tune");
@@ -375,16 +394,16 @@ public class UsageTests
     }
 
     [Fact]
-    public void Count_MoreKeysThanTheLimit_ExtraGoToOther()
+    public void Count_MoreKindsThanTheLimit_ExtraCountedAsOverflow()
     {
         var rig = new Rig();
-        for (var i = 0; i < UsageReporter.MaxTallyKeys + 5; i++) rig.Reporter.Count("view_opened", null, $"view_{i}");
-        rig.Reporter.Count("view_opened", null, "view_0");
+        for (var i = 0; i < UsageReporter.MaxCounted + 5; i++) rig.Reporter.Count("window_opened", P(("window", $"w{i}")));
+        rig.Reporter.Count("window_opened", P(("window", "w0")));
 
         var tally = rig.Reporter.Tally;
-        tally.Should().HaveCount(UsageReporter.MaxTallyKeys + 1);
-        tally["other"].Should().Be(5);
-        tally["view_0"].Should().Be(2);
+        tally.Should().HaveCount(UsageReporter.MaxCounted + 1);
+        tally[UsageReporter.OverflowEvent].Should().Be(5);
+        tally["window_opened|window=w0"].Should().Be(2);
     }
 
     [Fact]
@@ -393,9 +412,17 @@ public class UsageTests
         var rig = new Rig();
         await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
         {
-            for (var i = 0; i < 1000; i++) rig.Reporter.Count("contact_logged", null, "logged_ft8");
+            for (var i = 0; i < 1000; i++) rig.Reporter.Count("contact_logged", P(("mode", "FT8")));
         }, Ct)));
-        rig.Reporter.Tally["logged_ft8"].Should().Be(8000);
+        rig.Reporter.Tally["contact_logged|mode=FT8"].Should().Be(8000);
+    }
+
+    [Fact]
+    public void GroupKey_NumbersAndOrder_StableInvariantKey()
+    {
+        UsageReporter.GroupKey("a", null).Should().Be("a");
+        UsageReporter.GroupKey("a", new Dictionary<string, object>()).Should().Be("a");
+        UsageReporter.GroupKey("a", P(("z", 1.5), ("b", "x"))).Should().Be("a|b=x|z=1.5");
     }
 
     [Fact]
@@ -418,24 +445,5 @@ public class UsageTests
         rig.Allowed = true;
         rig.Reporter.TrackOnce("radio:ok", "radio_connect").Should().BeTrue();
         rig.Reporter.Queued.Should().Be(1);
-    }
-
-    [Theory]
-    [InlineData(new[] { "logged", "FT8" }, "logged_ft8")]
-    [InlineData(new[] { "logged", "20m" }, "logged_20m")]
-    [InlineData(new[] { "remote", "answerAfter" }, "remote_answerafter")]
-    [InlineData(new[] { "PSK Reporter", "down" }, "psk_reporter_down")]
-    [InlineData(new[] { "window", "Mini mode…" }, "window_mini_mode")]
-    [InlineData(new[] { "", "  " }, "other")]
-    [InlineData(new[] { "__a__", "--b--" }, "a_b")]
-    public void Key_Parts_LowerCaseLettersDigitsAndUnderscores(string[] parts, string expected) =>
-        UsageReporter.Key(parts).Should().Be(expected);
-
-    [Fact]
-    public void Key_VeryLong_CutToWhatAptabaseTakes()
-    {
-        var key = UsageReporter.Key("window", new string('x', 100));
-        key.Length.Should().Be(UsageReporter.MaxKeyLength);
-        key.Should().StartWith("window_x");
     }
 }

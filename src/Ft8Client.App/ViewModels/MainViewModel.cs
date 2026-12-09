@@ -28,7 +28,6 @@ using Ft8Client.Data.Log;
 using Ft8Client.Data.Settings;
 using Ft8Client.Modems.Rtty;
 using Ft8Client.App.Localization;
-using Ft8Client.Integrations.Usage;
 
 namespace Ft8Client.App.ViewModels;
 
@@ -891,7 +890,7 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     {
         BarShowsCqAndSlot = ShowCqAndSlotInBar(value);
         RefreshQuiet();
-        if (value >= 0 && value < TabNames.Length) _host.Usage.Count("view_opened", Prop("view", TabNames[value]), UsageReporter.Key("view", TabNames[value]));
+        if (value >= 0 && value < TabNames.Length) _host.Usage.Count("view_opened", Prop("view", TabNames[value]));
         RefreshView(value);
         RefreshWsprVisibility(_host.Session.Config.Mode);
     }
@@ -1496,11 +1495,11 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     [RelayCommand]
     private void Open(string name) => OpenDialog?.Invoke(name);
 
-    // One usage property: still seen by the first-use record and crash-report counts, while the tally counts the event.
+    // One usage property: counted per value (each view, window or mode is its own counted event).
     private static Dictionary<string, object> Prop(string key, string value) => new() { [key] = value };
 
     /// <summary>Counts a window being opened (Settings, Mini mode…) in the anonymous usage statistics.</summary>
-    public void TrackWindow(string name) => _host.Usage.Count("window_opened", Prop("window", name), UsageReporter.Key("window", name));
+    public void TrackWindow(string name) => _host.Usage.Count("window_opened", Prop("window", name));
 
     /// <summary>Switches view.</summary>
     [RelayCommand]
