@@ -761,7 +761,7 @@ public sealed class AppHost : IAsyncDisposable
             Usage.Track("update_result", new Dictionary<string, object> { ["result"] = updated, ["install"] = Updates.InstallKind, ["channel"] = Updates.ChannelName });
         if (_pendingRadioUsage is { } radio) UsageRouting.Radio(Usage, radio);
         _pendingRadioUsage = null;
-        // Things that happen many times a run are counted into the "usage_summary" event, not sent one by one.
+        // Things that happen many times a run are counted and sent once per kind, with a count, not one by one.
         log.Stored += q =>
         {
             Interlocked.Increment(ref _usageContacts);
@@ -769,8 +769,8 @@ public sealed class AppHost : IAsyncDisposable
         };
         // A guard refusing every slot, or a service going up and down, is counted; services send their first change of
         // each kind once a run so a failing service still shows by name.
-        Transmitter.Refused += reason => UsageRouting.TxRefused(Usage, reason);
-        TxMeters.SwrTripped += _ => Usage.Count("tx_stopped", null, "tx_stopped_swr");
+        Transmitter.Refused += reason => UsageRouting.TxRefused(Usage, reason, Settings.Current.Operating.Mode);
+        TxMeters.SwrTripped += _ => Usage.Count("tx_stopped", new Dictionary<string, object> { ["reason"] = "swr", ["mode"] = Settings.Current.Operating.Mode });
         Session.ServiceHealthChanged += (name, health) =>
         {
             if (!TrackedServices.Contains(name) || health == ServiceHealth.Off) return;

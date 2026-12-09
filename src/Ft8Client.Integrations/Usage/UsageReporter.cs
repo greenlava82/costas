@@ -17,8 +17,9 @@ namespace Ft8Client.Integrations.Usage;
 /// statistics are optional and never get in the operator's way.
 /// <para>
 /// To keep the number of events small, things that happen often (a contact logged, a button pressed, a tab opened) are
-/// not sent one by one: <see cref="Count"/> adds them to a tally that goes out as one "usage_summary" event every
-/// <see cref="SummaryInterval"/> and when the app closes. <see cref="TrackOnce"/> sends an event at most once a run.
+/// not sent one by one: <see cref="Count"/> adds them up, and every <see cref="SummaryInterval"/> and when the app closes
+/// each different event (name and properties) goes out once, with a "count" property saying how many times it happened.
+/// Aptabase's event list still ranks features; the sum of "count" gives the total uses. <see cref="TrackOnce"/> sends an event at most once a run.
 /// </para>
 /// </summary>
 public sealed class UsageReporter : IAsyncDisposable
@@ -32,17 +33,17 @@ public sealed class UsageReporter : IAsyncDisposable
     /// <summary>A run idle this long starts a new session, as the Aptabase SDKs do.</summary>
     public static readonly TimeSpan SessionTimeout = TimeSpan.FromMinutes(60);
 
-    /// <summary>How often the tally of counted events goes out as one "usage_summary" event while the app runs.</summary>
+    /// <summary>How often the counted events go out while the app runs.</summary>
     public static readonly TimeSpan SummaryInterval = TimeSpan.FromHours(6);
 
-    /// <summary>The event that carries the tally.</summary>
-    public const string SummaryEvent = "usage_summary";
+    /// <summary>The property that carries how many times a counted event happened.</summary>
+    public const string CountProperty = "count";
 
-    /// <summary>Most different counts in one summary; any more are added to "other".</summary>
-    public const int MaxTallyKeys = 60;
+    /// <summary>Most different counted events between two sends; any more are counted as <see cref="OverflowEvent"/>.</summary>
+    public const int MaxCounted = 100;
 
-    /// <summary>Aptabase refuses property keys longer than this.</summary>
-    public const int MaxKeyLength = 40;
+    /// <summary>Counts beyond <see cref="MaxCounted"/> different events.</summary>
+    public const string OverflowEvent = "usage_overflow";
 
     private static readonly TimeSpan FlushInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan MaxBackoff = TimeSpan.FromMinutes(30);
@@ -60,7 +61,7 @@ public sealed class UsageReporter : IAsyncDisposable
     private DateTime _lastTouchedUtc;
     private DateTime _nextTryUtc = DateTime.MinValue;
     private TimeSpan _backoff = FlushInterval;
-    private readonly Dictionary<string, int> _tally = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Counted> _tally = new(StringComparer.Ordinal);
     private readonly HashSet<string> _once = new(StringComparer.Ordinal);
     private DateTime _tallyStartedUtc;
 
@@ -126,81 +127,78 @@ public sealed class UsageReporter : IAsyncDisposable
     }
 
     /// <summary>
-    /// Counts something that happens often instead of sending it as its own event. Each of <paramref name="keys"/> (the
-    /// event name when none are given) goes up by one in the tally sent as "usage_summary". The mirror still sees every
-    /// occurrence as <paramref name="name"/> with <paramref name="props"/>, so first uses and crash-report counts are kept.
+    /// Counts something that happens often instead of sending it each time. Occurrences with the same name and properties
+    /// add up, and go out as one event with a "count" property at the next send (<see cref="SendCounts"/>). The mirror
+    /// still sees every occurrence, so first uses and crash-report counts are kept.
     /// </summary>
-    public void Count(string name, IReadOnlyDictionary<string, object>? props, params string[] keys)
+    public void Count(string name, IReadOnlyDictionary<string, object>? props = null)
     {
         if (!_allowed()) return;
         _mirror?.Invoke(name, props);
         if (_client is null) return;
+        var key = GroupKey(name, props);
         lock (_tally)
         {
             if (_tally.Count == 0) _tallyStartedUtc = _utcNow();
-            if (keys.Length == 0) Add(name);
-            foreach (var k in keys) Add(k);
+            if (_tally.TryGetValue(key, out var c)) c.Times++;
+            else if (_tally.Count < MaxCounted) _tally[key] = new Counted(name, props is null ? null : new Dictionary<string, object>(props, StringComparer.Ordinal)) { Times = 1 };
+            else if (_tally.TryGetValue(OverflowEvent, out var o)) o.Times++;
+            else _tally[OverflowEvent] = new Counted(OverflowEvent, null) { Times = 1 };
         }
     }
 
-    /// <summary>Counts an event with no properties under its own name.</summary>
-    public void Count(string name) => Count(name, null);
-
-    /// <summary>The counts waiting for the next summary (a copy).</summary>
+    /// <summary>
+    /// The counts waiting for the next send (a copy), keyed by event name, followed by "|key=value" for each property
+    /// in key order.
+    /// </summary>
     public IReadOnlyDictionary<string, int> Tally
     {
         get
         {
-            lock (_tally) return new Dictionary<string, int>(_tally, StringComparer.Ordinal);
+            lock (_tally) return _tally.ToDictionary(kv => kv.Key, kv => kv.Value.Times, StringComparer.Ordinal);
         }
     }
 
-    /// <summary>
-    /// A tally key made from parts: lower case, letters, digits and underscores only, at most <see cref="MaxKeyLength"/>
-    /// characters, so Aptabase takes it and an odd value cannot make a long or strange key.
-    /// </summary>
-    public static string Key(params string[] parts)
-    {
-        var sb = new System.Text.StringBuilder();
-        foreach (var part in parts)
-        {
-            if (sb.Length > 0 && sb[^1] != '_') sb.Append('_');
-            foreach (var c in part.ToLowerInvariant())
-                if (c is >= 'a' and <= 'z' or >= '0' and <= '9') sb.Append(c);
-                else if (sb.Length > 0 && sb[^1] != '_') sb.Append('_');
-        }
-        var key = sb.ToString().Trim('_');
-        if (key.Length > MaxKeyLength) key = key[..MaxKeyLength].TrimEnd('_');
-        return key.Length == 0 ? "other" : key;
-    }
-
-    // Under the tally lock.
-    private void Add(string raw)
-    {
-        var key = Key(raw);
-        if (!_tally.ContainsKey(key) && _tally.Count >= MaxTallyKeys) key = "other";
-        _tally[key] = _tally.GetValueOrDefault(key) + 1;
-    }
+    /// <summary>The tally key for an event: its name, then "|key=value" for each property in key order.</summary>
+    public static string GroupKey(string name, IReadOnlyDictionary<string, object>? props) =>
+        props is null || props.Count == 0 ? name
+            : name + string.Concat(props.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .Select(kv => "|" + kv.Key + "=" + Convert.ToString(kv.Value, System.Globalization.CultureInfo.InvariantCulture)));
 
     /// <summary>
-    /// Queues the tally as one "usage_summary" event (the counts, plus "hours" it covers) and starts a new tally. Does
-    /// nothing when nothing was counted. Called on the schedule and when the app closes.
+    /// Queues one event for each different event counted since the last send, with its properties and "count", and
+    /// starts counting again. Does nothing when nothing was counted. Called on the schedule and when the app closes.
     /// </summary>
-    public void SendSummary()
+    public void SendCounts()
     {
-        Dictionary<string, object> props;
+        List<Counted> counted;
         var now = _utcNow();
         lock (_tally)
         {
             if (_tally.Count == 0) return;
-            props = _tally.ToDictionary(kv => kv.Key, kv => (object)kv.Value, StringComparer.Ordinal);
-            props["hours"] = Math.Round(Math.Max(0, (now - _tallyStartedUtc).TotalHours), 1);
+            counted = [.. _tally.Values];
             _tally.Clear();
             _tallyStartedUtc = now;
         }
         if (!_allowed() || _client is null) return;
-        _queue.Enqueue(new UsageEvent(SummaryEvent, now, props));
+        foreach (var c in counted)
+        {
+            var props = new Dictionary<string, object>(StringComparer.Ordinal);
+            if (c.Props is not null)
+                foreach (var kv in c.Props) props[kv.Key] = kv.Value;
+            props[CountProperty] = c.Times;
+            _queue.Enqueue(new UsageEvent(c.Name, now, props));
+        }
         while (_queue.Count > MaxQueued) _queue.TryDequeue(out _);
+    }
+
+    private sealed class Counted(string name, IReadOnlyDictionary<string, object>? props)
+    {
+        public string Name { get; } = name;
+
+        public IReadOnlyDictionary<string, object>? Props { get; } = props;
+
+        public int Times { get; set; }
     }
 
     /// <summary>
@@ -218,7 +216,7 @@ public sealed class UsageReporter : IAsyncDisposable
         var now = _utcNow();
         bool due;
         lock (_tally) due = _tally.Count > 0 && now - _tallyStartedUtc >= SummaryInterval;
-        if (due) SendSummary();
+        if (due) SendCounts();
         if (_queue.IsEmpty || now < _nextTryUtc || !Online()) return 0;
         if (!await _sending.WaitAsync(0, ct).ConfigureAwait(false)) return 0;
         var sent = 0;
@@ -272,12 +270,12 @@ public sealed class UsageReporter : IAsyncDisposable
     }
 
     /// <summary>
-    /// Stops the schedule, queues the last summary and makes one short last attempt to send what is waiting (only when online).
+    /// Stops the schedule, queues the last counts and makes one short last attempt to send what is waiting (only when online).
     /// </summary>
     public async ValueTask DisposeAsync()
     {
         await _timer.DisposeAsync().ConfigureAwait(false);
-        SendSummary();
+        SendCounts();
         using (var last = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
         {
             try

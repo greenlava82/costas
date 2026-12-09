@@ -385,15 +385,16 @@ Privacy. Owner decision 2026-10-15.
   back off up to 30 minutes; whatever is waiting at exit gets one 3-second attempt and is then dropped.
 - Events: `app_started` (settings snapshot, see `UsageEvents`), `app_running` (once a UTC day for long runs),
   `contest_start`, `contest_export`. Never a callsign, grid, name, frequency, port, address or log content.
-- Event volume (owner request 2026-12-08: Aptabase was getting far too many events). Things that happen many times a
-  run are not sent one by one: `UsageReporter.Count` adds them to a tally that goes out as one `usage_summary` event
-  every 6 hours (from the first count) and at exit. Its props are numbers only: one per counted key plus `hours` (the
-  span covered, to 0.1 h); keys are lower case `[a-z0-9_]`, at most 40 characters (Aptabase's limit), at most 60 keys
-  (extra keys add to `other`). Counted keys: `band_changed`, `view_<name>`, `window_<name>`, `cq_started`,
-  `station_called`, `caller_answered`, `caller_dismissed`, `call_when_free`, `auto_call_started`, `tune`, `hunt_go`,
-  `cluster_go`, `hunt_added`, `call_blocked`, `macro_sent`, `logged_<mode>` and `logged_<band>`, `tx_refused_<reason>`,
-  `tx_stopped_swr`, `remote_<action>`, `remote_reconnected`, `radio_<result>_again`, `<service>_<health>` (repeats
-  after the first). The Sentry mirror and `feature_first_use` still see every occurrence with its props.
+- Event volume (owner request 2026-12-08: Aptabase was getting far too many events; reworked 2026-12-09 so the event
+  list still ranks features). Things that happen many times a run are not sent one by one: `UsageReporter.Count` adds
+  up occurrences with the same name and props, and every 6 hours (from the first count) and at exit each distinct
+  one goes out once as its own event with its props plus a numeric `count`. In Aptabase the event count is how many
+  runs used it and the sum of `count` is the total uses. At most 100 distinct kinds between sends (more are counted as
+  `usage_overflow`). Counted: `band_changed`, `view_opened`, `window_opened`, `cq_started`, `station_called`,
+  `caller_answered`, `caller_dismissed`, `call_when_free`, `auto_call_started`, `tune`, `hunt_go`, `cluster_go`,
+  `hunt_added`, `call_blocked`, `macro_sent`, `contact_logged`, `tx_refused`, `tx_stopped`, `remote_action`, and the
+  repeats `radio_connect_repeat`, `service_status_repeat`, `remote_reconnected`. The Sentry mirror and
+  `feature_first_use` still see every occurrence.
   `UsageReporter.TrackOnce` sends an event at most once a run per key (`UsageRouting`).
 - Added 2026-11-21 (owner request: evaluate what each feature is worth):
   - `app_started` also carries `install` (velopack, classic, deb, appimage, folder), `channel` (release, dev), `layout`,
@@ -404,18 +405,18 @@ Privacy. Owner decision 2026-10-15.
     `setup_finished` (`radio`, `tone_confirmed`, `qrz_logbook`, `qrz_lookup`), `setup_closed` (`step`).
   - `radio_connect` (`rig`, `rig_model`, `result`: ok, failed, recovered, not_set_up, rigctld_missing, no_model, no_port,
     wrong_port_type), once per open, not per retry; since 2026-12-08 each rig, model and result once a run, repeats
-    counted.
+    counted as `radio_connect_repeat`.
   - `tx_refused` (`reason`: disabled, no_audio, output_dead, output_muted, radio_fault, clock, band_edge, message;
-    `mode`) and `tx_stopped` (`reason` swr): since 2026-12-08 counted in `usage_summary` only.
+    `mode`) and `tx_stopped` (`reason` swr): since 2026-12-08 counted (one event per reason and mode per send).
   - `update_result` (`result` installed or failed, at the next start), `update_started` (`kind` delta, full or page),
     `update_failed` (`stage` download or apply), each with `install` and `channel`.
   - `service_status` (`service`, `health` ok, degraded or down) for the logbooks and online feeds, on a change, at most
-    once a run per service and health (since 2026-12-08; repeats counted).
+    once a run per service and health (since 2026-12-08; repeats counted as `service_status_repeat`).
   - `decode_health` per mode once a run, after its first 240 full decodes (hourly until 2026-12-08): `slots`, `failed_pct`, `avg_decodes`, `median_decode_ms` (to 100 ms).
   - `remote_connected` (`device` phone, tablet or computer from the User-Agent; `via` lan, tailscale or proxy;
     `signed_in`), once a run per combination, and `remote_action` (`action`, the command name; no pings, offsets or
-    navigation), counted in `usage_summary` since 2026-12-08.
-  - `macro_sent`: counted in `usage_summary` since 2026-12-08 (the key number is no longer sent).
+    navigation), counted since 2026-12-08 (reconnects as `remote_reconnected`).
+  - `macro_sent` (`mode`, `key` number only), counted since 2026-12-08.
   - `app_closed` (`length` range, `contacts` capped at 100), in the last 3-second send at exit, so some are lost.
   - `feature_first_use` (`feature`, `install_age`): the first time each tracked event (views and windows by name,
     logged contacts by mode) happens on this computer.
