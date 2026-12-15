@@ -177,6 +177,65 @@ public class HoundTests
     }
 
     [Fact]
+    public void RestartHoundCallLimit_BeforeLimitRunsOut_KeepsCallingForAnotherTwoMinutes()
+    {
+        var s = new Sim();
+        s.CallFox();
+        while (s.Slot < 10) s.Step();
+        s.Sent.Should().HaveCount(5);
+
+        s.E.RestartHoundCallLimit(Sim.Start(10)).Should().BeTrue();
+        s.E.View!.HoundCallEndsUtc.Should().Be(Sim.Start(10) + ContactEngine.HoundCallLimit);
+        while (s.Slot < 18) s.Step();
+        s.E.InContact.Should().BeTrue("the limit now counts from the restart, not the first call");
+
+        while (s.Slot < 22) s.Step();
+        s.E.View!.Outcome.Should().Be(ContactOutcome.NoReply);
+        s.Sent.Should().HaveCount(9, "the last call begins within 2 minutes of the restart");
+    }
+
+    [Fact]
+    public void RestartHoundCallLimit_RestartCountsAsOperatorInput_WatchdogDoesNotStopIt()
+    {
+        var s = new Sim(new ContactSettings { WatchdogMinutes = 2 });
+        s.CallFox();
+        while (s.Slot < 6) s.Step();
+        s.E.RestartHoundCallLimit(Sim.Start(6)).Should().BeTrue();
+        while (s.Slot < 14) s.Step();
+
+        s.E.InContact.Should().BeTrue();
+        s.E.StopReason.Should().BeNull();
+    }
+
+    [Fact]
+    public void RestartHoundCallLimit_NoCallSentYet_ReturnsFalse()
+    {
+        var s = new Sim();
+        s.CallFox();
+        s.E.RestartHoundCallLimit(Sim.T0).Should().BeFalse();
+        s.E.View!.HoundCallEndsUtc.Should().BeNull();
+    }
+
+    [Fact]
+    public void RestartHoundCallLimit_FoxAnswered_ReturnsFalse()
+    {
+        var s = new Sim();
+        s.CallFox();
+        s.Step();
+        s.Step();
+        s.Step(("W9XYZ RR73; W7LIT <KH1X> -09", 480, -7));
+        s.E.RestartHoundCallLimit(s.Now).Should().BeFalse("the R-report has its own limit, from the Fox's latest report");
+    }
+
+    [Fact]
+    public void RestartHoundCallLimit_OrdinaryContact_ReturnsFalse()
+    {
+        var e = new ContactEngine("W7LIT", "DN40", new ContactSettings(), Sim.T0);
+        e.CallStation("K1ABC", "FN42", -10, SlotParity.Even, 1200, Sim.T0);
+        e.RestartHoundCallLimit(Sim.T0.AddMinutes(1)).Should().BeFalse();
+    }
+
+    [Fact]
     public void PlanTransmission_HoundRepeatedReport_KeepsSendingOnLatestFrequencyThenGivesUp()
     {
         var s = new Sim();

@@ -69,6 +69,9 @@ public sealed class ContactPanelViewModel
     /// <summary>The Hound banner has a headline.</summary>
     public bool HasHoundLine => HoundLine.Length > 0;
 
+    /// <summary>True while a Hound is still calling its Fox, so the 2-minute calling limit can be started again.</summary>
+    public bool CanRestartHoundCall { get; private init; }
+
     /// <summary>Log now is enabled.</summary>
     public bool CanLogNow { get; private init; }
 
@@ -231,6 +234,7 @@ public sealed class ContactPanelViewModel
             HoundMode = c.Flow == ContactFlow.Hound,
             HoundNote = c.Flow == ContactFlow.Hound ? HoundNoteFor(c) : string.Empty,
             HoundLine = c.Flow == ContactFlow.Hound ? HoundLineFor(c, s, nowUtc) : string.Empty,
+            CanRestartHoundCall = c is { Flow: ContactFlow.Hound, Outcome: ContactOutcome.InProgress, Held: false, HoundCallEndsUtc: not null },
             Active = c.Outcome == ContactOutcome.InProgress,
             Steps = [.. steps.Select((x, i) => x with
             {

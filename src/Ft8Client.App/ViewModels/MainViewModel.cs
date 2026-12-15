@@ -1008,6 +1008,13 @@ public sealed partial class MainViewModel : ObservableObject, IOperateCommands, 
     }
 
     /// <inheritdoc />
+    public void RestartHoundCall()
+    {
+        Activity();
+        _host.Session.RestartHoundCallLimit();
+    }
+
+    /// <inheritdoc />
     public void Abandon()
     {
         _ = _host.Session.AbandonAsync();

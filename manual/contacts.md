@@ -201,7 +201,9 @@ Costas **keeps sending your call every slot** while it waits for the Fox, just a
 finds you among the other Hounds. Leave it running; you don't need to click anything until the 2 minutes are up.
 
 - If the Fox doesn't answer within 2 minutes, Costas stops calling and says so. Click **Call** again to keep trying,
-  as WSJT-X asks you to re-enable Tx every 2 minutes.
+  as WSJT-X asks you to re-enable Tx every 2 minutes. To keep calling without waiting for the time to run out, click
+  **Keep calling** on the contact card (or on the phone) while Costas is still calling: the 2 minutes start again from
+  that moment, and the click also counts as input for the Tx watchdog.
 - Once the Fox has sent your report, Costas keeps sending R-reports until its RR73 arrives, for up to 11 slots
   after its latest report.
 - A Fox is always working someone, so Costas doesn't stop calling it when it answers other Hounds.

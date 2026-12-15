@@ -1169,6 +1169,16 @@ public sealed partial class Session : Ft8Client.App.Remote.IRemoteTarget
         Publish();
     }
 
+    /// <summary>Hound: start the 2-minute limit on calling the Fox again from now, before it runs out.</summary>
+    public void RestartHoundCallLimit()
+    {
+        lock (_gate)
+        {
+            if (!ModeInfo.IsSlotted(_config.Mode) || !_engine.RestartHoundCallLimit(_clock.UtcNow)) return;
+        }
+        Publish();
+    }
+
     /// <summary>Jump to one of my upcoming steps.</summary>
     public void JumpTo(int step)
     {

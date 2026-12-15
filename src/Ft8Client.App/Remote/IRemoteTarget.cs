@@ -49,6 +49,9 @@ public interface IRemoteTarget
     /// <summary>Logs the contact now.</summary>
     void LogNow();
 
+    /// <summary>Hound: starts the 2-minute limit on calling the Fox again from now; does nothing when it is not running.</summary>
+    void RestartHoundCallLimit();
+
     /// <summary>WSPR: starts the beacon (an operator action). Returns why it did not start, or null.</summary>
     Task<string?> StartBeaconAsync();
 

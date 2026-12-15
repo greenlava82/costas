@@ -10,7 +10,7 @@ namespace Ft8Client.App.Remote;
 
 /// <summary>A message from the remote page.</summary>
 /// <param name="Type">
-/// "ping", "call", "answer", "answerAfter", "dismiss" (take a caller off Calling you), "cq", "resend", "logNow", "jump", "abandon", "halt", "band", "offset",
+/// "ping", "call", "answer", "answerAfter", "dismiss" (take a caller off Calling you), "cq", "resend", "logNow", "houndRestart" (another 2 minutes calling a Fox), "jump", "abandon", "halt", "band", "offset",
 /// "offsetAuto", "macro" (PSK and RTTY), "power", "tune" (start or stop Tune), "radio" (change a radio setting),
 /// "radioView" (the phone opened or closed its Radio tab) or "show" (open a station's details; blank call closes them).
 /// </param>

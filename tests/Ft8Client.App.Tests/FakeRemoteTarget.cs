@@ -48,6 +48,8 @@ internal sealed class FakeRemoteTarget : IRemoteTarget
 
     public void LogNow() => Calls.Add("logNow");
 
+    public void RestartHoundCallLimit() => Calls.Add("houndRestart");
+
     public string? BeaconStartResult { get; set; }
 
     public Task<string?> StartBeaconAsync()

@@ -155,6 +155,28 @@ public class ContactPanelViewModelTests
     }
 
     [Fact]
+    public void From_HoundCallingWithLimitRunning_CanRestartHoundCall()
+    {
+        var c = HoundCalling() with { HoundCallEndsUtc = SentAt + TimeSpan.FromMinutes(2) };
+        var p = ContactPanelViewModel.From(c, new SessionSnapshot { Mode = Mode.Ft8, Contact = c, TxOffsetHz = 1700 }, SentAt.AddSeconds(36),
+            DistanceUnit.Miles, null);
+
+        p.CanRestartHoundCall.Should().BeTrue();
+    }
+
+    [Fact]
+    public void From_HoundNotCallingWithLimit_CannotRestartHoundCall()
+    {
+        var snapshot = new SessionSnapshot { Mode = Mode.Ft8, TxOffsetHz = 1700 };
+        var ends = SentAt + TimeSpan.FromMinutes(2);
+        ContactPanelViewModel Of(ContactView c) => ContactPanelViewModel.From(c, snapshot with { Contact = c }, SentAt.AddSeconds(36), DistanceUnit.Miles, null);
+
+        Of(HoundCalling()).CanRestartHoundCall.Should().BeFalse("the limit starts with the first call");
+        Of(HoundCalling() with { HoundCallEndsUtc = ends, Held = true }).CanRestartHoundCall.Should().BeFalse("nothing is sent while held");
+        Of(HoundCalling() with { HoundCallEndsUtc = ends, Outcome = ContactOutcome.NoReply }).CanRestartHoundCall.Should().BeFalse();
+    }
+
+    [Fact]
     public void From_HoundBeforeFirstCall_ShowsFullCallingLimit()
     {
         var c = HoundCalling();

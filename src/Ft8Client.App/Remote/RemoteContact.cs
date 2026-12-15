@@ -30,6 +30,9 @@ public sealed record RemoteContact(string Caption, string Call, string Need, str
     /// <summary>What Hound mode means for this contact right now, or blank.</summary>
     public string HoundNote { get; init; } = string.Empty;
 
+    /// <summary>True while a Hound is still calling its Fox, so the phone offers another 2 minutes.</summary>
+    public bool CanRestartHound { get; init; }
+
     /// <summary>Where the two ends are, for the contact map; null when neither grid is known.</summary>
     public RemoteContactMap? Map { get; init; }
 }

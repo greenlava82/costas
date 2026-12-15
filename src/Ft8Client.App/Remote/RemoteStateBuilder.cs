@@ -267,6 +267,7 @@ public static class RemoteStateBuilder
         Hound = c.HoundMode,
         HoundLine = c.HoundLine,
         HoundNote = c.HoundNote,
+        CanRestartHound = c.CanRestartHoundCall,
     };
 
     /// <summary>

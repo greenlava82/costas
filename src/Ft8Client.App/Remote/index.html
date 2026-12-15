@@ -627,7 +627,9 @@ function contactButtons(s) {
     : idle || !c.active
     // Stop CQ is its own command, so a tap that lands just after CQ ended cannot start it again.
     ? [s.callingCq ? ["Stop CQ", "red", "cqStop", false] : ["Call CQ", "", "cq", cqOff]]
-    : [["Resend", "", "resend", false]].concat(c.canLogNow ? [["Log now", "", "logNow", false]] : [], [["Abandon", "red", "abandon", false]]);
+    // A Hound still calling its Fox: another 2 minutes from now, before the calling limit runs out.
+    : [["Resend", "", "resend", false]].concat(c.canRestartHound ? [["Keep calling", "", "houndRestart", false]] : [],
+        c.canLogNow ? [["Log now", "", "logNow", false]] : [], [["Abandon", "red", "abandon", false]]);
 }
 
 // WSPR mode: this card takes the place of the contact card and Next in line. Start beacon and I'm here are operator actions;

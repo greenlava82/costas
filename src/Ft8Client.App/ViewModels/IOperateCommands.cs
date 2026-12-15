@@ -52,6 +52,9 @@ public interface IOperateCommands
     /// <summary>Log now.</summary>
     void LogNow();
 
+    /// <summary>Hound: start the 2-minute limit on calling the Fox again, before it runs out.</summary>
+    void RestartHoundCall();
+
     /// <summary>Call CQ, or stop calling CQ.</summary>
     void ToggleCq();
 

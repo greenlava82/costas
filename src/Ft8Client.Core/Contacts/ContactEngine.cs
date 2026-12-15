@@ -299,6 +299,19 @@ public sealed class ContactEngine
         End(ContactOutcome.Logged, nowUtc);
     }
 
+    /// <summary>
+    /// While a <see cref="ContactFlow.Hound"/> contact is still calling its Fox, starts the calling limit
+    /// (<see cref="HoundCallLimit"/>) again from now, so the operator can keep calling without waiting for it to run out.
+    /// Counts as operator input for the watchdog. Returns false, changing nothing, when there is no such limit running.
+    /// </summary>
+    public bool RestartHoundCallLimit(DateTime nowUtc)
+    {
+        if (_c is not { Flow: ContactFlow.Hound, Phase: 0, Outcome: ContactOutcome.InProgress, Held: false, StepStartedUtc: not null } c) return false;
+        OperatorActivity(nowUtc);
+        c.StepStartedUtc = nowUtc;
+        return true;
+    }
+
     /// <summary>Ends the contact immediately; logs nothing. Calling CQ stops too.</summary>
     public void Abandon(DateTime nowUtc)
     {

@@ -287,6 +287,10 @@
                     <!-- PSK and RTTY resend with the macro keys, so Resend is an FT8 and FT4 control. -->
                     <Button Content="{l:Tr 'Resend'}" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).ResendCommand}" IsEnabled="{Binding Active}"
                             IsVisible="{Binding !$parent[UserControl].((vm:OperateViewModel)DataContext).Keyboard.Visible}" />
+                    <!-- Hound, still calling the Fox: start the 2-minute calling limit again before it runs out. -->
+                    <Button Content="{l:Tr 'Keep calling'}" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).RestartHoundCallCommand}"
+                            IsVisible="{Binding CanRestartHoundCall}"
+                            ToolTip.Tip="{l:Tr 'Keeps calling the Fox for another 2 minutes from now, instead of stopping when the time left runs out.'}" />
                     <Button Content="{l:Tr 'Log now'}" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).LogNowCommand}" IsEnabled="{Binding CanLogNow}" />
                     <Button Content="{l:Tr 'Abandon (Esc)'}" Classes="critical" Command="{Binding $parent[UserControl].((vm:OperateViewModel)DataContext).AbandonCommand}" IsEnabled="{Binding Active}" />
                     </StackPanel>

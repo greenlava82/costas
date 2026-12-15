@@ -128,6 +128,13 @@ public class RemoteControlTests
     }
 
     [Fact]
+    public async Task HandleAsync_HoundRestart_RestartsHoundCallLimit()
+    {
+        (await Make().HandleAsync("phone", new RemoteCommand("houndRestart"))).Should().BeNull();
+        _target.Calls.Should().Equal("houndRestart");
+    }
+
+    [Fact]
     public async Task TickAsync_PhoneSilentWhileTransmitting_HaltsWithReasonAndReturnsControl()
     {
         var rc = Make();

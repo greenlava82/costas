@@ -72,7 +72,7 @@ public sealed class RemoteServer : IAsyncDisposable
     // Commands that are an operator's action worth counting; pings, offset drags and page navigation are not.
     private static readonly HashSet<string> CountedCommands = new(StringComparer.Ordinal)
     {
-        "halt", "abandon", "call", "answer", "answerAfter", "dismiss", "cq", "cqStop", "resend", "macro", "logNow", "band", "power", "tune", "radio",
+        "halt", "abandon", "call", "answer", "answerAfter", "dismiss", "cq", "cqStop", "resend", "macro", "logNow", "houndRestart", "band", "power", "tune", "radio",
     };
 
     /// <summary>Starts listening on <paramref name="port"/> on every interface. Throws IOException when the port is taken.</summary>

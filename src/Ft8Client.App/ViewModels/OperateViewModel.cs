@@ -1019,6 +1019,10 @@ public sealed partial class OperateViewModel : ObservableObject
     [RelayCommand]
     private void LogNow() => _commands.LogNow();
 
+    /// <summary>Hound: another 2 minutes of calling the Fox.</summary>
+    [RelayCommand]
+    private void RestartHoundCall() => _commands.RestartHoundCall();
+
     /// <summary>Call CQ, or stop.</summary>
     [RelayCommand]
     private void ToggleCq() => _commands.ToggleCq();
